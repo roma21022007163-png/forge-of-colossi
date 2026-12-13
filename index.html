@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#120b18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Кузница Колоссов v5.2 • Этап 2.3: Экономика Империи</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="game-container">
+  <!-- CLEAN PRELOADER SPLASH -->
+  <div id="boot-screen">
+    <div class="boot-emblem">⚒</div>
+    <div class="boot-title">КУЗНИЦА КОЛОССОВ</div>
+    <div class="boot-sub">v5.2 • ЭТАП 2.3: ЭКОНОМИКА ИМПЕРИИ</div>
+    <div class="boot-track"><div class="boot-fill" id="boot-fill"></div></div>
+    <div class="boot-pct" id="boot-pct">Загрузка Цитадели... 0%</div>
+  </div>
+
+  <div id="flash-overlay"></div>
+  <div id="fever-vignette"></div>
+
+  <!-- =====================================================================
+       FULL-SCREEN EMPIRE HUB (Replaces Start Popup!)
+       ===================================================================== -->
+  <div id="empire-hub" class="open">
+    <header id="hub-header">
+      <div class="hub-ruler">
+        <div class="hub-crest" id="hub-crest">⚒</div>
+        <div class="hub-ruler-meta">
+          <div class="hub-title-row">
+            <span class="hub-ruler-title" id="hub-ruler-title">Уцелевший Кузнец</span>
+            <span class="hub-stage-pill" id="hub-stage-pill">Ур.0/5</span>
+          </div>
+          <div class="hub-citadel-sub" id="hub-citadel-sub">Сожжённые Руины</div>
+        </div>
+      </div>
+      <div class="hub-top-right">
+        <div class="hub-res-pills">
+          <span class="hr-pill gold">🪙<span id="hub-gold-val">0</span></span>
+          <span class="hr-pill shard">💠<span id="hub-shard-val">0</span></span>
+          <span class="hr-pill seal" title="Печати Провинций — добываются за победы над Колоссами и Боссами Башни">🏅<span id="hub-seal-val">0</span></span>
+        </div>
+        <button class="ico-btn" id="btn-hub-book" type="button" title="Книга Кузнеца и Бестиарий">📖</button>
+        <button class="ico-btn" id="btn-hub-mute" type="button" title="Звук">🔊</button>
+      </div>
+    </header>
+
+    <main id="hub-main">
+      <!-- TAB 1: LIVE CITADEL SCENE -->
+      <div id="hub-view-citadel" class="hub-view active">
+        <div class="citadel-stage-wrap" id="citadel-stage-wrap">
+          <canvas id="citadel-canvas"></canvas>
+          <div class="citadel-vignette"></div>
+
+          <!-- Top Citadel Stage Progress Card -->
+          <div class="citadel-prog-card">
+            <div class="cp-row">
+              <span class="cp-lbl" id="cp-lbl">🏰 Цитадель Горна • Ур. 0 / 5</span>
+              <span class="cp-next" id="cp-next">До след. титула: 1 🏅</span>
+            </div>
+            <div class="cp-track"><div class="cp-fill" id="cp-fill"></div></div>
+          </div>
+
+          <!-- 5 Interactive Building Foundation Hotspots -->
+          <div id="citadel-pins"></div>
+
+          <!-- Mines Tribute Quick Collect Banner -->
+          <button id="citadel-mine-banner" type="button" style="display:none;">
+            <span class="cmb-left">⛏️ <b id="cmb-title">ДАНЬ ШАХТ ГОТОВА!</b> <span id="cmb-cap">(0/3)</span></span>
+            <span class="cmb-right" id="cmb-loot">+70 🪙 • СОБРАТЬ!</span>
+          </button>
+
+          <!-- Selected Building Upgrade Drawer -->
+          <div id="citadel-drawer">
+            <div class="cd-head">
+              <span class="cd-ico" id="cd-ico">🔥</span>
+              <div class="cd-meta">
+                <div class="cd-name-row">
+                  <span class="cd-name" id="cd-name">Великий Горн</span>
+                  <span class="cd-lv" id="cd-lv">Ур. 0/5 • Руины</span>
+                </div>
+                <div class="cd-summary" id="cd-summary"></div>
+              </div>
+              <button class="cd-close" id="btn-cd-close" type="button">✕</button>
+            </div>
+            <div class="cd-unlocked-list" id="cd-unlocked-list"></div>
+            <div class="cd-next-box" id="cd-next-box"></div>
+            <div class="cd-mine-row" id="cd-mine-row" style="display:none;">
+              <div class="cd-mine-info" id="cd-mine-info">Копилка: 0 / 3 боёв</div>
+              <button class="gbtn gbtn-green cd-mine-btn" id="btn-cd-mine-collect" type="button">⛏️ СОБРАТЬ</button>
+            </div>
+            <div class="cd-foot">
+              <button class="gbtn gbtn-gold cd-build-btn" id="btn-cd-build" type="button">🏗️ ПОСТРОИТЬ</button>
+              <button class="gbtn gbtn-cyan cd-jump" id="btn-cd-jump" type="button">🔨 В Кузню</button>
+            </div>
+          </div>
+
+          <!-- Bottom Quick Actions Over Citadel -->
+          <div class="citadel-bottom-bar">
+            <button class="gbtn gbtn-dark cb-quest-btn" id="btn-hub-quests" type="button">
+              🏆 ЗАДАНИЯ <span id="hub-quest-cnt">0/18</span><span class="tab-dot" id="hub-quests-dot"></span>
+            </button>
+            <button class="gbtn gbtn-gold cb-campaign-btn" id="btn-hub-to-map" type="button">🗺️ В ПОХОД →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: CAMPAIGN MAP & ENDLESS TOWER -->
+      <div id="hub-view-map" class="hub-view">
+        <div class="map-scroll">
+          <div class="map-top-row">
+            <div class="ov-badge" id="map-badge">АКТ 1/4 • ПЕПЕЛЬНЫЕ ПРЕДЕЛЫ</div>
+            <div class="ov-top-btns">
+              <button class="ov-tut-btn" id="btn-map-bestiary" type="button" title="Бестиарий Колоссов">📖 Бестиарий</button>
+              <button class="ov-tut-btn" id="btn-map-tut" type="button" title="15с обучение заново">❓ Обучение</button>
+            </div>
+          </div>
+
+          <h2 class="map-boss-title" id="map-boss-title">ЛОРД ЛАВЫ</h2>
+
+          <div class="ov-showcase" id="map-showcase">
+            <div class="ov-showcase-glow" id="map-showcase-glow"></div>
+            <img class="ov-boss-img" id="map-boss-img" src="" alt="">
+            <div class="ov-showcase-tags">
+              <span class="ov-tag-pill" id="map-weak-tag">❄️ Уязв: Бомба ×1.35</span>
+              <span class="ov-tag-pill seal" id="map-seal-tag">🏅 +1 Печать</span>
+              <span class="ov-tag-pill cyan" id="map-rec-tag">Рек. Ур.1+</span>
+            </div>
+          </div>
+
+          <div class="boss-picker" id="map-boss-picker"></div>
+          <div class="diff-picker" id="map-diff-picker"></div>
+          <div class="ov-power-bar" id="map-power-bar"></div>
+          <div class="map-decrees-box" id="map-decrees-box"></div>
+          <p class="ov-desc map-hint" id="map-boss-hint"></p>
+
+          <div class="map-cta-stack">
+            <button class="gbtn gbtn-gold ov-cta-main" id="btn-map-go" type="button">⚔ НАЧАТЬ ПОХОД (5 КОМНАТ)</button>
+            <button class="gbtn gbtn-purple map-tower-btn" id="btn-map-tower" type="button">🗼 БЕСКОНЕЧНАЯ БАШНЯ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: SQUAD & ANVIL -->
+      <div id="hub-view-squad" class="hub-view">
+        <div class="hub-sub-tabs">
+          <button class="b-tab active" id="sq-sub-heroes" type="button">⚔️ ГЕРОИ И ОТРЯД</button>
+          <button class="b-tab" id="sq-sub-anvil" type="button">🔨 НАКОВАЛЬНЯ И ТИГЕЛЬ</button>
+        </div>
+        <div class="hub-panel-sticky" id="hub-squad-sticky"></div>
+        <div class="hub-panel-body" id="hub-squad-body"></div>
+      </div>
+
+      <!-- TAB 4: LOOT / ARTIFACTS -->
+      <div id="hub-view-loot" class="hub-view">
+        <div class="hub-panel-sticky" id="hub-loot-sticky"></div>
+        <div class="hub-panel-body" id="hub-loot-body"></div>
+      </div>
+    </main>
+
+    <!-- PERMANENT 4-TAB BOTTOM NAVIGATION -->
+    <nav id="hub-nav">
+      <button class="hn-btn active" id="nav-citadel" data-tab="citadel" type="button">
+        <span class="hn-ico">🏰</span><span class="hn-lbl">Цитадель</span>
+        <span class="tab-dot" id="nav-dot-citadel"></span>
+      </button>
+      <button class="hn-btn" id="nav-map" data-tab="map" type="button">
+        <span class="hn-ico">🗺️</span><span class="hn-lbl">Карта</span>
+      </button>
+      <button class="hn-btn" id="nav-squad" data-tab="squad" type="button">
+        <span class="hn-ico">⚔️</span><span class="hn-lbl">Отряд</span>
+        <span class="tab-dot" id="nav-dot-squad"></span>
+      </button>
+      <button class="hn-btn" id="nav-loot" data-tab="loot" type="button">
+        <span class="hn-ico">🎒</span><span class="hn-lbl">Лут</span>
+        <span class="tab-dot" id="nav-dot-loot"></span>
+      </button>
+    </nav>
+    <div id="hub-toast" aria-hidden="true"></div>
+  </div>
+
+  <!-- UPPER 51%: LIVE PAINTED ARENA OF COLOSSI -->
+  <section id="arena-section">
+    <canvas id="arena-canvas"></canvas>
+
+    <!-- ZERO-OVERLAP FLEX HUD STACK -->
+    <div id="arena-hud-stack">
+      <header id="hud-top">
+        <div class="hud-badge wave" id="hud-boss-num">АКТ 1 • 1/5</div>
+        <div class="hud-mid">
+          <button class="hud-act-btn barracks" id="btn-barracks" type="button">🏰 КАЗАРМА<span class="dot" id="barracks-dot"></span></button>
+          <div class="hud-act-btn enrage" id="hud-timer-btn" title="Таймер Ярости Босса">⏱ <span id="enrage-lbl">1:15</span></div>
+        </div>
+        <div class="hud-right">
+          <div class="hud-badge cur" id="currency-display">🪙<span id="gold-val">0</span> <span class="sh-sep">💠<span id="shard-val">0</span></span></div>
+          <button class="ico-btn" id="btn-mute" type="button" title="Звук">🔊</button>
+        </div>
+      </header>
+
+      <!-- Boss HP + Blue POISE + Status/Fever Strip -->
+      <div id="boss-hud">
+        <div class="boss-header">
+          <span class="boss-name-txt" id="boss-name-lbl">👹 ЛОРД ЛАВЫ</span>
+          <span class="boss-hp-num" id="boss-hp-text">14.5k / 14.5k</span>
+        </div>
+        <div class="boss-hp-container">
+          <div class="boss-hp-trail" id="boss-hp-trail"></div>
+          <div class="boss-hp-bar" id="boss-hp-fill"></div>
+          <div class="boss-phase-marker" title="Фаза 2 (55% HP)"></div>
+          <div class="boss-armor-sections">
+            <div class="boss-armor-node" id="node-shield">🛡️ ЩИТ</div>
+            <div class="boss-armor-node" id="node-horn">🔥 ФАЗА 2</div>
+            <div class="boss-armor-node" id="node-core">💎 ЯДРО</div>
+          </div>
+        </div>
+
+        <!-- Blue Poise / Stagger Bar -->
+        <div class="poise-row">
+          <span class="poise-lbl" id="poise-lbl">💠 СТОЙКОСТЬ 180</span>
+          <div class="poise-track"><div class="poise-fill" id="poise-fill"></div></div>
+          <span class="poise-state" id="poise-state">ИММУН</span>
+        </div>
+
+        <!-- Compact Status + Fever Row (Single line!) -->
+        <div class="meta-strip">
+          <div class="meta-pills">
+            <span class="stance-pill" id="stance-pill" style="display:none;"></span>
+            <span class="weak-pill" id="weak-pill" style="display:none;"></span>
+          </div>
+          <div class="fever-mini">
+            <span class="fever-lbl" id="fever-lbl">🔥 0%</span>
+            <div class="fever-track"><div class="fever-fill" id="fever-fill"></div></div>
+            <span class="combo-lbl" id="combo-lbl"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Run Relics Strip -->
+      <div id="relic-strip"></div>
+
+      <!-- Wrap-Safe Priority Stance Banner -->
+      <div id="boss-warning">🟥 ЗАМАХ! Парируй Щитом в Босса!</div>
+
+      <!-- Wrap-Safe Combat Callout -->
+      <div id="combat-announcer">💥 СЛОМ БОССА! Урон ×1.85!</div>
+    </div>
+
+    <!-- Non-Blocking Ultimate Cut-In Flash Banner -->
+    <div id="ult-cutin" aria-hidden="true">
+      <img id="ult-cutin-img" src="" alt="">
+      <div class="uc-meta">
+        <div class="uc-hero" id="ult-cutin-hero">БЕРСЕРК</div>
+        <div class="uc-name" id="ult-cutin-name">ВИХРЬ ГОРНА!</div>
+      </div>
+    </div>
+
+    <!-- Non-Blocking Quest Completed Toast -->
+    <div id="quest-toast" aria-hidden="true">
+      <span class="qt-ico">🏆</span>
+      <div class="qt-meta">
+        <div class="qt-title" id="qt-title">ЗАДАНИЕ ВЫПОЛНЕНО!</div>
+        <div class="qt-sub" id="qt-sub">Забери награду в Цитадели</div>
+      </div>
+    </div>
+
+    <!-- Interactive 3-Step Tutorial Bar -->
+    <div id="tut-bar">
+      <div class="tut-step-pill" id="tut-step-lbl">ШАГ 1/3</div>
+      <div class="tut-msg" id="tut-msg">Соедини два Молота на Наковальне → ★2!</div>
+      <button class="tut-skip-btn" id="btn-tut-skip" type="button">Пропустить ✕</button>
+    </div>
+  </section>
+
+  <!-- MIDDLE 13%: CRUCIBLE + 3 THUMB ULT BUTTONS + FORGE -->
+  <section id="divider-section">
+    <div id="crucible-slot" title="Закалка в Тигле: ×1.55 урон и +3 удара прочности!">
+      <span class="crucible-bg-ico">🔥</span>
+      <img id="crucible-img" src="" alt="" style="display:none;">
+      <div id="crucible-stars"></div>
+      <div id="crucible-bar"><div id="crucible-bar-fill"></div></div>
+      <div id="crucible-timer"></div>
+      <div id="crucible-tag">ТИГЕЛЬ</div>
+    </div>
+
+    <div id="ult-dock">
+      <button class="ult-btn" id="ult-btn-0" type="button" data-slot="0">
+        <img class="ult-img" id="ult-img-0" src="" alt="">
+        <div class="ult-fill" id="ult-fill-0"></div>
+        <div class="ult-cd-mask" id="ult-cd-0"></div>
+        <span class="ult-lv-tag" id="ult-lv-0">Ур.1</span>
+        <span class="ult-pct" id="ult-pct-0">0%</span>
+        <span class="ult-ready-tag">⚡</span>
+      </button>
+      <button class="ult-btn" id="ult-btn-1" type="button" data-slot="1">
+        <img class="ult-img" id="ult-img-1" src="" alt="">
+        <div class="ult-fill" id="ult-fill-1"></div>
+        <div class="ult-cd-mask" id="ult-cd-1"></div>
+        <span class="ult-lv-tag" id="ult-lv-1">Ур.1</span>
+        <span class="ult-pct" id="ult-pct-1">0%</span>
+        <span class="ult-ready-tag">⚡</span>
+      </button>
+      <button class="ult-btn" id="ult-btn-2" type="button" data-slot="2">
+        <img class="ult-img" id="ult-img-2" src="" alt="">
+        <div class="ult-fill" id="ult-fill-2"></div>
+        <div class="ult-cd-mask" id="ult-cd-2"></div>
+        <span class="ult-lv-tag" id="ult-lv-2">Ур.1</span>
+        <span class="ult-pct" id="ult-pct-2">0%</span>
+        <span class="ult-ready-tag">⚡</span>
+      </button>
+    </div>
+
+    <button id="btn-forge" type="button">
+      <span class="bf-top">🔨 КОВАТЬ</span>
+      <span class="bf-sub" id="forge-charge-lbl">⚡ 5 / 5</span>
+    </button>
+  </section>
+
+  <!-- LOWER 36%: ANVIL GRID 4x3 + RECIPE BAR -->
+  <section id="forge-section">
+    <button class="recipe-bar" id="recipe-bar" type="button" title="Открыть Книгу Кузнеца (рецепты и ритм босса)">
+      <span class="rb-book-chip">📖 РЕЦЕПТЫ</span>
+      <span>🔨+🛡️=💣</span>
+      <span>🔨+💣=⚡</span>
+      <span>🛡️+⚡=🔨</span>
+      <span>⚡+💣=🛡️</span>
+    </button>
+    <div id="anvil-grid">
+      <div class="grid-cell" data-idx="0"></div>
+      <div class="grid-cell" data-idx="1"></div>
+      <div class="grid-cell" data-idx="2"></div>
+      <div class="grid-cell" data-idx="3"></div>
+      <div class="grid-cell" data-idx="4"></div>
+      <div class="grid-cell" data-idx="5"></div>
+      <div class="grid-cell" data-idx="6"></div>
+      <div class="grid-cell" data-idx="7"></div>
+      <div class="grid-cell" data-idx="8"></div>
+      <div class="grid-cell" data-idx="9"></div>
+      <div class="grid-cell" data-idx="10"></div>
+      <div class="grid-cell" data-idx="11"></div>
+    </div>
+  </section>
+
+  <!-- BATTLE TRANSITION / VICTORY / DEFEAT / RUN OVERLAY -->
+  <div id="stage-overlay">
+    <div class="ov-card" id="ov-card">
+      <div class="ov-top-row">
+        <div class="ov-badge" id="ov-badge">ПОБЕДА!</div>
+        <div class="ov-top-btns">
+          <button class="ov-tut-btn" id="btn-ov-bestiary" type="button" style="display:none;">📖 Бестиарий</button>
+          <button class="ov-tut-btn" id="btn-ov-tut" type="button" style="display:none;">❓ Обучение</button>
+        </div>
+      </div>
+
+      <h2 class="ov-title" id="ov-title">ЛОРД ЛАВЫ</h2>
+
+      <div class="ov-showcase" id="ov-showcase" style="display:none;">
+        <div class="ov-showcase-glow" id="ov-showcase-glow"></div>
+        <img class="ov-boss-img" id="ov-boss-img" src="" alt="">
+        <div class="ov-showcase-tags">
+          <span class="ov-tag-pill" id="ov-weak-tag"></span>
+          <span class="ov-tag-pill cyan" id="ov-rec-tag"></span>
+        </div>
+      </div>
+
+      <div class="boss-picker" id="boss-picker" style="display:none;"></div>
+      <div class="diff-picker" id="diff-picker" style="display:none;"></div>
+      <div class="ov-power-bar" id="ov-power-bar" style="display:none;"></div>
+
+      <!-- Accurate Act OR Tower Map Bar -->
+      <div class="run-map-bar" id="run-map-bar" style="display:none;"></div>
+      <div class="run-choices" id="run-choices" style="display:none;"></div>
+
+      <div id="ov-loot" class="ov-loot" style="display:none;"></div>
+      <div id="ov-breakdown" class="ov-breakdown" style="display:none;"></div>
+      <div id="ov-advisor" class="ov-advisor" style="display:none;"></div>
+      <p class="ov-desc" id="ov-desc"></p>
+
+      <div class="ov-acts-wrap" id="ov-acts-wrap">
+        <button class="gbtn gbtn-gold ov-cta-main" id="btn-ov-go" type="button">⚔ СЛЕДУЮЩИЙ АКТ →</button>
+        <div class="ov-acts-sub">
+          <button class="gbtn gbtn-cyan" id="btn-ov-citadel" type="button">🏰 В ЦИТАДЕЛЬ</button>
+          <button class="gbtn gbtn-purple" id="btn-ov-barracks" type="button">⚔️ ОТРЯД</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Drag Ghost -->
+  <div id="drag-ghost">
+    <div class="item-stars" id="dg-stars"></div>
+    <img id="dg-img" src="" alt="">
+    <div class="item-badge" id="dg-badge"></div>
+  </div>
+
+  <!-- MID-BATTLE BARRACKS / QUESTS MODAL -->
+  <div id="barracks-modal">
+    <div class="modal-header">
+      <div class="modal-title" id="barracks-modal-title">🏰 КАЗАРМА</div>
+      <div class="modal-cur">🪙 <span id="b-gold-val">0</span> • 💠 <span id="b-shard-val">0</span> • 🏅 <span id="b-seal-val">0</span></div>
+      <button class="modal-close" id="btn-barracks-close" type="button">✕</button>
+    </div>
+
+    <div class="b-tabs">
+      <button class="b-tab active" id="tab-heroes" type="button">⚔️ ГЕРОИ</button>
+      <button class="b-tab" id="tab-artifacts" type="button">🎒 ЛУТ</button>
+      <button class="b-tab" id="tab-anvil" type="button">🔨 КУЗНЯ</button>
+      <button class="b-tab" id="tab-quests" type="button">🏆 ЗАДАНИЯ<span class="tab-dot" id="quests-dot"></span></button>
+    </div>
+
+    <div id="barracks-sticky"></div>
+    <div id="barracks-body"></div>
+  </div>
+
+  <!-- ALCHEMY, TACTICS & BESTIARY MODAL -->
+  <div id="recipes-modal">
+    <div class="modal-header">
+      <div class="modal-title">📖 КНИГА КУЗНЕЦА</div>
+      <div class="modal-cur" id="rec-pause-pill" style="color:#7ce2ff;">⏸ ПАУЗА</div>
+      <button class="modal-close" id="btn-recipes-close" type="button">✕</button>
+    </div>
+    <div class="r-tabs">
+      <button class="b-tab active" id="rec-tab-tactics" type="button">✨ РЕЦЕПТЫ И ТАКТИКА</button>
+      <button class="b-tab" id="rec-tab-bestiary" type="button">👹 БЕСТИАРИЙ (7)</button>
+    </div>
+    <div id="recipes-body"></div>
+  </div>
+</div>
+
+
+
+
+<script src="js/config.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/state.js"></script>
+<script src="js/trials.js"></script>
+<script src="js/hub.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
