@@ -1,0 +1,40 @@
+{
+  "id": "./",
+  "name": "Кузница Колоссов: Легенды Горна",
+  "short_name": "Кузница Колоссов",
+  "description": "Оффлайн 2.5D RPG-игра: 17 героев, 6 глав, 30 этажей Башни, Рейды, Бесконечный Разлом и Цитадель (v16.4 APK-Ready)",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "landscape",
+  "background_color": "#090605",
+  "theme_color": "#140b08",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "icons": [
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
