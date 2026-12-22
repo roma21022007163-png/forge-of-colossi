@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#140b08">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Кузница Колоссов: Легенды Горна v16.4 APK-Ready</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/core.css">
+<link rel="stylesheet" href="css/atlases.css">
+<link rel="stylesheet" href="css/polish.css">
+</head>
+<body>
+<div id="app-shell">
+  <div id="boot-screen">
+    <div class="boot-card">
+      <div class="boot-logo">КУЗНИЦА КОЛОССОВ</div>
+      <div class="boot-sub">ЛЕГЕНДЫ ПЕРВОГО ГОРНА • ПРОБУЖДЕНИЕ...</div>
+      <div class="boot-bar"><div class="boot-bar-fill" id="boot-progress-fill" style="width:4%"></div></div>
+      <div class="boot-status" id="boot-status">Пробуждение Горна • 0%</div>
+    </div>
+  </div>
+
+  <div id="orient-hint"><span>Поверни экран горизонтально (16:9) для лучшего обзора</span><button type="button" id="btn-orient-close">✕</button></div>
+
+  <!-- TOP COMIC HEADER BAR -->
+  <header id="top-bar">
+    <button type="button" class="tb-player tb-player-btn" id="btn-top-hall" title="Зал Славы и Знамена">
+      <div class="tb-hex" id="top-lv">1</div>
+      <div class="tb-name-col"><div class="tb-name" id="top-name">Кузнец Горна</div><div class="tb-title-tag" id="top-title"></div></div>
+    </button>
+    <div class="tb-right">
+      <div class="res-pill gold"><span><i class="tb-svg-ico" data-svg="gold"></i> <b id="top-gold">450</b></span><button type="button" class="res-plus" id="btn-plus-gold" title="Добыть золото">+</button></div>
+      <div class="res-pill sparks"><span><i class="tb-svg-ico" data-svg="sparks"></i> <b id="top-sparks">360</b></span><button type="button" class="res-plus" id="btn-plus-sparks" title="Добыть искры">+</button></div>
+      <div class="res-pill seals"><span><i class="tb-svg-ico" data-svg="seals"></i> <b id="top-seals">25</b></span><button type="button" class="res-plus" id="btn-plus-seals" title="Арена и награды">+</button></div>
+      <button type="button" class="tb-ico-btn tb-login-btn" id="btn-top-login" title="Календарь входа (7 дней)"><i class="tb-svg-ico" data-svg="gift"></i><span class="tb-dot hidden" id="dot-top-login"></span></button>
+      <button type="button" class="tb-ico-btn tb-codex-btn" id="btn-top-codex" title="Кодекс Горна: Бестиарий и Реакции"><i class="tb-svg-ico" data-svg="book"></i></button>
+      <button type="button" class="tb-ico-btn" id="btn-top-bgm" title="Музыка"><i class="tb-svg-ico" data-svg="bgm_on"></i></button>
+      <button type="button" class="tb-ico-btn" id="btn-top-sfx" title="Звуки"><i class="tb-svg-ico" data-svg="sfx_on"></i></button>
+      
+    </div>
+  </header>
+
+  <main id="main-stage">
+    <!-- 1. MODE HUB ("ВЫБЕРИТЕ БОЙ") -->
+    <section id="view-modes" class="screen-view active">
+      <div class="modes-wrap">
+        <div class="modes-kicker">ВЫБЕРИТЕ БОЙ</div>
+        <div id="modes-grid"></div>
+        <button type="button" class="rift-hub-banner" id="btn-mode-rift">
+          <div class="rhb-left">
+            <span class="rhb-tag">РОГАЛИК • БЕСКОНЕЧНЫЙ РЕЖИМ</span>
+            <div class="rhb-title">БЕСКОНЕЧНЫЙ РАЗЛОМ</div>
+            <div class="rhb-desc">Бесконечные волны, босс каждые 3 волны и выбор 1 из 3 Благословений Горна!</div>
+          </div>
+          <div class="rhb-right">
+            <span class="rhb-best" id="rhb-best">РЕКОРД: 0 ВОЛН</span>
+            <span class="rhb-go">В РАЗЛОМ ›</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. STORY CHAPTERS ("СЮЖЕТ") -->
+    <section id="view-chapters" class="screen-view">
+      <div class="comic-subbar">
+        <div class="subbar-left">
+          <button type="button" class="btn-comic-back" id="btn-ch-back"><span>↩</span></button>
+          <div class="subbar-title">СЮЖЕТ • ВЫБЕРИТЕ ГЛАВУ</div>
+        </div>
+        <button type="button" class="cbtn cbtn-gold ch-chron-btn" id="btn-ch-chronicles">ХРОНИКИ ГОРНА</button>
+      </div>
+      <div id="chapters-strip"></div>
+    </section>
+
+    <!-- 3. ZIGZAG EPISODE MAP -->
+    <section id="view-episodes" class="screen-view">
+      <div class="comic-subbar">
+        <div class="subbar-left">
+          <button type="button" class="btn-comic-back" id="btn-ep-back"><span>↩</span></button>
+          <div class="subbar-title" id="ep-ch-title">ГЛАВА 1</div>
+        </div>
+        <div class="diff-switch">
+          <button type="button" class="diff-btn active" id="btn-diff-norm"><span>НОРМАЛЬНЫЙ</span></button>
+          <button type="button" class="diff-btn hard" id="btn-diff-hard"><span>СЛОЖНЫЙ</span></button>
+        </div>
+      </div>
+      <div class="episodes-split">
+        <div id="ep-zigzag-pane"><div id="ep-nodes"></div></div>
+        <div id="ep-detail-panel"></div>
+      </div>
+    </section>
+
+    <!-- 4. DAILY STAGES -->
+    <section id="view-daily" class="screen-view">
+      <div class="comic-subbar">
+        <div class="subbar-left">
+          <button type="button" class="btn-comic-back" id="btn-daily-back"><span>↩</span></button>
+          <div class="subbar-title">ЕЖЕДНЕВНЫЕ ДОБЫЧИ</div>
+        </div>
+      </div>
+      <div class="mode-list-wrap" id="daily-list"></div>
+    </section>
+
+    <!-- 5. ARENA -->
+    <section id="view-arena" class="screen-view">
+      <div class="comic-subbar">
+        <div class="subbar-left">
+          <button type="button" class="btn-comic-back" id="btn-arena-back"><span>↩</span></button>
+          <div class="subbar-title">ТУРНИРНАЯ АРЕНА</div>
+        </div>
+      </div>
+      <div class="ar-head-strip" id="arena-head-info"></div>
+      <div class="mode-list-wrap" id="arena-list"></div>
+    </section>
+
+    <!-- 6. CHALLENGES -->
+    <section id="view-challenges" class="screen-view">
+      <div class="comic-subbar">
+        <div class="subbar-left">
+          <button type="button" class="btn-comic-back" id="btn-chal-back"><span>↩</span></button>
+          <div class="subbar-title">ИСПЫТАНИЯ И РЕЙД</div>
+        </div>
+        <div class="diff-switch">
+          <button type="button" class="diff-btn active" id="btn-chal-tab-chal"><span>ИСПЫТАНИЯ</span></button>
+          <button type="button" class="diff-btn hard" id="btn-chal-tab-raid"><span>МИРОВОЙ РЕЙД</span></button>
+        </div>
+      </div>
+      <div class="mode-list-wrap" id="challenges-list"></div>
+    </section>
+
+    <!-- 6D. WORLD RAID BOSS ("МИРОВОЙ РЕЙД") -->
+    <section id="view-raid" class="screen-view">
+      <div class="comic-subbar">
+        <div class="subbar-left">
+          <button type="button" class="btn-comic-back" id="btn-raid-back"><span>↩</span></button>
+          <div class="subbar-title">ИСПЫТАНИЯ И РЕЙД</div>
+        </div>
+        <div class="diff-switch">
+          <button type="button" class="diff-btn" id="btn-raid-tab-chal"><span>ИСПЫТАНИЯ</span></button>
+          <button type="button" class="diff-btn hard active" id="btn-raid-tab-raid"><span>МИРОВОЙ РЕЙД</span></button>
+        </div>
+      </div>
+      <div class="ar-head-strip" id="raid-head-info"></div>
+      <div class="raid-wrap" id="raid-body"></div>
+    </section>
+
+
+    <!-- 6B. TOWER OF COLOSSI -->
+    <section id="view-tower" class="screen-view">
+      <div class="comic-subbar">
+        <div class="subbar-left">
+          <button type="button" class="btn-comic-back" id="btn-tower-back"><span>↩</span></button>
+          <div class="subbar-title">ПРИКЛЮЧЕНИЯ И БАШНЯ</div>
+        </div>
+        <div class="diff-switch">
+          <button type="button" class="diff-btn" id="btn-tow-tab-adv"><span>ПОХОДЫ</span></button>
+          <button type="button" class="diff-btn hard active" id="btn-tow-tab-tow"><span>БАШНЯ 30 ЭТ.</span></button>
+        </div>
+      </div>
+      <div class="ar-head-strip" id="tower-head-info"></div>
+      <div class="tower-wrap" id="tower-body"></div>
+    </section>
+
+
+    <!-- 6C. ADVENTURES ("ПРИКЛЮЧЕНИЯ") -->
+    <section id="view-adventures" class="screen-view">
+      <div class="comic-subbar">
+        <div class="subbar-left">
+          <button type="button" class="btn-comic-back" id="btn-adv-back"><span>↩</span></button>
+          <div class="subbar-title">ПРИКЛЮЧЕНИЯ И БАШНЯ</div>
+        </div>
+        <div class="diff-switch">
+          <button type="button" class="diff-btn active" id="btn-adv-tab-adv"><span>ПОХОДЫ</span></button>
+          <button type="button" class="diff-btn hard" id="btn-adv-tab-tow"><span>БАШНЯ 30 ЭТ.</span></button>
+        </div>
+      </div>
+      <div class="mode-list-wrap" id="adventures-list"></div>
+    </section>
+
+    <!-- 7. HERO ROSTER ("СПИСОК") -->
+    <section id="view-roster" class="screen-view">
+      <div id="roster-mastery"></div>
+      <div id="roster-presets" class="preset-bar"></div>
+      <div id="roster-grid"></div>
+    </section>
+
+    <!-- 8. HERO DETAIL & 5 SKILLS -->
+    <section id="view-hero" class="screen-view">
+      <div class="comic-subbar hd-brush-subbar">
+        <button type="button" class="btn-comic-back" id="btn-hd-back"><span>↩</span></button>
+        <div class="hd-brush-center">
+          <button type="button" class="hd-arr-btn" id="btn-hd-prev"><span>◀</span></button>
+          <div class="subbar-title hd-center-name" id="hd-hero-name">БАСТИОН</div>
+          <button type="button" class="hd-arr-btn" id="btn-hd-next"><span>▶</span></button>
+        </div>
+        <div class="hd-brush-spacer"></div>
+      </div>
+      <div class="hd-split">
+        <div id="hd-left"></div>
+        <div id="hd-right"></div>
+      </div>
+    </section>
+
+    <!-- 9. LIVING CITADEL BASE ("БАЗА") -->
+    <section id="view-base" class="screen-view">
+      <div class="base-map-stage" id="base-map-stage"></div>
+    </section>
+
+    <!-- 10. FORGE SHOP ("КУЗНЯ") -->
+    <section id="view-shop" class="screen-view">
+      <div id="shop-grid"></div>
+    </section>
+
+    <!-- 11. QUESTS ("ЗАДАНИЯ") -->
+    <section id="view-quests" class="screen-view">
+      <div class="comic-subbar">
+        <div class="subbar-left">
+          <div class="subbar-title">ЗАДАНИЯ И ЗАЛ СЛАВЫ</div>
+        </div>
+        <div class="diff-switch">
+          <button type="button" class="diff-btn active" id="btn-q-tab-q"><span>ЗАДАНИЯ</span></button>
+          <button type="button" class="diff-btn hard" id="btn-q-tab-hall"><span>ЗАЛ СЛАВЫ</span></button>
+        </div>
+      </div>
+      <div class="mode-list-wrap" id="quests-list"></div>
+    </section>
+
+    <!-- 11B. HALL OF FAME & RECORDS ("ЗАЛ СЛАВЫ") -->
+    <section id="view-hall" class="screen-view">
+      <div class="comic-subbar">
+        <div class="subbar-left">
+          <div class="subbar-title">ЗАДАНИЯ И ЗАЛ СЛАВЫ</div>
+        </div>
+        <div class="diff-switch">
+          <button type="button" class="diff-btn" id="btn-hall-tab-q"><span>ЗАДАНИЯ</span></button>
+          <button type="button" class="diff-btn hard active" id="btn-hall-tab-hall"><span>ЗАЛ СЛАВЫ</span></button>
+        </div>
+      </div>
+      <div class="ar-head-strip" id="hall-head-info"></div>
+      <div class="hall-wrap" id="hall-body"></div>
+    </section>
+
+    <!-- 12. MULTI-STAGE TURN-BASED BATTLE -->
+    <section id="view-battle" class="screen-view">
+      <div id="battle-hud-top">
+        <div class="bat-top-left">
+          <div class="bat-util-row">
+            <button type="button" class="bat-sq-btn" id="btn-bat-exit" title="Выйти">✕</button>
+            <button type="button" class="bat-sq-btn" id="btn-bat-speed" title="Скорость боя">×1</button>
+            <button type="button" class="bat-sq-btn" id="btn-bat-auto" title="Автобой">АВТО</button>
+            <button type="button" class="bat-sq-btn" id="btn-bat-help" title="Классы и статусы">?</button>
+          </div>
+          <div class="bat-wave-row">
+            <div id="bat-stage-pill"><span>ВОЛНА 1/3</span></div>
+            <div id="bat-order-pill" class="bat-order-pill"></div>
+            <div id="bat-combo-badge" class="hidden"><span>КОМБО ×2</span><em>+6%</em></div>
+          </div>
+        </div>
+        <div id="bat-queue" class="hidden" aria-hidden="true"></div>
+        <div id="bat-boss-bar" class="hidden" aria-hidden="true"></div>
+        <div class="bat-right-grp">
+          <button type="button" class="bat-ctrl-btn quench" id="btn-bat-quench" disabled><span class="quench-fill" id="bat-heat-fill"></span><span class="quench-lbl" id="bat-quench-lbl">НАКАЛ 0%</span></button>
+          <button type="button" class="bat-ctrl-btn duo" id="btn-bat-duo" disabled><span class="duo-fill" id="bat-fury-fill"></span><span class="duo-lbl" id="bat-duo-lbl">ДУЭТ 0%</span></button>
+          <button type="button" class="bat-ctrl-btn forge" id="btn-bat-forge" disabled>ГОРН 1/3</button>
+        </div>
+      </div>
+      <div id="battle-canvas-wrap">
+        <canvas id="battle-canvas"></canvas>
+        <div id="bat-story-tip" class="hidden"></div>
+      </div>
+      <div id="battle-dock">
+        <div id="bat-actor-info"></div>
+        <div id="bat-skill-dock"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- PERMANENT 5-TAB COMIC BOTTOM NAVIGATION -->
+  <nav id="bottom-nav">
+    <button type="button" class="bnav-btn" data-nav="base"><i class="bnav-bg-ico" data-svg="nav_base"></i><span>БАЗА</span><span class="bnav-badge" id="nav-badge-base">!</span></button>
+    <button type="button" class="bnav-btn" data-nav="roster"><i class="bnav-bg-ico" data-svg="nav_roster"></i><span>СПИСОК</span><span class="bnav-badge" id="nav-badge-roster"></span></button>
+    <button type="button" class="bnav-btn active" data-nav="modes"><i class="bnav-bg-ico" data-svg="nav_fight"></i><span>БОЙ</span></button>
+    <button type="button" class="bnav-btn bnav-shop" data-nav="shop"><em class="bnav-ribbon">СКИДКИ</em><i class="bnav-bg-ico" data-svg="nav_shop"></i><span>КУЗНЯ</span></button>
+    <button type="button" class="bnav-btn" data-nav="quests"><i class="bnav-bg-ico" data-svg="nav_quests"></i><span>ЗАДАНИЯ</span><span class="bnav-badge" id="nav-badge-quests"></span></button>
+    <button type="button" class="bnav-mascot-btn" id="btn-bnav-mascot" title="Сохранение и настройки"><i id="bnav-mascot-ico"></i></button>
+  </nav>
+
+  <!-- MODALS -->
+  <div id="squad-modal" class="comic-modal">
+    <div class="cm-card sqm-card">
+      <div class="cm-head sqm-head">
+        <div class="sqm-head-l">
+          <div class="cm-title" id="sqm-title">ПОДБОР ОТРЯДА</div>
+          <div class="sqm-tags" id="sqm-tags"></div>
+        </div>
+        <button type="button" class="cm-close" id="btn-sqm-close">✕</button>
+      </div>
+      <div class="sqm-vs-strip" id="sqm-vs-strip">
+        <div class="sqm-side sqm-ally-side">
+          <div class="sqm-side-hdr"><span>ТВОЙ ОТРЯД</span><div id="sqm-presets" class="sqm-presets"></div><em id="sqm-slot-cnt">0/4</em></div>
+          <div class="sqm-slots" id="sqm-slots"></div>
+        </div>
+        <div class="sqm-vs-mid">
+          <div class="sqm-vs-badge">VS</div>
+          <div class="sqm-wheel" id="sqm-wheel" title="Преимущество классов: +25% урона / -15% при слабости"></div>
+        </div>
+        <div class="sqm-side sqm-foe-side">
+          <div class="sqm-side-hdr"><span id="sqm-waves-lbl">ВОЛНЫ ВРАГОВ</span><em id="sqm-foe-cnt">0</em></div>
+          <div class="sqm-foes" id="sqm-foes"></div>
+        </div>
+      </div>
+      <div id="sqm-grid"></div>
+      <div id="sqm-synergies"></div>
+      <div class="sqm-foot">
+        <div class="sqm-pow-duel" id="sqm-power"></div>
+        <div class="sqm-foot-btns">
+          <button type="button" class="cbtn cbtn-cyan sqm-auto-btn" id="btn-sqm-auto">АВТО</button>
+          <button type="button" class="cbtn cbtn-lime sqm-go-btn" id="btn-sqm-go">В БОЙ!</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="find-modal" class="comic-modal">
+    <div class="cm-card">
+      <div class="cm-head">
+        <div class="cm-title" id="fm-title">ГДЕ НАЙТИ</div>
+        <button type="button" class="cm-close" id="btn-fm-close">✕</button>
+      </div>
+      <div id="fm-list"></div>
+    </div>
+  </div>
+
+  <div id="forge-modal" class="comic-modal">
+    <div class="cm-card">
+      <div class="cm-head">
+        <div class="cm-title">УДАР ГОРНА — ВЫБЕРИ ЗАКАЛКУ</div>
+        <button type="button" class="cm-close" id="btn-fgm-close">✕</button>
+      </div>
+      <div id="fgm-list"></div>
+    </div>
+  </div>
+
+  <div id="result-modal" class="comic-modal">
+    <div class="cm-card res-card">
+      <div id="res-title">ПОБЕДА!</div>
+      <div id="res-stars"></div>
+      <div id="res-stats"></div>
+      <div id="res-analytics" class="res-analytics"></div>
+      <div id="res-xp-wrap"></div>
+      <div id="res-loot"></div>
+      <div class="res-btns">
+        <button type="button" class="cbtn cbtn-purple" id="btn-res-exit">К КАРТЕ</button>
+        <button type="button" class="cbtn cbtn-gold" id="btn-res-retry">ПОВТОРИТЬ</button>
+        <button type="button" class="cbtn cbtn-lime" id="btn-res-next">ДАЛЬШЕ →</button>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="prologue-modal" class="comic-modal">
+    <div class="cm-card pr-card" id="pr-box">
+      <div class="pr-top-strip">
+        <span class="pr-kicker" id="pr-kicker">ПРОЛОГ • ГЛАВА 0</span>
+        <div class="pr-dots" id="pr-dots"></div>
+      </div>
+      <div class="pr-stage" id="pr-stage">
+        <img id="pr-portrait" class="pr-portrait" src="" alt="">
+        <div class="pr-dialog">
+          <div class="pr-speaker" id="pr-speaker">НАСТАВНИК ГОРНА</div>
+          <div class="pr-text" id="pr-text"></div>
+        </div>
+      </div>
+      <div class="pr-foot">
+        <button type="button" class="cbtn cbtn-purple" id="btn-pr-skip">ПРОПУСТИТЬ</button>
+        <button type="button" class="cbtn cbtn-gold" id="btn-pr-next">ДАЛЕЕ ▸</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rift-blessing-modal" class="comic-modal">
+    <div class="cm-card rb-card">
+      <div class="cm-head">
+        <div class="cm-title" id="rb-title">БЛАГОСЛОВЕНИЕ РАЗЛОМА • ВОЛНА 2</div>
+      </div>
+      <div class="rb-sub">Выбери 1 из 3 усилений Горна для следующего боя:</div>
+      <div class="rb-grid" id="rb-grid"></div>
+    </div>
+  </div>
+
+  <div id="login-modal" class="comic-modal">
+    <div class="cm-card lg-card">
+      <div class="cm-head">
+        <div class="cm-title">КАЛЕНДАРЬ ГОРНА • 7 ДНЕЙ</div>
+        <span class="rm-cnt-pill" id="lg-streak-pill">ДЕНЬ 1/7</span>
+        <button type="button" class="cm-close" id="btn-lg-close">✕</button>
+      </div>
+      <div class="lg-sub">Заходи каждый день за наградами Империи — на 7-й день ждёт Великий Сундук и осколки Дракона!</div>
+      <div class="lg-grid" id="lg-grid"></div>
+      <div class="lg-foot">
+        <button type="button" class="cbtn cbtn-gold lg-claim-btn" id="btn-lg-claim">ЗАБРАТЬ НАГРАДУ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="codex-modal" class="comic-modal">
+    <div class="cm-card cx-card">
+      <div class="cm-head">
+        <div class="cm-title">КОДЕКС ГОРНА • БЕСТИАРИЙ И РЕАКЦИИ</div>
+        <button type="button" class="cm-close" id="btn-cx-close">✕</button>
+      </div>
+      <div class="cx-tabs">
+        <button type="button" class="cx-tab active" id="cx-tab-bestiary">БЕСТИАРИЙ</button>
+        <button type="button" class="cx-tab" id="cx-tab-reactions">СТИХИЙНЫЕ РЕАКЦИИ</button>
+      </div>
+      <div class="cx-body" id="cx-body"></div>
+    </div>
+  </div>
+
+  <div id="story-book-modal" class="comic-modal">
+    <div class="cm-card sb-card">
+      <div class="cm-head sb-head">
+        <div class="cm-title" id="sb-title">ХРОНИКИ ПЕРВОГО ГОРНА</div>
+        <span class="rm-cnt-pill" id="sb-progress">1/10</span>
+        <button type="button" class="cm-close" id="btn-sb-close">✕</button>
+      </div>
+      <div class="sb-layout">
+        <div class="sb-toc" id="sb-toc"></div>
+        <div class="sb-reader">
+          <div class="sb-art-stage" id="sb-art-stage">
+            <div class="sb-chapter-tag" id="sb-chapter-tag">ПРОЛОГ</div>
+            <div class="sb-scene-dots" id="sb-scene-dots"></div>
+          </div>
+          <div class="sb-dialog-row" id="sb-dialog-row" title="Нажми, чтобы ускорить печать">
+            <div class="sb-port-slot" id="sb-port-slot"></div>
+            <div class="sb-text-box">
+              <div class="sb-speaker-row">
+                <span class="sb-speaker" id="sb-speaker">НАСТАВНИК ГОРНА</span>
+                <span class="sb-emo-tag" id="sb-emo-tag"></span>
+              </div>
+              <div class="sb-text" id="sb-text"></div>
+              <div class="sb-choices" id="sb-choices"></div>
+            </div>
+          </div>
+          <div class="sb-foot">
+            <button type="button" class="cbtn cbtn-purple sb-nav-btn" id="btn-sb-prev">◀ НАЗАД</button>
+            <span class="sb-hint">Тапни по тексту — мгновенная печать</span>
+            <button type="button" class="cbtn cbtn-gold sb-nav-btn" id="btn-sb-next">ДАЛЕЕ ▸</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="cutscene-modal" class="comic-modal">
+    <div class="cm-card cs-card" id="cs-box">
+      <div class="cm-head">
+        <div class="cm-title" id="cs-title">БОСС ГЛАВЫ</div>
+      </div>
+      <div id="cs-body"></div>
+      <div class="cs-foot" id="cs-foot">
+        <button type="button" class="cbtn cbtn-red" id="btn-cs-go">В БОЙ!</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="help-modal" class="comic-modal">
+    <div class="cm-card hm-card">
+      <div class="cm-head">
+        <div class="cm-title" id="hm-title">СПРАВОЧНИК И БЕСТИАРИЙ</div>
+        <div class="diff-switch hm-tabs">
+          <button type="button" class="diff-btn active" id="btn-hm-tab-rules"><span>КЛАССЫ</span></button>
+          <button type="button" class="diff-btn hard" id="btn-hm-tab-boss"><span>БЕСТИАРИЙ</span></button>
+        </div>
+        <button type="button" class="cm-close" id="btn-hm-close">✕</button>
+      </div>
+      <div id="hm-body"></div>
+    </div>
+  </div>
+
+  <div id="relic-modal" class="comic-modal">
+    <div class="cm-card rm-wide">
+      <div class="cm-head">
+        <div class="cm-title" id="rm-title">РЕЛИКВИИ ГОРНА</div>
+        <button type="button" class="cm-close" id="btn-rm-close">✕</button>
+      </div>
+      <div id="rm-list"></div>
+    </div>
+  </div>
+
+  <div id="settings-modal" class="comic-modal">
+    <div class="cm-card">
+      <div class="cm-head">
+        <div class="cm-title">СОХРАНЕНИЕ И НАСТРОЙКИ</div>
+        <button type="button" class="cm-close" id="btn-set-close">✕</button>
+      </div>
+      <div class="set-audio-row">
+        <button type="button" class="set-aud-btn" id="btn-set-bgm">МУЗЫКА: ВКЛ</button>
+        <button type="button" class="set-aud-btn" id="btn-set-sfx">ЗВУКИ: ВКЛ</button>
+        <button type="button" class="set-aud-btn" id="btn-set-vib">ВИБРО: ВКЛ</button>
+        <button type="button" class="set-aud-btn hide-in-apk" id="btn-set-fs">ЭКРАН</button>
+      </div>
+      <div class="set-hint">Скопируй код, чтобы перенести прогресс в новую версию файла, или вставь старый код:</div>
+      <textarea id="set-save-code" class="set-ta" rows="3"></textarea>
+      <div class="set-btns">
+        <button type="button" class="cbtn cbtn-cyan" id="btn-set-copy">КОПИРОВАТЬ</button>
+        <button type="button" class="cbtn cbtn-lime" id="btn-set-import">ЗАГРУЗИТЬ</button>
+        <button type="button" class="cbtn cbtn-cyan" id="btn-set-file-exp">ФАЙЛ .JSON</button>
+        <button type="button" class="cbtn cbtn-lime" id="btn-set-file-imp">ИЗ ФАЙЛА</button>
+        <button type="button" class="cbtn cbtn-purple hide-in-apk" id="btn-set-offline">ОФФЛАЙН-КЭШ</button>
+        <button type="button" class="cbtn cbtn-gold" id="btn-set-chronicles">ХРОНИКИ</button>
+        <button type="button" class="cbtn cbtn-purple" id="btn-set-prologue">ПРОЛОГ</button>
+        <button type="button" class="cbtn cbtn-gold" id="btn-set-qa">QA-ТЕСТ</button>
+        <button type="button" class="cbtn cbtn-red" id="btn-set-reset">СБРОС</button>
+      </div>
+      <input type="file" id="set-file-input" accept=".json,.txt,application/json,text/plain" style="display:none">
+      <div id="set-reset-confirm" class="set-confirm">
+        <span>Сбросить весь прогресс Легенд Горна? Это действие нельзя отменить.</span>
+        <div class="set-confirm-btns">
+          <button type="button" class="cbtn cbtn-purple" id="btn-set-reset-no">ОТМЕНА</button>
+          <button type="button" class="cbtn cbtn-red" id="btn-set-reset-yes">ДА, СБРОСИТЬ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="cards-modal" class="comic-modal">
+    <div class="cm-card cards-modal-card">
+      <div class="cm-head">
+        <div class="cm-title" id="cdm-title">КОЛОДА ГОРНА</div>
+        <div class="cdm-luck-pill" id="cdm-luck-pill"></div>
+        <button type="button" class="cm-close" id="btn-cdm-close">✕</button>
+      </div>
+      <div class="cdm-slots-row" id="cdm-slots"></div>
+      <div class="cdm-bar">
+        <div class="cdm-tabs" id="cdm-tabs"></div>
+        <div class="cdm-draw-btns">
+          <button type="button" class="cbtn cbtn-gold cdm-draw-btn" id="btn-cdm-draw1"></button>
+          <button type="button" class="cbtn cbtn-purple cdm-draw-btn" id="btn-cdm-draw3"></button>
+        </div>
+      </div>
+      <div class="cdm-rates" id="cdm-rates"></div>
+      <div class="cdm-grid" id="cdm-grid"></div>
+    </div>
+  </div>
+
+  <div id="pack-modal" class="comic-modal">
+    <div class="cm-card pack-modal-card">
+      <div class="cm-head pkm-head">
+        <div class="cm-title" id="pkm-title">ИМПЕРСКИЙ ПАК ГОРНА</div>
+        <div class="cdm-luck-pill" id="pkm-luck-pill"></div>
+        <button type="button" class="cm-close" id="btn-pkm-close">✕</button>
+      </div>
+      <div class="pkm-sub" id="pkm-sub">Карты Героев, Чертежи Империи, Колода и Ресурсы Кузни</div>
+      <div class="pkm-cards-stage" id="pkm-cards"></div>
+      <div class="pkm-foot">
+        <button type="button" class="cbtn cbtn-gold pkm-btn" id="btn-pkm-open3"></button>
+        <button type="button" class="cbtn cbtn-purple pkm-btn" id="btn-pkm-open5"></button>
+        <button type="button" class="cbtn cbtn-cyan pkm-btn" id="btn-pkm-ok">ЗАБРАТЬ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="hero-reveal-modal" class="comic-modal">
+    <div class="cm-card hrev-card" id="hrev-box">
+      <div class="hrev-glow" id="hrev-glow" aria-hidden="true"></div>
+      <div class="hrev-sparks" aria-hidden="true"><div class="hrev-sunburst"></div><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="hrev-content">
+        <div class="hrev-left" id="hrev-left"></div>
+        <div class="hrev-right">
+          <div class="hrev-head">
+            <div class="hrev-kicker" id="hrev-kicker">НОВЫЙ БОЕЦ В ОТРЯДЕ!</div>
+            <button type="button" class="cm-close hrev-x" id="btn-hrev-close">✕</button>
+          </div>
+          <div class="hrev-name-row" id="hrev-name-row"></div>
+          <div class="hrev-role" id="hrev-role"></div>
+          <div class="hrev-stats" id="hrev-stats"></div>
+          <div class="hrev-skill" id="hrev-skill"></div>
+          <div class="hrev-foot">
+            <button type="button" class="cbtn cbtn-cyan hrev-btn" id="btn-hrev-hero">К ГЕРОЮ</button>
+            <button type="button" class="cbtn cbtn-gold hrev-btn" id="btn-hrev-ok">ОТЛИЧНО!</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="comic-toast"></div>
+</div>
+
+<script src="js/core/meta.js"></script>
+<script src="js/data/assets-manifest.js"></script>
+<script src="js/data/heroes-enemies.js"></script>
+<script src="js/data/combat-data.js"></script>
+<script src="js/data/modes-data.js"></script>
+<script src="js/data/story-lore.js"></script>
+<script src="js/ui/icons.js"></script>
+<script src="js/core/audio.js"></script>
+  <script src="js/core/mobile.js"></script>
+<script src="js/core/state.js"></script>
+<script src="js/core/loader.js"></script>
+<script src="js/battle/engine.js"></script>
+<script src="js/battle/mechanics.js"></script>
+<script src="js/battle/combat.js"></script>
+<script src="js/battle/cinema.js"></script>
+<script src="js/battle/vfx.js"></script>
+<script src="js/battle/renderer.js"></script>
+<script src="js/ui/core.js"></script>
+<script src="js/ui/modes.js"></script>
+<script src="js/ui/heroes.js"></script>
+<script src="js/ui/modals.js"></script>
+<script src="js/ui/story-qa.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
