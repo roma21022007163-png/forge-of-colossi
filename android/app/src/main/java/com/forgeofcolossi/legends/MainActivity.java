@@ -4,8 +4,11 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.AssetFileDescriptor;
+import android.content.res.AssetManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.VibrationEffect;
@@ -28,11 +31,20 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.webkit.WebViewAssetLoader;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
 
 public class MainActivity extends Activity {
 
-    private static final String ENTRY_URL = "https://appassets.androidplatform.net/www/index.html";
+    private static final String APP_HOST = "appassets.androidplatform.net";
+    private static final String ENTRY_URL = "https://" + APP_HOST + "/www/index.html";
     private WebView webView;
     private long lastBackPressMs = 0L;
 
@@ -64,10 +76,7 @@ public class MainActivity extends Activity {
             s.setAllowContentAccess(false);
             s.setCacheMode(WebSettings.LOAD_DEFAULT);
 
-            final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
-                    .setDomain("appassets.androidplatform.net")
-                    .addPathHandler("/www/", new WebViewAssetLoader.AssetsPathHandler(this))
-                    .build();
+            final AssetManager assetManager = getAssets();
 
             webView.setWebViewClient(new WebViewClient() {
                 @Override
@@ -75,11 +84,11 @@ public class MainActivity extends Activity {
                     if (request == null || request.getUrl() == null) {
                         return null;
                     }
-                    try {
-                        return assetLoader.shouldInterceptRequest(request.getUrl());
-                    } catch (Throwable t) {
+                    Uri uri = request.getUrl();
+                    if (!APP_HOST.equalsIgnoreCase(uri.getHost())) {
                         return null;
                     }
+                    return serveLocalAsset(assetManager, uri, request.getRequestHeaders());
                 }
 
                 @Override
@@ -87,8 +96,7 @@ public class MainActivity extends Activity {
                     if (request == null || request.getUrl() == null) {
                         return true;
                     }
-                    String url = request.getUrl().toString();
-                    return !url.startsWith("https://appassets.androidplatform.net/");
+                    return !APP_HOST.equalsIgnoreCase(request.getUrl().getHost());
                 }
 
                 @Override
@@ -109,6 +117,248 @@ public class MainActivity extends Activity {
         } catch (Throwable t) {
             showCrashScreen("Startup crash in MainActivity.onCreate", t);
         }
+    }
+
+    private WebResourceResponse serveLocalAsset(AssetManager am, Uri uri, Map<String, String> reqHeaders) {
+        String rawPath = uri.getPath();
+        if (rawPath == null || rawPath.isEmpty() || "/".equals(rawPath)) {
+            rawPath = "/www/index.html";
+        }
+        String rel = rawPath.startsWith("/") ? rawPath.substring(1) : rawPath;
+        if (rel.startsWith("www/")) {
+            rel = rel.substring(4);
+        }
+        if (rel.isEmpty()) {
+            rel = "index.html";
+        }
+
+        if (rel.contains("..")) {
+            return emptyResponse("text/plain", "UTF-8", 403, "Forbidden");
+        }
+
+        // Check both assets/www/<rel> (standard build-apk.yml) and assets/<rel> (fallback)
+        String[] candidates = new String[]{"www/" + rel, rel};
+        String foundPath = null;
+        InputStream stream = null;
+        for (String cand : candidates) {
+            try {
+                stream = am.open(cand);
+                foundPath = cand;
+                break;
+            } catch (IOException ignored) {
+            }
+        }
+
+        if (foundPath == null || stream == null) {
+            if ("index.html".equals(rel)) {
+                return buildMissingIndexResponse(am, rawPath);
+            }
+            return emptyResponse("text/plain", "UTF-8", 404, "Not Found");
+        }
+
+        String mime = guessMime(rel);
+        String encoding = isTextMime(mime) ? "UTF-8" : null;
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Access-Control-Allow-Origin", "*");
+        headers.put("Cache-Control", "public, max-age=3600");
+
+        String rangeHeader = findHeaderIgnoreCase(reqHeaders, "range");
+        if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
+            WebResourceResponse partial = tryServeRange(am, foundPath, mime, encoding, headers, rangeHeader);
+            if (partial != null) {
+                try {
+                    stream.close();
+                } catch (IOException ignored) {
+                }
+                return partial;
+            }
+        }
+
+        headers.put("Accept-Ranges", "bytes");
+        return new WebResourceResponse(mime, encoding, 200, "OK", headers, stream);
+    }
+
+    private WebResourceResponse tryServeRange(
+            AssetManager am,
+            String assetPath,
+            String mime,
+            String encoding,
+            Map<String, String> baseHeaders,
+            String rangeHeader
+    ) {
+        long total = -1L;
+        AssetFileDescriptor afd = null;
+        try {
+            afd = am.openFd(assetPath);
+            total = afd.getLength();
+        } catch (IOException ignored) {
+            return null;
+        } finally {
+            if (afd != null) {
+                try {
+                    afd.close();
+                } catch (IOException ignored) {
+                }
+            }
+        }
+
+        if (total <= 0) {
+            return null;
+        }
+
+        InputStream rangeStream = null;
+        try {
+            String spec = rangeHeader.substring("bytes=".length()).trim();
+            int comma = spec.indexOf(',');
+            if (comma >= 0) {
+                spec = spec.substring(0, comma).trim();
+            }
+            int dash = spec.indexOf('-');
+            if (dash < 0) {
+                return null;
+            }
+            String s0 = spec.substring(0, dash).trim();
+            String s1 = spec.substring(dash + 1).trim();
+            long start;
+            long end;
+            if (s0.isEmpty()) {
+                long suffix = Long.parseLong(s1);
+                start = Math.max(0L, total - suffix);
+                end = total - 1L;
+            } else {
+                start = Long.parseLong(s0);
+                end = s1.isEmpty() ? (total - 1L) : Math.min(Long.parseLong(s1), total - 1L);
+            }
+            if (start < 0L || start > end || end >= total) {
+                return null;
+            }
+            long len = end - start + 1L;
+            if (len > 4L * 1024L * 1024L) {
+                return null;
+            }
+
+            rangeStream = am.open(assetPath);
+            long skipped = 0L;
+            while (skipped < start) {
+                long s = rangeStream.skip(start - skipped);
+                if (s <= 0L) {
+                    if (rangeStream.read() == -1) {
+                        return null;
+                    }
+                    skipped += 1L;
+                } else {
+                    skipped += s;
+                }
+            }
+
+            ByteArrayOutputStream out = new ByteArrayOutputStream((int) len);
+            byte[] buf = new byte[8192];
+            long remaining = len;
+            while (remaining > 0L) {
+                int toRead = (int) Math.min(buf.length, remaining);
+                int r = rangeStream.read(buf, 0, toRead);
+                if (r < 0) {
+                    break;
+                }
+                out.write(buf, 0, r);
+                remaining -= r;
+            }
+
+            byte[] data = out.toByteArray();
+            Map<String, String> headers = new HashMap<>(baseHeaders);
+            headers.put("Accept-Ranges", "bytes");
+            headers.put("Content-Range", "bytes " + start + "-" + (start + data.length - 1L) + "/" + total);
+            headers.put("Content-Length", String.valueOf(data.length));
+            return new WebResourceResponse(mime, encoding, 206, "Partial Content", headers, new ByteArrayInputStream(data));
+        } catch (Throwable ignored) {
+            return null;
+        } finally {
+            if (rangeStream != null) {
+                try {
+                    rangeStream.close();
+                } catch (IOException ignored) {
+                }
+            }
+        }
+    }
+
+    private WebResourceResponse buildMissingIndexResponse(AssetManager am, String requestedPath) {
+        String rootList = listSafe(am, "");
+        String wwwList = listSafe(am, "www");
+        String html = "<!DOCTYPE html><html><head><meta charset='UTF-8'></head>"
+                + "<body style='background:#1a0c0c;color:#ffd6d6;font-family:monospace;padding:24px;font-size:13px;'>"
+                + "<h2>FORGE OF COLOSSI — INDEX.HTML NOT FOUND IN APK</h2>"
+                + "<p>Requested: " + escapeHtml(requestedPath) + "</p>"
+                + "<p>Checked: assets/www/index.html and assets/index.html</p>"
+                + "<p><b>assets/ :</b> " + escapeHtml(rootList) + "</p>"
+                + "<p><b>assets/www/ :</b> " + escapeHtml(wwwList) + "</p>"
+                + "</body></html>";
+        byte[] bytes = html.getBytes(StandardCharsets.UTF_8);
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Cache-Control", "no-store");
+        return new WebResourceResponse("text/html", "UTF-8", 200, "OK", headers, new ByteArrayInputStream(bytes));
+    }
+
+    private String listSafe(AssetManager am, String dir) {
+        try {
+            String[] items = am.list(dir);
+            if (items == null || items.length == 0) {
+                return "(empty)";
+            }
+            return Arrays.toString(items);
+        } catch (Throwable t) {
+            return "(error: " + t.getMessage() + ")";
+        }
+    }
+
+    private String escapeHtml(String s) {
+        if (s == null) return "";
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    private WebResourceResponse emptyResponse(String mime, String encoding, int code, String reason) {
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Access-Control-Allow-Origin", "*");
+        return new WebResourceResponse(mime, encoding, code, reason, headers, new ByteArrayInputStream(new byte[0]));
+    }
+
+    private String findHeaderIgnoreCase(Map<String, String> headers, String key) {
+        if (headers == null || key == null) return null;
+        for (Map.Entry<String, String> entry : headers.entrySet()) {
+            if (entry.getKey() != null && entry.getKey().equalsIgnoreCase(key)) {
+                return entry.getValue();
+            }
+        }
+        return null;
+    }
+
+    private String guessMime(String rel) {
+        String low = rel.toLowerCase(Locale.ROOT);
+        if (low.endsWith(".html") || low.endsWith(".htm")) return "text/html";
+        if (low.endsWith(".js") || low.endsWith(".mjs")) return "application/javascript";
+        if (low.endsWith(".css")) return "text/css";
+        if (low.endsWith(".json")) return "application/json";
+        if (low.endsWith(".webp")) return "image/webp";
+        if (low.endsWith(".png")) return "image/png";
+        if (low.endsWith(".jpg") || low.endsWith(".jpeg")) return "image/jpeg";
+        if (low.endsWith(".gif")) return "image/gif";
+        if (low.endsWith(".svg")) return "image/svg+xml";
+        if (low.endsWith(".ico")) return "image/x-icon";
+        if (low.endsWith(".mp3")) return "audio/mpeg";
+        if (low.endsWith(".ogg")) return "audio/ogg";
+        if (low.endsWith(".wav")) return "audio/wav";
+        if (low.endsWith(".woff2")) return "font/woff2";
+        if (low.endsWith(".woff")) return "font/woff";
+        if (low.endsWith(".ttf")) return "font/ttf";
+        if (low.endsWith(".txt")) return "text/plain";
+        return "application/octet-stream";
+    }
+
+    private boolean isTextMime(String mime) {
+        return mime.startsWith("text/")
+                || "application/javascript".equals(mime)
+                || "application/json".equals(mime)
+                || "image/svg+xml".equals(mime);
     }
 
     private void showCrashScreen(String title, Throwable t) {
