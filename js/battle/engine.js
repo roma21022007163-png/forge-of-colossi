@@ -1,0 +1,2631 @@
+// === js/battle/engine.js (v11.0-arch) ===
+window.FCL = window.FCL || {};
+FCL.BATTLE = FCL.BATTLE || {};
+Object.assign(FCL.BATTLE, {
+  active: false,
+
+  paused: false,
+
+  canvas: null,
+
+  ctx: null,
+
+  w: 800,
+
+  h: 360,
+
+  dpr: 1,
+
+  imgs: {},
+
+  rafId: null,
+
+  lastTs: 0,
+
+  t: 0,
+
+  // Match Context
+  cfg: null,
+
+  // { mode, title, bg, waves, scale, noHeal, comboBoost, onFinish }
+  waveIdx: 0,
+
+  heroes: [],
+
+  enemies: [],
+
+  targetId: null,
+
+  activeUnit: null,
+
+  phase: 'idle',
+
+  // 'intro' | 'turn_advance' | 'player_input' | 'timed_ring' | 'animating' | 'wave_transition' | 'ended'
+  phaseT: 0,
+
+  speedMult: 1,
+
+  autoMode: false,
+
+  // Forge Strike (Calm Turn-Based Forge Mechanic)
+  forgeCharge: 1,
+
+  forgeMax: 3,
+
+  forgeFlameBuff: false,
+
+  // Active Animation & VFX
+  anim: null,
+
+  timedRing: null,
+
+  particles: [],
+
+  floats: [],
+
+  comicWords: [],
+
+  rings: [],
+
+  bursts: [],
+
+  projectiles: [],
+
+  slashes: [],
+
+  bolts: [],
+
+  ghosts: [],
+
+  decals: [],
+
+  motes: [],
+
+  flashDim: 0,
+
+  finisherT: 0,
+
+  pendingWin: null,
+
+  fury: 0,
+
+  comboChain: 0,
+
+  parryRing: null,
+
+  duoCutIn: null,
+
+  duoCine: null,
+
+  bossIntro: null,
+
+  bossPhase2: null,
+
+  duoExitFlash: 0,
+
+  shards: [],
+
+  orbs: [],
+
+  speedLinesT: 0,
+
+  speedLinesCol: '#ffd826',
+
+  impactFlash: 0,
+
+  impactLight: null,
+
+  battleStats: { maxHit: 0, maxCombo: 0, orbsCollected: 0, parries: 0, duosUsed: 0 },
+
+  cutIn: null,
+
+  queuedCutIn: null,
+
+  shake: 0,
+
+  hitStop: 0,
+
+  camZoom: 1,
+
+  camZoomTarget: 1,
+
+  dust: [],
+
+  camFocusX: 400,
+
+  camFocusY: 180,
+
+  camFocusTargetX: 400,
+
+  camFocusTargetY: 180,
+
+  activeSynergies: [],
+
+  heroTurnCount: 0,
+
+  bgScroll: 0,
+
+  bgScrollTarget: 0,
+
+  worldDist: 0,
+
+  worldDistFrom: 0,
+
+  worldDistTo: 0,
+
+  waveTransT: 0,
+
+  waveTransDur: 1.50,
+
+  runSpeed: 0,
+
+  footstepAcc: 0,
+
+  stepCount: 0,
+
+  introT: 0,
+
+  introDur: 0.56,
+
+  parallaxCache: {},
+
+  flashMaskCache: {},
+
+  _glowCache: {},
+
+  _vignetteGrad: null,
+
+  _vignetteKey: '',
+
+  _arenaGradCache: {},
+
+  heat: 0,
+
+  heatMax: 100,
+
+  quenchFlash: 0,
+
+  weakZone: null,
+
+  weakZoneCd: 1,
+
+  bannerText: '',
+
+  bannerCol: '#ffd826',
+
+  bannerT: 0,
+
+  initCanvas() {
+    this.canvas = document.getElementById('battle-canvas');
+    if (!this.canvas) return;
+    this.ctx = this.canvas.getContext('2d');
+    var self = this;
+    this.canvas.addEventListener('pointerdown', function(e) { self.onCanvasTap(e); });
+    this.resize();
+  },
+
+  resize() {
+    if (!this.canvas) return;
+    var rect = this.canvas.parentElement.getBoundingClientRect();
+    this.w = Math.max(320, Math.round(rect.width));
+    this.h = Math.max(180, Math.round(rect.height));
+    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.canvas.width = Math.round(this.w * this.dpr);
+    this.canvas.height = Math.round(this.h * this.dpr);
+    this._vignetteGrad = null;
+    this._vignetteKey = '';
+    this._arenaGradCache = {};
+    this.layoutUnits();
+  },
+
+  preloadAssets(cb) {
+    if (FCL.LOADER && FCL.LOADER.preloadCritical) {
+      FCL.LOADER.preloadCritical(cb);
+      return;
+    }
+    if (cb) cb();
+  },
+
+  start(matchCfg) {
+    this.cfg = matchCfg;
+    if (FCL.LOADER && FCL.LOADER.ensureBattleAssets) FCL.LOADER.ensureBattleAssets(matchCfg);
+    this.active = true;
+    if (FCL.MOBILE && FCL.MOBILE.setKeepScreenOn) FCL.MOBILE.setKeepScreenOn(true);
+    this.paused = false;
+    this.waveIdx = 0;
+    this.forgeCharge = 1;
+    this.forgeFlameBuff = false;
+    this.particles = [];
+    this.floats = [];
+    this.comicWords = [];
+    this.rings = [];
+    this.bursts = [];
+    this.projectiles = [];
+    this.slashes = [];
+    this.needles = [];
+    this.ddSpot = null;
+    this.bolts = [];
+    this.ghosts = [];
+    this.decals = []; this.dust = [];
+    this.fxShapes = [];
+    this.speech = null; this.queuedSpeech = null;
+    this.lowHpSpoken = false;
+    this.flashDim = 0;
+    this.finisherT = 0;
+    this.pendingWin = null;
+    this.spireLv = (FCL.STATE.meta && FCL.STATE.meta.base && FCL.STATE.meta.base.spire) || 0;
+    this.collMastery = FCL.STATE.getCollectionMastery ? FCL.STATE.getCollectionMastery() : { has12:false, has24:false, has36:false, has48:false };
+    this.activeBanner = FCL.STATE.getActiveBanner ? FCL.STATE.getActiveBanner() : null;
+    this.bannerId = this.activeBanner ? this.activeBanner.id : null;
+    this.bannerFirstHitUsed = false;
+    this.isRaid = Boolean(matchCfg && matchCfg.mode === 'raid');
+    this.isDummy = Boolean(matchCfg && matchCfg.mode === 'dummy');
+    this.dummyDmg = 0;
+    this.isRift = Boolean(matchCfg && matchCfg.mode === 'rift');
+    this.riftWave = 1;
+    this.riftBlessings = [];
+    this.raidDmg = 0;
+    this.raidPhase = 1;
+    this.raidTurnsMax = (matchCfg && matchCfg.raidTurns) || FCL.CONFIG.WORLD_RAID_TURNS || 15;
+    this.relicSets = [];
+    this.setMult = this.spireLv >= 3 ? 1.25 : 1.0;
+    this.forgeMax = 3;
+    this.trophyBonuses = (FCL.STATE.getCitadelTrophyBonuses) ? FCL.STATE.getCitadelTrophyBonuses() : { reactPct: 0, furyAdd: 0 };
+    this.riftVampPct = 0;
+    this.riftBreakBonus = 0;
+    this.riftReactMult = 0;
+    this.fury = Math.min(95, 25 + this.spireLv * 6 + (this.trophyBonuses.furyAdd || 0));
+    this.comboChain = 0;
+    this.parryRing = null;
+    this.duoCutIn = null;
+    this.duoCine = null;
+    this.eyeClash = null;
+    this.bossIntro = null;
+    this.bossPhase2 = null;
+    this.duoExitFlash = 0;
+    this._tipLastKey = '';
+    this._tipShownAt = 0;
+    this._tipDismissed = {};
+    var vb0 = document.getElementById('view-battle'); if (vb0) vb0.classList.remove('in-cine');
+    this.shards = [];
+    this.orbs = [];
+    this.armorSplinters = [];
+    this.speedLinesT = 0;
+    this.speedLinesCol = '#ffd826';
+    this.impactFlash = 0;
+    this.arenaGlow = null;
+    this.heat = 0;
+    this.heatMax = 100;
+    this.quenchFlash = 0;
+    this.activeOrder = FCL.STATE.getActiveOrder ? FCL.STATE.getActiveOrder() : null;
+    this.orderId = this.activeOrder ? this.activeOrder.id : 'anvil';
+    this.luckRates = FCL.STATE.getLuckRates ? FCL.STATE.getLuckRates(FCL.STATE.getLuck(matchCfg.squad)) : { luck: 10, critBonus: 1 };
+    this.cardsLv = {};
+    var selfC = this;
+    (FCL.CONFIG.FORGE_CARDS || []).forEach(function(fc) {
+      var lv = FCL.STATE.getEquippedCardLv ? FCL.STATE.getEquippedCardLv(fc.id) : 0;
+      if (lv > 0) selfC.cardsLv[fc.id] = lv;
+    });
+    if (this.cardsLv.card_prime_edict) {
+      this.fury = Math.min(100, (this.fury || 0) + 14 + (this.cardsLv.card_prime_edict - 1) * 3);
+    }
+    this.waveHeroTurns = 0;
+    this.totalHeroTurns = 0;
+    this._banterCd = 0;
+    this.weakZone = null;
+    this.weakZoneCd = (this.orderId === 'eclipse') ? 0 : 1;
+    this.bossTotem = null;
+    this.stylePts = 0;
+    this.styleRankIdx = 0;
+    this.styleFeed = [];
+    this.stylePopT = 0;
+    this.styleCrackT = 0;
+    this._styleDropCd = 0;
+    this._styleCritCd = 0;
+    this.battleStats = { maxHit: 0, maxCombo: 0, orbsCollected: 0, armorSplinters: 0, starEssenceEarned: 0, smeltedGold: 0, smeltedMats: {}, peakStyleIdx: 0, peakStyleRank: 'D', styleLootPct: 0, styleStarEss: 0, parries: 0, duosUsed: 0, quenches: 0, weakHits: 0, orderProcs: 0, banterCount: 0, cardProcs: 0, reactions: 0, unitMetrics: {} };
+    if (this.cardsLv.card_order_charm) {
+      var charmHeat = 20 + (this.cardsLv.card_order_charm - 1) * 5;
+      this.heat = Math.min(this.heatMax || 100, (this.heat || 0) + charmHeat);
+      this.battleStats.cardProcs++;
+    }
+    this.initMotes(matchCfg.bg || 'bg_lava');
+    this.cutIn = null;
+    this.queuedCutIn = null;
+    this.shake = 0;
+    this.hitStop = 0;
+    this.impactFrameT = 0;
+    this.impactX = 0;
+    this.weaponTrails = [];
+    this._lastHeroCutInT = -99;
+    this._forgeCutInShown = false;
+    this._cutInHistory = {};
+    this.chromaT = 0;
+    this.skillTag = null;
+    this.frozenSkillSlot = null;
+    this.burningSkillSlot = null;
+    this.dragonCounterSlot = null;
+    this.dragonGustT = 0;
+    this.primeOverloadT = 0;
+    this.voidShroudT = 0;
+    this.astralGlitchT = 0;
+    this.deathDoorUsed = false;
+    this.deathDoorT = 0;
+    this.chronosRewindUsed = false;
+    this.timeStopT = 0;
+    this.timeStopMax = 2.8;
+    this.domainFx = null;
+    this.timeRewindFx = null;
+    this.shadowScytheFx = [];
+    this.counterBanner = null;
+    this.bossTotem = null;
+    this.previewSkillIdx = null;
+    this.queuedSpeech = null;
+    this.riftCritDmgBonus = 0;
+    this.riftZeroCdWaves = 0;
+    this.riftEnemyAtkMult = 1.0;
+    this.riftEnemySpdMult = 1.0;
+    this.riftVampPct = 0;
+    this.riftWaveShieldPct = 0;
+    this.riftExtraRewinds = 0;
+    this.sphereExtraRewinds = 0;
+    this.riftBurnWorld = false;
+    this.activePactSeals = Array.isArray(matchCfg.pactSeals) ? matchCfg.pactSeals.slice() : [];
+    this.impactY = 0;
+    this.pendingFollowUp = null;
+    this.lastKiller = null;
+    this.lastKillDmg = 0;
+    this.finisherMaxT = 1.25;
+    this.victorySaluteT = 0;
+    this.victorySaluteMaxT = 0.78;
+    this.killCamT = 0;
+    this.camZoom = 1;
+    this.camZoomTarget = 1;
+    this.camFocusX = this.w * 0.5;
+    this.camFocusY = this.h * 0.5;
+    this.heroTurnCount = 0;
+    this.bgScroll = 0;
+    this.bgScrollTarget = 0;
+    this.worldDist = 0;
+    this.worldDistFrom = 0;
+    this.worldDistTo = 0;
+    this.waveTransT = 0;
+    this.waveTransDur = 1.50;
+    this.runSpeed = 0;
+    this.footstepAcc = 0;
+    this.stepCount = 0;
+    this.introT = 0;
+    this.introDur = 0.56;
+    this.timedRing = null;
+    this.anim = null;
+
+    var self = this;
+    var squadIds = (matchCfg.squad && matchCfg.squad.length) ? matchCfg.squad : FCL.STATE.meta.squad;
+    this.relicSets = FCL.STATE.getActiveRelicSets(squadIds);
+    this.heroes = squadIds.map(function(hid, idx) {
+      var hCfg = FCL.STATE.getHeroCfg(hid);
+      var hSt = FCL.STATE.getHeroState(hid);
+      var stats = FCL.STATE.calcHeroStats(hid);
+      if (self.cardsLv && self.cardsLv.card_colossus_heart && (hCfg.isBossHero || hid === 'vulcan' || hid === 'vector' || hid === 'selena' || hid === 'freya')) {
+        var chLv = self.cardsLv.card_colossus_heart;
+        stats = Object.assign({}, stats, {
+          atk: Math.round(stats.atk * (1.12 + (chLv - 1) * 0.03)),
+          hp: Math.round(stats.hp * (1.10 + (chLv - 1) * 0.02))
+        });
+      }
+      var actSkin = FCL.STATE.getActiveSkin ? FCL.STATE.getActiveSkin(hid) : null;
+      return {
+        uid: 'h_' + idx,
+        side: 'hero',
+        slot: idx,
+        id: hCfg.id,
+        name: hCfg.name,
+        cls: hCfg.cls,
+        asset: hCfg.asset,
+        isMythic: Boolean(hCfg.isMythic),
+        anchorX: hCfg.anchorX || 0,
+        anchorAtkX: hCfg.anchorAtkX || 0,
+        spriteScale: hCfg.spriteScale || 1.0,
+        hoverAmp: hCfg.hoverAmp || 0,
+        mythicCol: hCfg.mythicCol || null,
+        mythicCol2: hCfg.mythicCol2 || null,
+        mythicScar: hCfg.mythicScar || null,
+        alloyStacks: 0,
+        skin: actSkin ? actSkin.id : null,
+        skinFilter: actSkin ? actSkin.filterFallback : null,
+        skinCol: actSkin ? actSkin.col : null,
+        skinPath: actSkin ? actSkin.path : null,
+        lv: stats.effLv || hSt.lv,
+        stars: hSt.stars,
+        maxHp: stats.hp,
+        hp: stats.hp,
+        hpGhost: stats.hp,
+        hpGhostHold: 0,
+        shield: 0,
+        atk: stats.atk,
+        def: stats.def,
+        spd: stats.spd,
+        crit: stats.crit,
+        tm: 15 + idx * 4,
+        alive: true,
+        skills: hCfg.skills,
+        skillLvs: hSt.skills || [1,1,1,1,1],
+        cds: [0, 0, 0, 0, 0],
+        relic: (FCL.STATE.meta.heroRelics && FCL.STATE.meta.heroRelics[hCfg.id]) || null,
+        undyingUsed: false,
+        statuses: [],
+        x: 0, y: 0, ox: 0, oy: 0, airY: 0, recoilX: 0, tilt: 0, flash: 0, koDir: -1
+      };
+    });
+
+    // v16.17 Step 1.3: Ensure equipped Prestige Skin idle & _atk sprites are warmed into this.imgs immediately!
+    this.heroes.forEach(function(hh) {
+      if (FCL.CONFIG && FCL.CONFIG.ASSETS) {
+        var hCutK = 'cutin_' + hh.asset;
+        if (FCL.CONFIG.ASSETS[hCutK] && !self.imgs[hCutK]) {
+          var hcIm = new Image(); hcIm.src = FCL.CONFIG.ASSETS[hCutK]; self.imgs[hCutK] = hcIm;
+        }
+        if (hh.isMythic) {
+          var mKeys = [hh.asset, hh.asset + '_atk', 'cutin_' + hh.asset];
+          if (hh.mythicScar) mKeys.push('scar_' + hh.mythicScar);
+          mKeys.forEach(function(mk) {
+            if (FCL.CONFIG.ASSETS[mk] && !self.imgs[mk]) {
+              var mIm = new Image(); mIm.src = FCL.CONFIG.ASSETS[mk]; self.imgs[mk] = mIm;
+            }
+          });
+        }
+        if (hh.skin) {
+          [hh.skin, hh.skin + '_atk'].forEach(function(skK) {
+            if (FCL.CONFIG.ASSETS[skK] && !self.imgs[skK]) {
+              var sIm = new Image(); sIm.src = FCL.CONFIG.ASSETS[skK]; self.imgs[skK] = sIm;
+            }
+          });
+        }
+      }
+    });
+
+    // Active Squad Synergies
+    this.activeSynergies = FCL.STATE.getActiveSynergies(squadIds);
+    var hasSyn = function(sid) { return self.activeSynergies.some(function(s) { return s.id === sid; }); };
+
+    // Apply Start-of-Battle Passives, Relics & Synergies
+    var hasColossusSeal = false;
+    this.heroes.forEach(function(h) {
+      if (h.relic === 'colossus_seal') hasColossusSeal = true;
+      if (h.relic === 'chronos_sphere') {
+        h.spd += 12;
+        if (h.id === 'chronos_zero') self.sphereExtraRewinds = (self.sphereExtraRewinds || 0) + 1;
+      }
+      if (hasSyn('astral_axis')) {
+        h.spd += 10;
+      }
+      if (hasSyn('colossus_council')) {
+        h.atk = Math.round(h.atk * 1.12);
+        h.spd += 10;
+      }
+      if (matchCfg.mutator === 'boss_rush') {
+        h.tm = Math.min(95, h.tm + 20);
+      }
+      if (matchCfg.mutator === 'tower_haste') {
+        h.spd += 25;
+      }
+      if (h.stars >= 2) {
+        if (h.id === 'iskra') {
+          self.heroes.forEach(function(a) { a.tm = Math.min(98, a.tm + 18); });
+        }
+        if (h.id === 'valkyrie') {
+          h.spd += 15;
+        }
+      }
+    });
+    if (hasSyn('astral_axis')) this.fury = Math.min(100, (this.fury || 0) + 10);
+    if (this.collMastery && this.collMastery.has24) {
+      this.heroes.forEach(function(hh) { hh.tm = Math.min(95, hh.tm + 10); });
+    }
+    var extraForge = (hasColossusSeal ? 1 : 0) + (matchCfg.mutator === 'tower_haste' ? 1 : 0) + ((this.collMastery && this.collMastery.has48) ? 1 : 0);
+    if (extraForge > 0) {
+      this.forgeCharge = Math.min(this.forgeMax, this.forgeCharge + extraForge);
+    }
+
+    if (FCL.AUDIO && FCL.AUDIO.setBiome) FCL.AUDIO.setBiome(matchCfg.bg || 'bg_lava');
+    this.spawnWave(0);
+    if (FCL.AUDIO && FCL.AUDIO.setStyleRank) FCL.AUDIO.setStyleRank(0);
+    FCL.AUDIO.setMode('battle');
+    this.resize();
+    this.syncHud();
+    this.render();
+    this.lastTs = performance.now();
+    if (this.rafId) cancelAnimationFrame(this.rafId);
+    var loop = function(ts) {
+      if (!self.active) return;
+      if (typeof document !== 'undefined' && document.hidden) {
+        self.lastTs = ts;
+        self.rafId = requestAnimationFrame(loop);
+        return;
+      }
+      var rawDt = Math.min(0.05, Math.max(0.001, (ts - self.lastTs) / 1000));
+      self.lastTs = ts;
+      if (!self.paused) {
+        self.update(rawDt);
+        self.render();
+      }
+      self.rafId = requestAnimationFrame(loop);
+    };
+    this.rafId = requestAnimationFrame(loop);
+  },
+
+  stop() {
+    this.active = false;
+    if (FCL.MOBILE && FCL.MOBILE.setKeepScreenOn) FCL.MOBILE.setKeepScreenOn(false);
+    this.duoCine = null;
+    this.duoExitFlash = 0;
+    this.shadowScytheFx = [];
+    this.counterBanner = null;
+    this.bossTotem = null;
+    this.previewSkillIdx = null;
+    var vbS = document.getElementById('view-battle'); if (vbS) vbS.classList.remove('in-cine');
+    var stTip = document.getElementById('bat-story-tip'); if (stTip) stTip.classList.add('hidden');
+    if (this.rafId) cancelAnimationFrame(this.rafId);
+    this.rafId = null;
+    if (FCL.AUDIO && FCL.AUDIO.setMode) FCL.AUDIO.setMode('hub');
+    if (FCL.LOADER && FCL.LOADER.releaseBattleTextures) FCL.LOADER.releaseBattleTextures();
+  },
+
+  spawnWave(idx) {
+    this.waveIdx = idx;
+    var waveIds = this.cfg.waves[idx] || ['goblin'];
+    var scale = this.cfg.scale || 1.0;
+    var self = this;
+
+    var shBoost = this.hasSynergy('iron_bastion') ? 1.15 : 1.0;
+    // Stage-start hero passives & Titan Shield relic
+    this.heroes.forEach(function(h) {
+      if (!h.alive) return;
+      if (h.stars >= 2 && h.id === 'bastion') {
+        h.shield = Math.max(h.shield, Math.round(h.maxHp * 0.10 * shBoost));
+      }
+      if (h.relic === 'titan_shield') {
+        h.shield = Math.max(h.shield, Math.round(h.maxHp * 0.20 * shBoost));
+      }
+      if (h.relic === 'chronos_sphere') {
+        self.heroes.forEach(function(al) { if (al.alive) al.tm = Math.min(99, (al.tm || 0) + 12); });
+      }
+      if (h.relic === 'hephaestion_core') {
+        h.shield = Math.max(h.shield, Math.round(h.maxHp * 0.12 * shBoost));
+      }
+      if (h.stars >= 2 && h.id === 'prime_colossus') {
+        h.shield = Math.max(h.shield, Math.round(h.maxHp * 0.14 * shBoost));
+        self.forgeCharge = Math.min(self.forgeMax, self.forgeCharge + 1);
+      }
+      if (h.stars >= 2 && h.id === 'astral_architect') {
+        h.shield = Math.max(h.shield, Math.round(h.maxHp * 0.16 * shBoost));
+        self.forgeCharge = Math.min(self.forgeMax, self.forgeCharge + 1);
+        self.addFury(12);
+      }
+      if (h.stars >= 2 && h.id === 'vulcan') {
+        self.heat = Math.min(self.heatMax || 100, (self.heat || 0) + 20);
+      }
+      if (h.stars >= 2 && h.id === 'vector') {
+        h.tm = Math.min(99, (h.tm || 0) + 15);
+      }
+      if (h.stars >= 2 && h.id === 'selena') {
+        self.addFury(12);
+        self.heroes.forEach(function(al) { if (al.alive) al.tm = Math.min(99, (al.tm || 0) + 10); });
+      }
+      if (h.stars >= 2 && h.id === 'freya') {
+        h.tm = Math.min(99, (h.tm || 0) + 20);
+      }
+      if (h.stars >= 2 && h.id === 'chronos_zero') {
+        h.tm = Math.min(99, (h.tm || 0) + 18);
+        h.shield = Math.max(h.shield, Math.round(h.maxHp * 0.16 * shBoost));
+      }
+      if (h.stars >= 2 && h.id === 'hephaestion') {
+        h.alloyStacks = Math.min(10, (h.alloyStacks || 0) + 1);
+        h.shield = Math.max(h.shield, Math.round(h.maxHp * 0.14 * shBoost));
+      }
+      if (h.relic === 'hephaestion_core' && h.id === 'hephaestion') {
+        h.alloyStacks = Math.max(h.alloyStacks || 0, 2);
+      }
+      if (self.riftWaveShieldPct > 0) {
+        h.shield += Math.round(h.maxHp * self.riftWaveShieldPct * shBoost);
+      }
+      if (self.cardsLv && self.cardsLv.card_aurora_banner) {
+        var abLv = self.cardsLv.card_aurora_banner;
+        if (self.cleanseUnit) self.cleanseUnit(h, 1);
+        h.shield += Math.round(h.maxHp * (0.10 + (abLv - 1) * 0.02) * shBoost);
+      }
+            if (self.hasRelicSet('set_aegis')) {
+        h.shield += Math.round(h.maxHp * 0.12 * self.setMult * shBoost);
+      }
+      h.crucibleUsed = false;
+      h._modGobOrbUsed = false;
+    });
+    if (this.hasSynergy && this.hasSynergy('time_lords')) {
+      this.heroes.forEach(function(hh) { if (hh.alive) hh.tm = Math.min(99, (hh.tm || 0) + 20); });
+      this.enemies.forEach(function(ee) { if (ee.alive) ee.tm = Math.max(0, (ee.tm || 0) - 15); });
+    }
+    if (this.cfg && this.cfg.mutator === 'astral_surge' && this.spawnForgeOrb) {
+      this.spawnForgeOrb(idx % 2 === 0 ? 'void' : 'solar');
+    }
+    if (this.riftZeroCdWaves > 0) {
+      this.riftZeroCdWaves--;
+      this.heroes.forEach(function(hh) { if (hh.alive && hh.cds) { for (var zc = 0; zc < hh.cds.length; zc++) hh.cds[zc] = 0; } });
+    }
+
+    this.enemies = waveIds.map(function(eid, i) {
+      var tpl = FCL.CONFIG.ENEMIES[eid] || FCL.CONFIG.ENEMIES.goblin;
+      var mut = self.cfg && self.cfg.mutator;
+      var hp = (self.isRaid && tpl.isBoss) ? Math.max(4500, Math.round((self.cfg.raidPhaseHp || 9000))) : Math.round(tpl.hp * scale);
+      var mythAtkB = (self.cfg && self.cfg.towerFloor >= 26) ? 1.55 : ((self.cfg && self.cfg.towerFloor >= 21) ? 1.24 : 1.0);
+      var atk = Math.round(tpl.atk * scale * mythAtkB * (self.riftEnemyAtkMult || 1.0) * (mut === 'boss_rush' ? 1.15 : (mut === 'tower_overheat' ? 1.10 : 1.0)));
+      var def = Math.round(tpl.def * (0.75 + scale * 0.25) * (mut === 'tower_break' && !tpl.isBoss ? 1.12 : 1.0));
+      var hasPactOmen = Boolean(self.activePactSeals && self.activePactSeals.indexOf('pact_omen') !== -1);
+      var hasPactHaste = Boolean(self.activePactSeals && self.activePactSeals.indexOf('pact_haste') !== -1);
+      var brkMax = tpl.isBoss ? Math.max(2, (tpl.maxBreak || 5) + (mut === 'tower_break' ? 2 : 0) + (hasPactOmen ? 1 : 0) - (self.riftBreakBonus || 0)) : 0;
+      var useLocks = Boolean(tpl.isBoss && !self.isRaid && !self.isDummy && !(self.cfg && self.cfg.isPrologue));
+      var pGates = useLocks ? ((tpl.id === 'boss_prime' || tpl.id === 'boss_astral') ? [0.60, 0.25] : [0.50]) : [];
+      return {
+        uid: 'e_' + idx + '_' + i,
+        side: 'enemy',
+        slot: i,
+        id: tpl.id,
+        name: tpl.name,
+        cls: tpl.cls,
+        asset: tpl.asset,
+        isBoss: Boolean(tpl.isBoss),
+        baseBreak: brkMax,
+        breakCount: 0,
+        poiseImmuneTurns: 0,
+        maxBreak: brkMax,
+        breakPts: brkMax,
+        broken: false,
+        phaseGates: pGates,
+        phaseGateIdx: 0,
+        bossTurns: 0,
+        omen: null,
+        omenBrokenBonusTurns: 0,
+        lv: Math.max(1, Math.round(scale * (tpl.isBoss ? 12 : 9) + idx)),
+        maxHp: hp,
+        hp: hp,
+        hpGhost: hp,
+        hpGhostHold: 0,
+        shield: 0,
+        atk: atk,
+        def: def,
+        spd: Math.round((tpl.spd + ((self.cfg && self.cfg.towerFloor >= 26) ? 28 : ((self.cfg && self.cfg.towerFloor >= 21) ? 16 : 0))) * (hasPactHaste ? 1.30 : 1.0) * (self.riftEnemySpdMult || 1.0)),
+        crit: 10,
+        tm: Math.min(95, Math.max(0, (tpl.isBoss ? 62 : (38 + i * 11)) - (self.bannerId === 'tr_tower' ? 8 : 0) + (hasPactHaste ? 15 : 0))),
+        alive: true,
+        skills: tpl.skills || [{ name: 'Удар', mult: 1.0 }],
+        cds: [0, 0, 0],
+        statuses: [],
+        x: 0, y: 0, ox: 0, oy: 0, airY: 0, recoilX: 0, tilt: 0, flash: 0, koDir: 1
+      };
+    });
+
+    // Adventure & Mythic Tower Mutators on Wave Start
+    if (this.activePactSeals && this.activePactSeals.indexOf('pact_omen') !== -1) {
+      this.enemies.forEach(function(e) {
+        if (e.isBoss && self.startBossOmen) self.startBossOmen(e);
+      });
+    }
+    if (this.cfg.mutator === 'frozen_ambush') {
+      this.enemies.forEach(function(e) { self.addStatus(e, 'freeze', 2); });
+    } else if (this.cfg.mutator === 'tower_overheat') {
+      this.enemies.forEach(function(e) { self.addStatus(e, 'burn', 2); });
+    } else if (this.cfg.mutator === 'tower_aegis') {
+      this.enemies.forEach(function(e) { e.shield = Math.round(e.maxHp * 0.18); });
+    } else if (this.cfg.mutator === 'tower_haste') {
+      this.enemies.forEach(function(e) { e.spd += 25; });
+    }
+
+    // Cryo-Colossus passive slows enemies at wave start
+    if (this.heroes.some(function(h) { return h.alive && h.id === 'cryo_colossus' && h.stars >= 2; })) {
+      this.enemies.forEach(function(e) { e.tm = Math.max(0, e.tm - 20); });
+    }
+    // Vector 2★ passive: Mecha-Drone marks an enemy at wave start!
+    if (this.enemies.length && this.heroes.some(function(h) { return h.alive && h.id === 'vector' && h.stars >= 2; })) {
+      var mTgt = this.enemies.find(function(e) { return e.alive && e.isBoss; }) || this.enemies[0];
+      if (mTgt && this.addStatus) this.addStatus(mTgt, 'mark', 2);
+    }
+
+    this.targetId = this.enemies[0] ? this.enemies[0].uid : null;
+    this.layoutUnits();
+    if (this.riftBurnWorld) {
+      var selfBw = this;
+      this.heroes.forEach(function(hh) { if (hh.alive) selfBw.addStatus(hh, 'burn', 2); });
+      this.enemies.forEach(function(ee) { if (ee.alive) selfBw.addStatus(ee, 'burn', 3); });
+    }
+    if (idx === 0) {
+      var hasDragonOrb = this.heroes.some(function(h) { return h.alive && h.id === 'ash_dragon' && h.stars >= 2; }) || this.hasSynergy('ash_wings') || (this.cfg && this.cfg.orbBonus);
+      if (hasDragonOrb) this.spawnForgeOrb('flame', this.w * 0.49, this.h * 0.64);
+      if (this.spireLv >= 5 && this.orbs.length < 2) this.spawnForgeOrb('storm', this.w * 0.54, this.h * 0.56);
+      this.waveHeroTurns = 0;
+      var selfOrd = this;
+      this.heroes.forEach(function(hh) { hh._cardEmberCritUsed = false; });
+      if (this.orderId === 'anvil') {
+        this.heroes.forEach(function(hh) {
+          if (!hh.alive) return;
+          var shA = Math.round(hh.maxHp * 0.14);
+          selfOrd.addShield(hh, shA);
+        });
+        this.battleStats.orderProcs = (this.battleStats.orderProcs || 0) + 1;
+        this.spawnFloat(this.w * 0.42, this.h * 0.34, 'ОРДЕН: ЩИТ +14%', '#4ce8ff', false);
+      }
+      if (this.cardsLv && this.cardsLv.card_titan_horn) {
+        var thLv = this.cardsLv.card_titan_horn;
+        var tmGain = 18 + (thLv - 1) * 4;
+        this.heroes.forEach(function(hh) {
+          if (!hh.alive) return;
+          hh.tm = Math.min(99, (hh.tm || 0) + tmGain);
+          selfOrd.addStatus(hh, 'atkUp', 1);
+        });
+        this.battleStats.cardProcs = (this.battleStats.cardProcs || 0) + 1;
+        this.spawnFloat(this.w * 0.42, this.h * 0.42, 'ГОРН: +' + tmGain + '% ХОД!', '#ffd84a', false);
+      }
+      if (this.relicSets && this.relicSets.length && FCL.AUDIO && FCL.AUDIO.resonance) FCL.AUDIO.resonance(0);
+      if (FCL.AUDIO && FCL.AUDIO.setMode) FCL.AUDIO.setMode('battle');
+      var bnt = FCL.CONFIG.BATTLE_BANTER || {};
+      var waveBoss = this.enemies.find(function(e) { return e.isBoss; });
+      var mirrorMap = bnt.mirrorClash || {};
+      var mirrorHero = null;
+      if (waveBoss) {
+        for (var mhi = 0; mhi < this.heroes.length; mhi++) {
+          var hh = this.heroes[mhi];
+          if (!hh.alive || !mirrorMap[hh.id]) continue;
+          if ((hh.id === 'lord_lava' && waveBoss.id === 'boss_lava') ||
+              (hh.id === 'cryo_colossus' && waveBoss.id === 'boss_cryo') ||
+              (hh.id === 'ash_dragon' && waveBoss.id === 'boss_dragon') ||
+              (hh.id === 'void_lord' && waveBoss.id === 'boss_void') ||
+              (hh.id === 'prime_colossus' && waveBoss.id === 'boss_prime') ||
+              (hh.id === 'astral_architect' && waveBoss.id === 'boss_astral')) { mirrorHero = hh; break; }
+        }
+      }
+      var chronosAlly = (waveBoss && waveBoss.id === 'boss_astral')
+        ? this.heroes.find(function(hh) { return hh.alive && hh.id === 'chronos_zero'; })
+        : null;
+      if (chronosAlly && bnt.chronosVsArchitect) {
+        this.spawnSpeech(chronosAlly, bnt.chronosVsArchitect.chronos, '#4cf4ff', 2.5);
+        this.queueSpeech(waveBoss, bnt.chronosVsArchitect.architect, '#c45cff', 2.7);
+      } else if (mirrorHero) {
+        this.spawnSpeech(mirrorHero, mirrorMap[mirrorHero.id], '#4ce8ff');
+      } else if (waveBoss && bnt.bossTaunt && bnt.bossTaunt[waveBoss.id]) {
+        this.spawnSpeech(waveBoss, bnt.bossTaunt[waveBoss.id], '#ff475e');
+      } else if (idx === 0 && this.heroes.length && bnt.waveStart) {
+        var spk = this.heroes[Math.min(1, this.heroes.length - 1)];
+        var line0 = bnt.waveStart[spk.id];
+        if (line0) this.spawnSpeech(spk, line0, '#ffd826');
+      }
+      if (this.cfg && this.cfg.isPrologue) {
+        this.fury = 55;
+      }
+    }
+    if (this.cfg && this.cfg.isPrologue) {
+      this.enemies.forEach(function(e) { if (e.isBoss) { e.maxBreak = 3; e.breakPts = 3; e.name = 'АВАНГАРД ЛАВЫ'; } });
+    }
+    this.weakZone = null;
+    this.weakZoneCd = (this.orderId === 'eclipse') ? 0 : 1;
+    this.bossTotem = null;
+    this.refreshEnemyIntents();
+    var bossUnit = this.enemies.find(function(e) { return e.isBoss; });
+    var hasBoss = Boolean(bossUnit);
+    var totalW = this.cfg.waves.length;
+    if (hasBoss) {
+      FCL.AUDIO.playBuf('horn', 0.52, 0.94, 0, 0.35, 0.55);
+      bossUnit.oy = 0;
+      bossUnit.airY = -190;
+      this.enemies.forEach(function(e, ei) {
+        if (!e.isBoss) {
+          e.entryFromX = 210 + ei * 38;
+          e.ox = e.entryFromX;
+        }
+      });
+      this.bossIntro = { boss: bossUnit, t: 0, dur: 1.35 / (this.speedMult > 1 ? 1.35 : 1.0), slammed: false };
+      this.phase = 'boss_intro';
+      if (FCL.AUDIO && FCL.AUDIO.vsClash) FCL.AUDIO.vsClash();
+      this.setCamFocus(this.w * 0.56, this.h * 0.56, 1.09);
+      var vbBi = document.getElementById('view-battle');
+      if (vbBi) vbBi.classList.add('in-cine');
+      this.syncHud();
+      return;
+    }
+    // Non-boss wave: real dash-in from right edge (+ crisp hero jog-in on Wave 1!)
+    this.enemies.forEach(function(e, ei) {
+      e.entryFromX = 230 + ei * 40;
+      e.ox = e.entryFromX;
+      e.oy = 0;
+      e.airY = 0;
+      e.tilt = -0.14;
+    });
+    this.heroes.forEach(function(h, hi) {
+      if (!h.alive) return;
+      if (idx === 0) {
+        h.entryFromX = -(88 + hi * 18);
+        h.ox = h.entryFromX;
+        h.tilt = 0.12;
+      } else {
+        h.entryFromX = 0;
+        h.ox = 0;
+        h.oy = 0;
+        h.airY = 0;
+        h.tilt = 0;
+      }
+    });
+    var mutObj = (idx === 0 && this.cfg && this.cfg.mutator && FCL.CONFIG.TOWER_MUTATORS) ? FCL.CONFIG.TOWER_MUTATORS[this.cfg.mutator] : null;
+    this.showBanner(
+      mutObj ? ('ВОЛНА 1/' + totalW + ' • ' + mutObj.name) : ('ВОЛНА ' + (idx + 1) + ' ИЗ ' + totalW),
+      mutObj ? mutObj.col : '#ffd826',
+      mutObj ? 1.10 : 0.78
+    );
+    this.phase = 'intro';
+    this.introT = 0;
+    this.introDur = 0.58 / (this.speedMult > 1 ? 1.35 : 1.0);
+    this.phaseT = this.introDur;
+    this.syncHud();
+  },
+
+  layoutUnits() {
+    var w = this.w, h = this.h;
+    // v16.7 Spacious 2-Row Vanguard/Backline Valley Formation: zero left-rock clip, zero HP-bar collision!
+    var hPos = [
+      { rx: 0.455, ry: 0.850, d: 1.02 },
+      { rx: 0.365, ry: 0.660, d: 0.93 },
+      { rx: 0.198, ry: 0.655, d: 0.90 },
+      { rx: 0.270, ry: 0.865, d: 0.98 }
+    ];
+    if (this.heroes.length <= 3) {
+      hPos = [
+        { rx: 0.440, ry: 0.830, d: 1.05 },
+        { rx: 0.320, ry: 0.670, d: 0.96 },
+        { rx: 0.195, ry: 0.785, d: 1.00 }
+      ];
+    }
+    this.heroes.forEach(function(u, i) {
+      var p = hPos[i % hPos.length];
+      u.x = Math.round(w * p.rx);
+      u.y = Math.round(h * p.ry);
+      u.depthScale = p.d;
+    });
+
+    var foes = this.enemies;
+    var n = foes.length;
+    var bossIdx = -1;
+    for (var bi = 0; bi < n; bi++) {
+      if (foes[bi] && foes[bi].isBoss) { bossIdx = bi; break; }
+    }
+    var assigned = new Array(n);
+    if (n === 1) {
+      var isB1 = bossIdx === 0;
+      assigned[0] = { rx: isB1 ? 0.745 : 0.71, ry: isB1 ? 0.77 : 0.63, d: isB1 ? 1.04 : 1.04 };
+    } else if (n === 2) {
+      if (bossIdx !== -1) {
+        assigned[bossIdx] = { rx: 0.72, ry: 0.73, d: 1.05 };
+        assigned[1 - bossIdx] = { rx: 0.56, ry: 0.53, d: 0.90 };
+      } else {
+        assigned[0] = { rx: 0.60, ry: 0.54, d: 0.94 };
+        assigned[1] = { rx: 0.79, ry: 0.63, d: 1.02 };
+      }
+    } else if (n === 3) {
+      if (bossIdx !== -1) {
+        assigned[bossIdx] = { rx: 0.695, ry: 0.70, d: 1.02 };
+        var flank2 = [
+          { rx: 0.545, ry: 0.51, d: 0.86 },
+          { rx: 0.835, ry: 0.55, d: 0.90 }
+        ];
+        var fi = 0;
+        for (var ei = 0; ei < n; ei++) {
+          if (ei !== bossIdx) assigned[ei] = flank2[fi++];
+        }
+      } else {
+        assigned[0] = { rx: 0.555, ry: 0.52, d: 0.88 };
+        assigned[1] = { rx: 0.695, ry: 0.58, d: 0.96 };
+        assigned[2] = { rx: 0.83,  ry: 0.64, d: 1.00 };
+      }
+    } else {
+      var std4 = [
+        { rx: 0.55,  ry: 0.51, d: 0.86 },
+        { rx: 0.68,  ry: 0.57, d: 0.94 },
+        { rx: 0.825, ry: 0.63, d: 0.98 },
+        { rx: 0.645, ry: 0.45, d: 0.82 }
+      ];
+      if (bossIdx !== -1) {
+        assigned[bossIdx] = { rx: 0.70, ry: 0.63, d: 1.02 };
+        var fi4 = 0;
+        var esc3 = [
+          { rx: 0.545, ry: 0.51, d: 0.84 },
+          { rx: 0.83,  ry: 0.54, d: 0.88 },
+          { rx: 0.63,  ry: 0.44, d: 0.80 }
+        ];
+        for (var ei4 = 0; ei4 < n; ei4++) {
+          if (ei4 !== bossIdx) assigned[ei4] = esc3[fi4++ % esc3.length];
+        }
+      } else {
+        for (var j = 0; j < n; j++) assigned[j] = std4[j % std4.length];
+      }
+    }
+    foes.forEach(function(u, i) {
+      var p = assigned[i] || { rx: 0.70, ry: 0.58, d: 0.96 };
+      u.x = Math.round(w * p.rx);
+      u.y = Math.round(h * p.ry);
+      u.depthScale = p.d;
+    });
+  },
+
+  showBanner(txt, col, dur) {
+    this.bannerText = txt;
+    this.bannerCol = col || '#ffd826';
+    this.bannerT = dur || 1.1;
+  },
+
+  getUnitStatus(u, stId) {
+    if (!u || !u.statuses) return null;
+    return u.statuses.find(function(s) { return s.id === stId; }) || null;
+  },
+
+  addStatus(u, stId, dur) {
+    if (u && u.isBoss && !u.broken && stId === 'stun') { this.spawnFloat(u.x, u.y - 54, 'СТОЙКОСТЬ БОССА!', '#ffd826', false); return; }
+    if (!u || !u.alive) return;
+    var ex = this.getUnitStatus(u, stId);
+    if (ex) { ex.dur = Math.max(ex.dur, dur); }
+    else { u.statuses.push({ id: stId, dur: dur }); }
+    // Phase 6 (v12.0): Check Elemental Reactions on opposing statuses
+    if (!this._inReaction && u.side === 'enemy' && this.checkElementalReaction) {
+      this.checkElementalReaction(u, stId);
+    }
+  },
+
+  ensureUnitMetric(unit) {
+    if (!unit || unit.side !== 'hero' || !this.battleStats) return null;
+    if (!this.battleStats.unitMetrics) this.battleStats.unitMetrics = {};
+    var k = unit.id;
+    if (!this.battleStats.unitMetrics[k]) {
+      this.battleStats.unitMetrics[k] = {
+        id: unit.id, name: unit.name, asset: unit.asset,
+        dmgDealt: 0, dmgTaken: 0, healDone: 0, shieldDone: 0, reactions: 0
+      };
+    }
+    return this.battleStats.unitMetrics[k];
+  },
+
+  checkElementalReaction(target, newStId) {
+    var reacts = (FCL.CONFIG && FCL.CONFIG.ELEMENTAL_REACTIONS) || [];
+    if (!reacts.length || !target || !target.alive) return;
+    for (var ri = 0; ri < reacts.length; ri++) {
+      var rx = reacts[ri];
+      if (!rx.statuses || rx.statuses.length !== 2) continue;
+      if (rx.statuses.indexOf(newStId) === -1) continue;
+      var otherId = rx.statuses[0] === newStId ? rx.statuses[1] : rx.statuses[0];
+      if (!this.getUnitStatus(target, otherId)) continue;
+
+      this._inReaction = true;
+      try {
+        if (rx.consume) {
+          target.statuses = target.statuses.filter(function(s) { return s.id !== newStId && s.id !== otherId; });
+        }
+        var dmg = rx.pctHp ? Math.round(target.maxHp * rx.pctHp) : 0;
+        if (target.isBoss && rx.capBoss) dmg = Math.min(rx.capBoss, dmg);
+        if (dmg > 0) {
+          var rxMult = 1.0;
+          if (this.hasSynergy && this.hasSynergy('vanguard_forge')) rxMult += 0.18;
+          if (this.hasSynergy && this.hasSynergy('astral_axis')) rxMult += 0.15;
+          if (this.hasRelicSet && this.hasRelicSet('set_vanguard')) rxMult += 0.25 * (this.setMult || 1);
+          if (this.trophyBonuses && this.trophyBonuses.reactPct) rxMult += this.trophyBonuses.reactPct;
+          if (this.cardsLv && this.cardsLv.card_rift_gauntlet) rxMult += 0.16 + (this.cardsLv.card_rift_gauntlet - 1) * 0.03;
+          if (this.riftReactMult) rxMult += this.riftReactMult;
+          if (this.bannerId === 'tr_astral') rxMult += 0.12;
+          if (this.cfg && this.cfg.mutator === 'astral_surge') rxMult += 0.35;
+          if (this.cfg && this.cfg.reactBoost) rxMult *= this.cfg.reactBoost;
+          dmg = Math.round(dmg * rxMult);
+        }
+        if (dmg > 0) this.applyDirectDmg(target, dmg, rx.col, rx.word);
+        else this.spawnFloat(target.x, target.y - 68, rx.word, rx.col, true);
+
+        this.spawnComicWord(target.x, target.y - 78, rx.word, rx.col);
+        this.spawnRing(target.x, target.y - 26, rx.col, 16, 118);
+        this.spawnShards(target.x, target.y - 32, rx.col, 14, true, target.y + 4);
+        this.shake = Math.max(this.shake, 11);
+        if (FCL.AUDIO && FCL.AUDIO.reaction) FCL.AUDIO.reaction(rx.id, this.unitPan(target));
+        else if (FCL.AUDIO && FCL.AUDIO.combo) FCL.AUDIO.combo(this.unitPan(target));
+
+        if (rx.breakPts && target.alive && target.isBoss && this.hitBossBreak) this.hitBossBreak(target, rx.breakPts, false);
+        if (this.cardsLv && this.cardsLv.card_rift_gauntlet && target.alive && target.isBoss && this.hitBossBreak) this.hitBossBreak(target, 1.0, false);
+        if (rx.apply && target.alive) this.addStatus(target, rx.apply, rx.applyDur || 1);
+        if (rx.heatGain) this.heat = Math.min(this.heatMax || 100, (this.heat || 0) + rx.heatGain);
+        if (rx.tmBoost) {
+          this.heroes.forEach(function(h) { if (h.alive) h.tm = Math.min(99, h.tm + rx.tmBoost); });
+        }
+        if (rx.statuses.indexOf('burn') !== -1) {
+          var lavaU = this.heroes.find(function(h) { return h.alive && h.id === 'lord_lava'; });
+          if (lavaU) {
+            lavaU.tm = Math.min(99, (lavaU.tm || 0) + 15);
+            this.addFury(10);
+            if (this.battleStats) this.battleStats.moduleProcs = (this.battleStats.moduleProcs || 0) + 1;
+            this.spawnFloat(lavaU.x, lavaU.y - 64, 'МАГМ. РАЗЛОМ +15%!', '#ff5c28', false);
+          }
+        }
+        var astU = this.heroes.find(function(h) { return h.alive && h.id === 'astral_architect'; });
+        if (astU) {
+          this.heroes.forEach(function(h) { if (h.alive) h.tm = Math.min(99, (h.tm || 0) + 8); });
+          if (this.addStylePoints) this.addStylePoints(12, 'ОСЬ МИРОЗДАНИЯ!', '#b87dff');
+          if (this.battleStats) this.battleStats.moduleProcs = (this.battleStats.moduleProcs || 0) + 1;
+        }
+        if (rx.tmDrain && target.alive) {
+          target.tm = Math.max(0, (target.tm || 0) - rx.tmDrain);
+          this.spawnFloat(target.x, target.y - 50, '−' + rx.tmDrain + '% ХОД', rx.col, false);
+        }
+        if (rx.furyGain && this.addFury) {
+          this.addFury(rx.furyGain);
+        }
+        if (rx.spreadStatus) {
+          var selfSp = this;
+          this.enemies.forEach(function(oe) {
+            if (oe.alive && oe.uid !== target.uid) selfSp.addStatus(oe, rx.spreadStatus, 1);
+          });
+        }
+        if (rx.aoePct && dmg > 0) {
+          var splash = Math.round(dmg * rx.aoePct);
+          var self = this;
+          this.enemies.forEach(function(oe) {
+            if (oe.alive && oe.uid !== target.uid) self.applyDirectDmg(oe, splash, rx.col, 'ВЗРЫВ!');
+          });
+        }
+        if (this.battleStats) this.battleStats.reactions = (this.battleStats.reactions || 0) + 1;
+    if (this.addStylePoints) this.addStylePoints(24, (rx && rx.word) ? rx.word : 'РЕАКЦИЯ!', (rx && rx.col) || '#ffd84a');
+        if (this.hasRelicSet && this.hasRelicSet('set_vanguard') && this.addFury) {
+          this.addFury(Math.round(15 * (this.setMult || 1)));
+        }
+        var hasSelCres = this.heroes && this.heroes.some(function(hh) { return hh.alive && hh.relic === 'selena_crescent'; });
+        if (hasSelCres) {
+          var selfSC = this;
+          this.heroes.forEach(function(hh) {
+            if (!hh.alive) return;
+            hh.tm = Math.min(99, hh.tm + 10);
+            if (selfSC.addShield) selfSC.addShield(hh, Math.round(hh.maxHp * 0.12));
+          });
+          this.spawnFloat(this.w * 0.30, this.h * 0.34, 'СЕРП СЕЛЕНЫ: ЩИТ +10% ХОД!', '#c45cff', true);
+        }
+        var act = (this.anim && this.anim.actor) || this.activeUnit;
+        var um = this.ensureUnitMetric(act);
+        if (um) um.reactions++;
+      } finally {
+        this._inReaction = false;
+      }
+      break;
+    }
+  },
+
+  cleanseUnit(u, count) {
+    var removed = 0;
+    u.statuses = u.statuses.filter(function(s) {
+      var sc = FCL.CONFIG.STATUSES[s.id];
+      if (removed < count && sc && sc.isDebuff) { removed++; return false; }
+      return true;
+    });
+    return removed;
+  },
+
+  getClassMult(atkCls, defCls) {
+    var cA = FCL.CONFIG.CLASSES[atkCls];
+    var cD = FCL.CONFIG.CLASSES[defCls];
+    if (cA && cA.beats === defCls) return 1.25;
+    if (cD && cD.beats === atkCls) return 0.85;
+    return 1.0;
+  },
+
+  getValidTarget() {
+    var aliveE = this.enemies.filter(function(e) { return e.alive; });
+    if (!aliveE.length) return null;
+    var taunter = aliveE.find(function(e) { return e.statuses.some(function(s) { return s.id === 'taunt'; }); });
+    if (taunter) { this.targetId = taunter.uid; return taunter; }
+    var cur = aliveE.find(function(e) { return e.uid === this.targetId; }, this);
+    if (!cur) { cur = aliveE[0]; this.targetId = cur.uid; }
+    return cur;
+  },
+
+  predictTurnOrder(count) {
+    var pool = this.heroes.concat(this.enemies).filter(function(u) { return u.alive; }).map(function(u) {
+      var slow = u.statuses.some(function(s) { return s.id === 'freeze'; }) ? 0.70 : 1.0;
+      return { unit: u, tm: u.tm, spd: Math.max(25, u.spd * slow) };
+    });
+    var order = [];
+    if (!pool.length) return order;
+    for (var n = 0; n < (count || 6); n++) {
+      var minT = 9999, pick = pool[0];
+      for (var i = 0; i < pool.length; i++) {
+        var rem = Math.max(0, 100 - pool[i].tm);
+        var tNeeded = rem / pool[i].spd;
+        if (tNeeded < minT) { minT = tNeeded; pick = pool[i]; }
+      }
+      for (var j = 0; j < pool.length; j++) {
+        pool[j].tm += pool[j].spd * minT;
+      }
+      order.push(pick.unit);
+      pick.tm -= 100;
+    }
+    return order;
+  },
+
+  update(rawDt) {
+    if (this.impactFrameT > 0) this.impactFrameT = Math.max(0, this.impactFrameT - rawDt);
+    if (this.chromaT > 0) this.chromaT = Math.max(0, this.chromaT - rawDt);
+    if (this.astralGlitchT > 0) this.astralGlitchT = Math.max(0, this.astralGlitchT - rawDt);
+    if (this.voidShroudT > 0) this.voidShroudT = Math.max(0, this.voidShroudT - rawDt);
+    if (this.dragonGustT > 0) this.dragonGustT = Math.max(0, this.dragonGustT - rawDt);
+    if (this.primeOverloadT > 0) this.primeOverloadT = Math.max(0, this.primeOverloadT - rawDt);
+    if (this.stylePopT > 0) this.stylePopT = Math.max(0, this.stylePopT - rawDt);
+    if (this.styleCrackT > 0) this.styleCrackT = Math.max(0, this.styleCrackT - rawDt);
+    if (this._styleDropCd > 0) this._styleDropCd = Math.max(0, this._styleDropCd - rawDt);
+    if (this._styleCritCd > 0) this._styleCritCd = Math.max(0, this._styleCritCd - rawDt);
+    if (this.styleFeed && this.styleFeed.length) {
+      for (var sfi = this.styleFeed.length - 1; sfi >= 0; sfi--) {
+        this.styleFeed[sfi].life -= rawDt;
+        if (this.styleFeed[sfi].life <= 0) this.styleFeed.splice(sfi, 1);
+      }
+    }
+    if (this.deathDoorT > 0) this.deathDoorT = Math.max(0, this.deathDoorT - rawDt);
+    if (this.skillTag) { this.skillTag.life -= rawDt; if (this.skillTag.life <= 0) this.skillTag = null; }
+    var slowK = 1.0;
+    if (this.killCamT > 0) {
+      this.killCamT = Math.max(0, this.killCamT - rawDt);
+      slowK = 0.26;
+    }
+    var dt = rawDt * (this.speedMult === 1 ? 1.0 : this.speedMult === 2 ? 1.75 : 2.5) * slowK;
+    this.t += rawDt * slowK;
+
+    if (this.bannerT > 0) this.bannerT = Math.max(0, this.bannerT - rawDt);
+    if (this.shake > 0) this.shake = Math.max(0, this.shake - rawDt * 38);
+
+    // Full-Screen Anime Video-Ultimate Flipbook Playback (0ms lag, frame-synced audio)
+    if (this.phase === 'duo_eye_clash' && this.eyeClash) {
+      var ec = this.eyeClash;
+      var ecRate = (this.speedMult > 1) ? 1.20 : 1.0;
+      ec.t += rawDt * ecRate;
+      if (!ec.impacted && ec.t >= ec.dur * 0.62) {
+        ec.impacted = true;
+        this.impactFrameT = 0.088;
+        this.shake = 18;
+        if (FCL.AUDIO && FCL.AUDIO.playBuf) FCL.AUDIO.playBuf('crush', 0.78, 1.05, 0, 0, 0.42);
+      }
+      if (ec.t >= ec.dur) {
+        this.finishEyeClash();
+      }
+      this.render();
+      return;
+    }
+
+    if (this.phase === 'duo_eye_clash' && this.eyeClash) { if (this.eyeClash.t > 0.28) this.finishEyeClash(); return; }
+    if (this.phase === 'duo_cinematic' && this.duoCine) {
+      var dc = this.duoCine;
+      var cRate = (this.speedMult > 1) ? 1.22 : 1.0;
+      dc.t += rawDt * cRate;
+      var fIdx = Math.min(dc.fb.frames - 1, Math.floor(dc.t * dc.fb.fps));
+      if (fIdx !== dc.lastFrame) {
+        dc.lastFrame = fIdx;
+        var isPrimeFb = (dc.fb.asset === 'ult_duo_prime' || dc.fb.asset === 'ult_duo_anvil');
+        var fCharge = Math.max(1, Math.floor(dc.fb.frames * 0.12));
+        var fBuild  = Math.max(2, Math.floor(dc.fb.frames * 0.34));
+        var fHorn   = Math.max(3, Math.floor(dc.fb.frames * 0.56));
+        if (fIdx === dc.fb.impactFrame) {
+          if (isPrimeFb && FCL.AUDIO.primeAnvil) FCL.AUDIO.primeAnvil(0);
+          FCL.AUDIO.playBuf('anvil', 0.74, isPrimeFb ? 0.76 : 0.82);
+          FCL.AUDIO.playBuf('crush', 0.70, 0.76);
+          this.shake = isPrimeFb ? 16 : 14;
+          this.chromaT = 0.14;
+        } else if (fIdx === fCharge) {
+          FCL.AUDIO.playBuf('parry', 0.62, isPrimeFb ? 0.96 : 0.88);
+        } else if (fIdx === fBuild) {
+          if (isPrimeFb && FCL.AUDIO.resonance) FCL.AUDIO.resonance(0);
+          else if (FCL.AUDIO.vfxSfx) FCL.AUDIO.vfxSfx('fireball');
+        } else if (fIdx === fHorn) {
+          FCL.AUDIO.playBuf('horn', 0.48, isPrimeFb ? 1.04 : 1.16);
+        }
+      }
+      if (dc.t >= dc.dur) {
+        this.finishDuoCinematic();
+      }
+      return;
+    }
+
+    if (this.hitStop > 0) {
+      this.hitStop = Math.max(0, this.hitStop - rawDt);
+      return;
+    }
+    if (this.duoExitFlash > 0) {
+      this.duoExitFlash = Math.max(0, this.duoExitFlash - rawDt * 3.0);
+    }
+
+    // Update particles, rings, floats, comic words
+    this.updateFx(this.phase === 'finisher' ? rawDt * 0.14 : rawDt);
+
+    // Decay unit flash, squash & delayed gold HP damage trail (hpGhost)
+    var all = this.heroes.concat(this.enemies);
+    for (var i = 0; i < all.length; i++) {
+      var uu = all[i];
+      if (uu.flash > 0) uu.flash = Math.max(0, uu.flash - rawDt * 4.6);
+      if (uu.recoilX) { uu.recoilX *= Math.pow(0.004, rawDt); if (Math.abs(uu.recoilX) < 0.3) uu.recoilX = 0; }
+      if (uu.hitSquash > 0) { uu.hitSquash = Math.max(0, uu.hitSquash - rawDt * 4.8); }
+      if (uu.atkSx && (!this.anim || this.anim.actor !== uu)) { uu.atkSx += (1 - uu.atkSx) * Math.min(1, rawDt * 14); uu.atkSy += (1 - uu.atkSy) * Math.min(1, rawDt * 14); }
+      if (uu.hpGhost === undefined) uu.hpGhost = uu.hp;
+      if (uu.hpGhost > uu.hp) {
+        if (uu.hpGhostHold > 0) {
+          uu.hpGhostHold = Math.max(0, uu.hpGhostHold - rawDt);
+        } else {
+          var drainRate = Math.max(uu.maxHp * 0.42, (uu.hpGhost - uu.hp) * 4.2);
+          uu.hpGhost = Math.max(uu.hp, uu.hpGhost - drainRate * rawDt);
+        }
+      } else {
+        uu.hpGhost = uu.hp;
+      }
+    }
+
+    // Smooth background scroll between stages
+    if (Math.abs(this.bgScroll - this.bgScrollTarget) > 0.5) {
+      this.bgScroll += (this.bgScrollTarget - this.bgScroll) * Math.min(1, rawDt * 5);
+    }
+
+    // v16.17 Step 1.3: Triumphant Victory Salute (0.78s) — alive heroes strike _atk pose & vacuum leftover orbs before Finisher Poster!
+    if (this.phase === 'victory_salute') {
+      this.victorySaluteT -= rawDt;
+      var vp = Math.min(1, 1 - Math.max(0, this.victorySaluteT) / Math.max(0.01, this.victorySaluteMaxT || 0.78));
+      var aliveH = this.heroes.filter(function(hh) { return hh.alive; });
+      for (var hi = 0; hi < aliveH.length; hi++) {
+        var hh = aliveH[hi];
+        hh.airY = -Math.sin(Math.min(1, vp * 1.35) * Math.PI) * 14;
+      }
+      // Magnetize any remaining Forge Orbs smoothly into surviving heroes!
+      if (this.orbs && this.orbs.length && aliveH.length) {
+        for (var oi = this.orbs.length - 1; oi >= 0; oi--) {
+          var ob = this.orbs[oi];
+          ob.magnetizing = true;
+          var tgtH = aliveH[oi % aliveH.length];
+          var dxO = tgtH.x - ob.x;
+          var dyO = (tgtH.y - 34) - ob.y;
+          var distO = Math.sqrt(dxO * dxO + dyO * dyO);
+          var pull = Math.min(1, rawDt * (9.5 + vp * 12));
+          ob.x += dxO * pull;
+          ob.y += dyO * pull;
+          if (distO < 22 || vp > 0.78) {
+            this.spawnParticles(tgtH.x, tgtH.y - 34, (ob.cfg && ob.cfg.col2) || '#ffd84a', 12);
+            this.spawnRing(tgtH.x, tgtH.y - 26, (ob.cfg && ob.cfg.col) || '#ffd84a', 8, 46);
+            this.battleStats.orbsCollected = (this.battleStats.orbsCollected || 0) + 1;
+            this.orbs.splice(oi, 1);
+            if (FCL.AUDIO && FCL.AUDIO.playBuf) FCL.AUDIO.playBuf('orb_pickup', 0.42, 1.15);
+          }
+        }
+      }
+      // Vacuum any uncollected Boss Armor Splinters into heroes during Victory Salute!
+      if (this.armorSplinters && this.armorSplinters.length && aliveH.length) {
+        for (var siV = this.armorSplinters.length - 1; siV >= 0; siV--) {
+          var splV = this.armorSplinters[siV];
+          if (splV.state === 'flying') { this.armorSplinters.splice(siV, 1); continue; }
+          splV.magnetizing = true;
+          var tgtV = aliveH[siV % aliveH.length];
+          var pullV = Math.min(1, rawDt * (10 + vp * 12));
+          splV.x += (tgtV.x - splV.x) * pullV;
+          splV.y += ((tgtV.y - 34) - splV.y) * pullV;
+          if (Math.hypot(tgtV.x - splV.x, (tgtV.y - 34) - splV.y) < 24 || vp > 0.78) {
+            this.spawnParticles(tgtV.x, tgtV.y - 34, splV.col2 || '#f4b8ff', 14);
+            this.spawnRing(tgtV.x, tgtV.y - 26, splV.col || '#ffd84a', 10, 52);
+            this.battleStats.armorSplinters = (this.battleStats.armorSplinters || 0) + 1;
+            this.battleStats.starEssenceEarned = (this.battleStats.starEssenceEarned || 0) + 1;
+            if (FCL.STATE && FCL.STATE.meta && FCL.STATE.meta.stats) {
+              FCL.STATE.meta.stats.armorSplinters = (FCL.STATE.meta.stats.armorSplinters || 0) + 1;
+            }
+            this.armorSplinters.splice(siV, 1);
+          }
+        }
+      }
+      if (this.victorySaluteT <= 0) {
+        this.orbs = [];
+        this.armorSplinters = [];
+        for (var hi2 = 0; hi2 < aliveH.length; hi2++) aliveH[hi2].airY = 0;
+        this.phase = 'finisher';
+        this.finisherMaxT = 1.25;
+        this.finisherT = 1.25;
+        this.syncHud();
+      }
+      return;
+    }
+    if (this.phase === 'finisher') {
+      this.finisherT -= rawDt;
+      if (this.finisherT <= 0) {
+        this.phase = 'ended';
+        this.orbs = [];
+        this.armorSplinters = [];
+        this.camZoomTarget = 1.0;
+        FCL.AUDIO.win();
+        this.syncHud();
+        if (this.cfg && this.cfg.onFinish && this.pendingWin) {
+          this.cfg.onFinish(this.pendingWin);
+        }
+      }
+      return;
+    }
+    if (this.phase === 'boss_phase2' && this.bossPhase2) {
+      var bp2 = this.bossPhase2;
+      bp2.t += rawDt;
+      var p2 = Math.min(1, bp2.t / Math.max(0.1, bp2.dur));
+      if (bp2.boss && !bp2.morphed && p2 >= 0.44) {
+        bp2.morphed = true;
+        bp2.boss.enraged = true;
+        bp2.boss.hitSquash = 0.85;
+        this.shake = 18;
+        this.impactFlash = 0.62;
+        this.chromaT = 0.16;
+        if (bp2.boss && bp2.boss.id === 'boss_astral') this.astralGlitchT = 3.2;
+        this.speedLinesT = 0.75;
+        this.speedLinesCol = bp2.col;
+        this.spawnRing(bp2.boss.x, bp2.boss.y - 36, bp2.col, 18, 165);
+        this.spawnRing(bp2.boss.x, bp2.boss.y - 36, '#fff5cc', 10, 110);
+        this.spawnShards(bp2.boss.x, bp2.boss.y - 40, bp2.col, 18, true, bp2.boss.y + 6);
+        this.spawnDecal(bp2.boss.x, bp2.boss.y + 6, 60, null, bp2.col);
+      }
+      if (bp2.t >= bp2.dur) {
+        this.finishBossPhase2();
+      }
+      return;
+    } else if (this.phase === 'boss_intro' && this.bossIntro) {
+      var bi = this.bossIntro;
+      bi.t += rawDt;
+      var bU = bi.boss;
+      var dropF = Math.min(1, bi.t / 0.26);
+      bU.oy = 0;
+      bU.airY = (1 - dropF * dropF * dropF) * -190;
+      var escF = Math.min(1, bi.t / 0.42);
+      var escEase = 1 - Math.pow(1 - escF, 3);
+      this.enemies.forEach(function(e) {
+        if (!e.isBoss && e.entryFromX) {
+          e.ox = e.entryFromX * (1 - escEase);
+          e.oy = 0;
+          e.airY = -Math.sin(escF * Math.PI) * 18;
+          e.tilt = -0.14 * (1 - escEase);
+        }
+      });
+      if (dropF >= 1 && !bi.slammed) {
+        bi.slammed = true;
+        bU.oy = 0;
+        bU.airY = 0;
+        this.spawnDecal(bU.x, bU.y + 6, 62, null, '#ff8826');
+        bU.hitSquash = 0.85;
+        this.shake = 16;
+        this.impactFlash = 0.42;
+        this.speedLinesT = 0.55;
+        this.speedLinesCol = '#ff6a24';
+        FCL.AUDIO.playBuf('anvil', 0.65, 0.78);
+        FCL.AUDIO.playBuf('crush', 0.68, 0.74);
+        this.spawnRing(bU.x, bU.y + 4, '#ffd826', 24, 155);
+        this.spawnRing(bU.x, bU.y + 4, '#ff4726', 14, 108);
+        this.spawnDust(bU.x, bU.y + 6, '#e8c49a', 12);
+        this.spawnParticles(bU.x, bU.y - 12, '#ff8c24', 22);
+      }
+      if (bi.t >= bi.dur) {
+        bU.oy = 0; bU.airY = 0;
+        this.enemies.forEach(function(e) { e.ox = 0; e.oy = 0; e.airY = 0; e.tilt = 0; e.entryFromX = 0; });
+        this.bossIntro = null;
+        this.camZoomTarget = 1.0;
+        this.camFocusTargetX = this.w * 0.5;
+        this.camFocusTargetY = this.h * 0.5;
+        var vbBiEnd = document.getElementById('view-battle');
+        if (vbBiEnd) vbBiEnd.classList.remove('in-cine');
+        this.phase = 'turn_advance';
+        this.syncHud();
+      }
+    } else if (this.phase === 'boss_intro' && !this.bossIntro) {
+      var vbBiSafe = document.getElementById('view-battle');
+      if (vbBiSafe) vbBiSafe.classList.remove('in-cine');
+      this.enemies.forEach(function(e) { e.ox = 0; e.oy = 0; e.airY = 0; e.tilt = 0; e.entryFromX = 0; });
+      this.phase = 'turn_advance';
+      this.syncHud();
+    } else if (this.phase === 'intro') {
+      this.introT += rawDt;
+      this.phaseT = Math.max(0, this.introDur - this.introT);
+      var fIn = Math.min(1, this.introT / Math.max(0.08, this.introDur));
+      var easeOut = 1 - Math.pow(1 - fIn, 3);
+      var selfI = this;
+      this.enemies.forEach(function(e, ei) {
+        if (!e.alive || !e.entryFromX) return;
+        e.ox = e.entryFromX * (1 - easeOut);
+        e.oy = 0;
+        e.airY = -Math.sin(fIn * Math.PI) * 24;
+        e.tilt = -0.16 * (1 - easeOut);
+        if (fIn > 0.72 && !e._landed) {
+          e._landed = true;
+          e.hitSquash = 0.30;
+          selfI.spawnDust(e.x, e.y + 5, '#d8be98', 5);
+        }
+      });
+      this.heroes.forEach(function(h, hi) {
+        if (!h.alive || !h.entryFromX) return;
+        h.ox = h.entryFromX * (1 - easeOut);
+        var jStride = Math.sin(fIn * Math.PI * 3 + hi * 0.9);
+        h.oy = 0;
+        h.airY = -Math.abs(jStride) * 10 * (1 - fIn);
+        h.tilt = 0.12 * (1 - easeOut);
+      });
+      if (this.introT >= this.introDur) {
+        this.enemies.forEach(function(e) { e.ox = 0; e.oy = 0; e.airY = 0; e.tilt = 0; e.entryFromX = 0; e._landed = false; });
+        this.heroes.forEach(function(h) { h.ox = 0; h.oy = 0; h.airY = 0; h.tilt = 0; h.entryFromX = 0; });
+        this.phase = 'turn_advance';
+      }
+    } else if (this.phase === 'wave_transition') {
+      this.waveTransT += rawDt;
+      var pW = Math.min(1, this.waveTransT / Math.max(0.2, this.waveTransDur));
+      this.phaseT = Math.max(0, this.waveTransDur - this.waveTransT);
+      // Smooth S-curve world scroll (exact 1.0 tile travel -> clean sister chamber landing!)
+      var easeW = pW < 0.5 ? (2 * pW * pW) : (1 - Math.pow(-2 * pW + 2, 2) / 2);
+      var prevDist = this.worldDist;
+      this.worldDist = this.worldDistFrom + (this.worldDistTo - this.worldDistFrom) * easeW;
+      var dDist = this.worldDist - prevDist;
+      var spdW = Math.sin(pW * Math.PI);
+      this.runSpeed = spdW;
+      this.bgScroll = this.worldDist * (this.w || 880);
+      this.bgScrollTarget = this.bgScroll;
+
+      // Scroll ground decals, orbs & KO enemy corpses backward with the floor!
+      var groundShiftPx = dDist * (this.w || 880) * 1.05;
+      for (var dci = this.decals.length - 1; dci >= 0; dci--) {
+        this.decals[dci].x -= groundShiftPx;
+        if (this.decals[dci].x < -120) this.decals.splice(dci, 1);
+      }
+      for (var obi = this.orbs.length - 1; obi >= 0; obi--) {
+        this.orbs[obi].x -= groundShiftPx;
+        if (this.orbs[obi].x < -60) this.orbs.splice(obi, 1);
+      }
+      this.enemies.forEach(function(e) { e.ox -= groundShiftPx; });
+
+      // Dynamic camera lead ahead of charging squad (safe 1.055x zoom)
+      this.setCamFocus(this.w * (0.50 + spdW * 0.055), this.h * 0.54, 1.0 + spdW * 0.055);
+      if (pW > 0.14 && pW < 0.84) {
+        this.speedLinesT = Math.max(this.speedLinesT, 0.12);
+        this.speedLinesCol = (this.cfg && this.cfg.bg === 'bg_cryo') ? '#8ef6ff' : ((this.cfg && this.cfg.bg === 'bg_void') ? '#df78ff' : '#ffe082');
+      }
+
+      // Rhythmic stone footstep SFX synced to squad sprint cadence
+      this.footstepAcc += rawDt * (0.65 + spdW * 1.15);
+      if (spdW > 0.26 && this.footstepAcc >= 0.19) {
+        this.footstepAcc = 0;
+        this.stepCount++;
+        if (FCL.AUDIO && FCL.AUDIO.footstep) FCL.AUDIO.footstep(this.stepCount);
+      }
+
+      var selfW = this;
+      var dustCol = (this.cfg && this.cfg.bg === 'bg_cryo') ? 'rgba(205,244,255,0.82)'
+        : ((this.cfg && this.cfg.bg === 'bg_void') ? 'rgba(205,155,255,0.75)' : 'rgba(232,196,154,0.82)');
+      var braking = (pW > 0.82);
+      this.heroes.forEach(function(h, hi) {
+        if (!h.alive) return;
+        var isFlier = (h.id === 'valkyrie' || h.id === 'ash_dragon');
+        var stridePhase = selfW.t * 18.5 + hi * 1.45;
+        var stride = Math.sin(stridePhase);
+        // Squad genuinely surges forward across the arena and brakes cleanly back into slot!
+        h.ox = spdW * (54 + hi * 10) + Math.sin(selfW.t * 9 + hi) * 5 * spdW;
+        h.oy = 0;
+        if (isFlier) {
+          h.airY = -10 * spdW + Math.sin(selfW.t * 7.2 + hi) * 4;
+          h.tilt = braking ? -0.05 : (0.18 * spdW);
+          h.atkSx = 1 + spdW * 0.06;
+          h.atkSy = 1 - spdW * 0.04;
+        } else {
+          h.airY = -Math.abs(stride) * (15 * spdW);
+          h.tilt = braking ? (-0.07 * (1 - pW) * 5.5) : (0.16 * spdW + stride * 0.045 * spdW);
+          h.atkSx = 1 + spdW * 0.065 * Math.cos(stridePhase * 2);
+          h.atkSy = 1 - spdW * 0.055 * Math.cos(stridePhase * 2);
+          if ((spdW > 0.30 && Math.abs(stride) < 0.24 && Math.random() < 0.65) || (braking && Math.random() < 0.45)) {
+            selfW.spawnDust(h.x + h.ox - 12, h.y + 6, dustCol, 1);
+          }
+        }
+        if (spdW > 0.72 && (hi === 0 || hi === 2) && selfW.ghosts.length < 10 && Math.random() < 0.28) {
+          var gCol = (selfW.cfg && selfW.cfg.bg === 'bg_cryo') ? '#4ce8ff' : ((selfW.cfg && selfW.cfg.bg === 'bg_void') ? '#d86bff' : '#ffd826');
+          selfW.ghosts.push({
+            asset: h.asset, x: h.x + h.ox, y: h.y + (h.airY || 0), dScale: h.depthScale || 1,
+            isBoss: false, side: 'hero', tilt: h.tilt, sx: h.atkSx || 1, sy: h.atkSy || 1,
+            col: gCol, life: 0.20, max: 0.20
+          });
+        }
+      });
+
+      if (pW >= 1) {
+        this.runSpeed = 0;
+        this.worldDist = this.worldDistTo;
+        this.camZoomTarget = 1.0;
+        this.camFocusTargetX = this.w * 0.5;
+        this.camFocusTargetY = this.h * 0.5;
+        this.heroes.forEach(function(h) { h.ox = 0; h.oy = 0; h.airY = 0; h.tilt = 0; h.atkSx = 1; h.atkSy = 1; });
+        this.spawnWave(this.waveIdx + 1);
+      }
+    } else if (this.phase === 'turn_advance') {
+      var alive = all.filter(function(u) { return u.alive; });
+      if (!alive.length) return;
+      // Advance turn meters smoothly
+      var step = dt * 62;
+      var ready = null;
+      for (var k = 0; k < alive.length; k++) {
+        var u = alive[k];
+        if (this.timeStopT > 0 && u.side === 'enemy') continue;
+        var spdMult = this.getUnitStatus(u, 'freeze') ? (u.isBoss ? 0.85 : 0.72) : 1.0;
+        u.tm += (u.spd / 100) * step * spdMult;
+        if (u.tm >= 100 && (!ready || u.tm > ready.tm)) ready = u;
+      }
+      if (ready) {
+        ready.tm = 0;
+        this.beginTurn(ready);
+      }
+    } else if (this.phase === 'timed_ring' && this.timedRing) {
+      this.timedRing.t += rawDt;
+      if (this.timedRing.t >= this.timedRing.dur) {
+        var tr = this.timedRing;
+        this.timedRing = null;
+        this.launchSkillAnim(tr.actor, tr.skillIdx, tr.target, false);
+      }
+    } else if (this.phase === 'parry_ring' && this.parryRing) {
+      this.parryRing.t += rawDt;
+      if (this.parryRing.t >= this.parryRing.dur) {
+        var pr0 = this.parryRing;
+        this.parryRing = null;
+        this.launchEnemyAnim(pr0.enemy, pr0.pickIdx, pr0.sk, pr0.target, false);
+      }
+    } else if (this.phase === 'animating' && this.anim) {
+      this.updateAnim(dt);
+    }
+  },
+
+  triggerBiomeWeatherEffect(hero) {
+    if (!this.cfg || this.isDummy) return;
+    var bg = this.cfg.bg || 'bg_lava';
+    var turn = this.heroTurnCount || 0;
+    var aliveE = this.enemies.filter(function(e) { return e.alive; });
+    if (!aliveE.length || turn < 2) return;
+    if (bg === 'bg_lava' && turn % 3 === 0) {
+      var burned = aliveE.filter(function(e) { return e.statuses && e.statuses.some(function(s) { return s.id === 'burn'; }); });
+      if (burned.length) {
+        var self = this;
+        burned.forEach(function(e) {
+          var d = Math.max(25, Math.min(260, Math.round(e.maxHp * 0.045)));
+          self.applyDirectDmg(e, d, '#ff6e1c', 'ЖАР ЛАВЫ!');
+        });
+      }
+    } else if (bg === 'bg_cryo' && turn % 4 === 0) {
+      var pickC = aliveE[Math.floor(Math.random() * aliveE.length)];
+      if (pickC) {
+        this.addStatus(pickC, 'freeze', 1);
+        this.spawnFloat(pickC.x, pickC.y - 64, 'БУРЯ: ЛЁД!', '#78f0ff', true);
+        this.spawnRing(pickC.x, pickC.y - 24, '#78f0ff', 12, 72);
+      }
+    } else if (bg === 'bg_void' && turn % 3 === 0) {
+      var pickV = aliveE[Math.floor(Math.random() * aliveE.length)];
+      if (pickV) {
+        var vd = Math.max(30, Math.min(240, Math.round(pickV.maxHp * 0.06)));
+        this.applyDirectDmg(pickV, vd, '#c45cff', 'МОЛНИЯ РАЗЛОМА!');
+        this.fury = Math.min(100, (this.fury || 0) + 15);
+        this.spawnFloat(hero.x, hero.y - 68, '+15% ДУЭТ', '#c45cff', false);
+      }
+    } else if (bg === 'bg_dragon' && turn % 4 === 0 && hero && hero.alive) {
+      this.addStatus(hero, 'atkUp', 1);
+      this.spawnFloat(hero.x, hero.y - 68, 'ПЕПЕЛ: +АТК!', '#ff9624', true);
+    } else if (bg === 'bg_prime' && turn % 4 === 0) {
+      var low = this.getLowestAlly();
+      if (low && this.addShield) {
+        var sh = Math.round(low.maxHp * 0.08);
+        this.addShield(low, sh);
+        this.spawnFloat(low.x, low.y - 68, 'ГОРН: +' + sh + ' ЩИТ', '#ffd84a', true);
+      }
+    }
+  },
+
+  beginTurn(u) {
+    if (u && u.side === 'hero' && this.triggerBiomeWeatherEffect) {
+      this.triggerBiomeWeatherEffect(u);
+    }
+    if (u && u.side === 'hero' && this.isDummy && (this.heroTurnCount || 0) >= (this.raidTurnsMax || 10)) {
+      this.phase = 'ended';
+      FCL.AUDIO.win();
+      this.syncHud();
+      if (this.cfg && this.cfg.onFinish) {
+        this.cfg.onFinish({
+          win: true, stars: 3, stats: this.battleStats,
+          dummyDmg: this.dummyDmg,
+          squadIds: this.heroes.map(function(h) { return h.id; })
+        });
+      }
+      return;
+    }
+    if (u.isBoss && (u.omenBrokenBonusTurns || 0) > 0) {
+      u.omenBrokenBonusTurns = Math.max(0, u.omenBrokenBonusTurns - 1);
+    }
+    if (u.isBoss && u.broken && !this.getUnitStatus(u, 'stun')) {
+      u.broken = false;
+      u.breakCount = (u.breakCount || 0) + 1;
+      u.maxBreak = (u.baseBreak || u.maxBreak || 5) + Math.min(6, u.breakCount * 2);
+      u.breakPts = u.maxBreak;
+      u.poiseImmuneTurns = 1;
+      u._poiseMsgShown = false;
+      this.spawnFloat(u.x, u.y - 68, 'ЗАКАЛКА СТОЙКОСТИ!', '#d8e8ff', true);
+    }
+    this.activeUnit = u;
+    this.previewSkillIdx = null;
+    if (u && (this.camZoomTarget || 1) <= 1.01) {
+      this.camFocusTargetX = this.w * (u.side === 'hero' ? 0.475 : 0.525);
+    }
+    // Tick cooldowns
+    for (var i = 0; i < u.cds.length; i++) {
+      if (u.cds[i] > 0) u.cds[i]--;
+    }
+
+    if (u.side === 'hero') {
+      this.waveHeroTurns = (this.waveHeroTurns || 0) + 1;
+      this.totalHeroTurns = (this.totalHeroTurns || 0) + 1;
+      if (this.cardsLv && this.cardsLv.card_hourglass && (this.totalHeroTurns % 3 === 0)) {
+        var hgLv = this.cardsLv.card_hourglass;
+        for (var hci = 0; hci < u.cds.length; hci++) {
+          if (u.cds[hci] > 0) u.cds[hci] = Math.max(0, u.cds[hci] - 1);
+        }
+        u.tm = Math.min(99, (u.tm || 0) + 20 + (hgLv - 1) * 3);
+        this.battleStats.cardProcs = (this.battleStats.cardProcs || 0) + 1;
+        this.spawnFloat(u.x, u.y - 68, 'ЧАСЫ ВРЕМЕНИ: -1 КД!', '#ffd84a', false);
+      }
+    }
+
+    // Start-of-turn passives (Seraphima heal & Hephaestion Living Alloy growth)
+    if (u.side === 'hero') {
+      if ((u._modSelenaCd || 0) > 0) u._modSelenaCd--;
+      if ((u._modPrimeCd || 0) > 0) u._modPrimeCd--;
+    }
+    if (u.side === 'hero' && u.id === 'seraphima' && u.stars >= 2 && !this.cfg.noHeal) {
+      var low = this.getLowestAlly();
+      if (low) this.healUnit(low, Math.round(low.maxHp * 0.08), u);
+    }
+    if (u.side === 'hero' && u.id === 'hephaestion' && u.stars >= 2 && this.addAlloyStacks) {
+      this.addAlloyStacks(u, 1, false);
+    }
+
+    // Process DoTs (Burn / Poison)
+    var burn = this.getUnitStatus(u, 'burn');
+    if (burn) {
+      var bd = Math.round(u.maxHp * 0.08);
+      this.applyDirectDmg(u, bd, '#ff7b1c', 'ГОРЕНИЕ');
+    }
+    var pois = this.getUnitStatus(u, 'poison');
+    if (pois && u.alive) {
+      var pd = Math.round(u.maxHp * 0.07);
+      this.applyDirectDmg(u, pd, '#5cff9d', 'ЯД');
+    }
+
+    if (!u.alive) {
+      this.checkWaveEnd();
+      return;
+    }
+
+    // Check Stun
+    var stunned = this.getUnitStatus(u, 'stun');
+    if (stunned) {
+      this.spawnFloat(u.x, u.y - 52, 'ОГЛУШЁН!', '#ffe066', true);
+      this.tickStatuses(u);
+      this.phase = 'intro';
+      this.phaseT = 0.45 / this.speedMult;
+      this.syncHud();
+      return;
+    }
+
+    if (u.side === 'hero') {
+      this.forgeCharge = Math.min(this.forgeMax, this.forgeCharge + 1);
+      this.refreshEnemyIntents();
+      if (FCL.AUDIO && FCL.AUDIO.lethalWarn) {
+        var lethalEn = this.enemies.find(function(en) { return en.alive && en.intent && en.intent.isLethal && en.tm >= 45; });
+        if (lethalEn) FCL.AUDIO.lethalWarn(this.unitPan(lethalEn));
+      }
+      this.maybeSpawnWeakZone();
+      this.getValidTarget();
+      this.phase = 'player_input';
+      this.camZoomTarget = 1.0;
+      this.camFocusTargetX = this.w * 0.5;
+      this.camFocusTargetY = this.h * 0.5;
+      this.syncHud();
+      if (this.autoMode) {
+        var self = this;
+        setTimeout(function() {
+          if (self.active && self.phase === 'player_input' && self.activeUnit === u) {
+            self.runAutoHeroTurn(u);
+          }
+        }, Math.round(360 / this.speedMult));
+      }
+    } else {
+      this.phase = 'animating';
+      this.runEnemyTurn(u);
+      this.syncHud();
+    }
+  },
+
+  tickStatuses(u) {
+    u.statuses.forEach(function(s) { s.dur--; });
+    u.statuses = u.statuses.filter(function(s) { return s.dur > 0; });
+  },
+
+  getLowestAlly() {
+    var alive = this.heroes.filter(function(h) { return h.alive; });
+    if (!alive.length) return null;
+    alive.sort(function(a, b) { return (a.hp / a.maxHp) - (b.hp / b.maxHp); });
+    return alive[0];
+  },
+
+  checkWaveEnd() {
+    if (this.phase === 'wave_transition' || this.phase === 'victory_salute' || this.phase === 'finisher' || this.phase === 'ended') return;
+    var aliveH = this.heroes.filter(function(h) { return h.alive; });
+    var aliveE = this.enemies.filter(function(e) { return e.alive; });
+    if (!aliveH.length) {
+      this.phase = 'ended';
+      if (this.isRaid && this.raidDmg > 0) {
+        FCL.AUDIO.win();
+        this.syncHud();
+        if (this.cfg && this.cfg.onFinish) {
+          this.cfg.onFinish({
+            win: true,
+            stars: this.raidPhase >= 3 ? 3 : (this.raidPhase >= 2 ? 2 : 1),
+            stats: this.battleStats,
+            raidDmg: this.raidDmg,
+            raidPhase: this.raidPhase,
+            squadIds: this.heroes.map(function(h){ return h.id; })
+          });
+        }
+        return;
+      }
+      if (this.isRift && (this.riftWave || 1) > 1) {
+        FCL.AUDIO.win();
+        this.syncHud();
+        var cleared = Math.max(1, (this.riftWave || 1) - 1);
+        if (this.cfg && this.cfg.onFinish) {
+          this.cfg.onFinish({
+            win: true,
+            stars: Math.min(3, Math.floor((cleared - 1) / 3) + 1),
+            riftWaves: cleared,
+            stats: this.battleStats,
+            squadIds: this.heroes.map(function(h) { return h.id; })
+          });
+        }
+        return;
+      }
+      FCL.AUDIO.lose();
+      this.syncHud();
+      if (this.cfg && this.cfg.onFinish) this.cfg.onFinish({ win: false, stars: 0, stats: this.battleStats });
+      return;
+    }
+    if (!aliveE.length) {
+      if (this.isRift) {
+        this.riftWave = (this.riftWave || 1) + 1;
+        this.cfg.scale = 1.0 + (this.riftWave - 1) * 0.14;
+        var nextWave = this.generateRiftWave(this.riftWave);
+        this.cfg.waves.push(nextWave);
+        this.paused = true;
+        var selfR = this;
+        if (FCL.UI && FCL.UI.openRiftBlessingModal) {
+          FCL.UI.openRiftBlessingModal(this.riftWave, function(blId) {
+            selfR.applyRiftBlessing(blId);
+            selfR.paused = false;
+            selfR.startNextWaveTransition();
+          });
+        } else {
+          this.paused = false;
+          this.startNextWaveTransition();
+        }
+        return;
+      }
+      if (this.waveIdx + 1 < this.cfg.waves.length) {
+        // Stage 2: Full 3-Layer Parallax Run across 1 exact tile into the next chamber!
+        this.activeUnit = null;
+        this.anim = null;
+        this.speech = null; this.queuedSpeech = null;
+        this.phase = 'wave_transition';
+        this.waveTransT = 0;
+        this.waveTransDur = 1.50 / (this.speedMult > 1 ? 1.45 : 1.0);
+        this.phaseT = this.waveTransDur;
+        this.worldDistFrom = this.worldDist;
+        this.worldDistTo = Math.round(this.worldDist) + 1.0;
+        this.footstepAcc = 0;
+        this.stepCount = 0;
+        var self = this;
+        this.heroes.forEach(function(h, hi) {
+          if (!h.alive) return;
+          if (!self.cfg.noHeal && h.hp < h.maxHp) {
+            var healAmt = Math.min(h.maxHp - h.hp, Math.round(h.maxHp * 0.10));
+            if (healAmt > 0) {
+              h.hp += healAmt;
+              self._floatStaggerY = hi * 12 - 16;
+              self.spawnFloat(h.x, h.y - 68, '+' + healAmt, '#5cff9d', false);
+              self._floatStaggerY = 0;
+            }
+          }
+          for (var c = 0; c < h.cds.length; c++) if (h.cds[c] > 0) h.cds[c]--;
+        });
+        this.showBanner('ПРОРЫВ → ВОЛНА ' + (this.waveIdx + 2) + '/' + this.cfg.waves.length, '#ffd826', 1.15);
+        this.syncHud();
+      } else {
+        var fallen = this.heroes.length - aliveH.length;
+        var stars = fallen === 0 ? 3 : (fallen === 1 ? 2 : 1);
+        var lastFoe = this.enemies[this.enemies.length - 1];
+        this.phase = 'victory_salute';
+        this.victorySaluteMaxT = 0.78;
+        this.victorySaluteT = 0.78;
+        this.finisherMaxT = 1.25;
+        this.finisherT = 1.25;
+        this.comicWords = [];
+        this.speech = null; this.queuedSpeech = null;
+        this.cutIn = null;
+        this.pendingWin = { win: true, stars: stars, stats: this.battleStats, squadIds: this.heroes.map(function(h){ return h.id; }) };
+        this.flashDim = 0.24;
+        this.shake = 10;
+        this.setCamFocus(this.w * 0.34, this.h * 0.68, 1.07);
+        var selfSal = this;
+        aliveH.forEach(function(hh) {
+          selfSal.spawnRing(hh.x, hh.y - 22, hh.skinCol || '#ffd84a', 12, 68);
+          selfSal.spawnParticles(hh.x, hh.y - 30, hh.skinCol || '#ffd84a', 14);
+        });
+        if (lastFoe) {
+          this.spawnBurst(lastFoe.x, lastFoe.y - 32, '#ffd826', 72);
+        }
+        this.spawnComicWord(this.w * 0.36, this.h * 0.22, 'ПОБЕДА ОТРЯДА!', '#ffd84a');
+        if (FCL.AUDIO && FCL.AUDIO.playBuf) FCL.AUDIO.playBuf('horn', 0.45, 1.12);
+        this.syncHud();
+      }
+      return;
+    }
+    this.refreshEnemyIntents();
+    this.phase = 'turn_advance';
+    this.syncHud();
+  },
+
+  onCanvasTap(e) {
+    FCL.AUDIO.init();
+    var rect = this.canvas.getBoundingClientRect();
+    var x = e.clientX - rect.left;
+    var y = e.clientY - rect.top;
+    var zCam = this.camZoom || 1;
+    if (zCam > 1.003) {
+      x = (x - this.camFocusX) / zCam + this.camFocusX;
+      y = (y - this.camFocusY) / zCam + this.camFocusY;
+    }
+
+    // -1.6 Tap-to-skip Boss Phase 2 Awakening!
+    if (this.phase === 'boss_phase2' && this.bossPhase2 && this.bossPhase2.t >= 0.32) {
+      this.finishBossPhase2();
+      return;
+    }
+
+    // -1.5 Tap-to-skip Boss Cinematic Entrance!
+    if (this.phase === 'boss_intro' && this.bossIntro && this.bossIntro.t >= 0.35) {
+      this.bossIntro.t = this.bossIntro.dur;
+      return;
+    }
+
+    // -1. Tap-to-skip Anime DUO Ultimate Flipbook!
+    if (this.phase === 'duo_cinematic' && this.duoCine) {
+      if (this.duoCine.t >= 0.25) {
+        FCL.AUDIO.playBuf('anvil', 0.72, 0.84);
+        FCL.AUDIO.playBuf('crush', 0.66, 0.78);
+        this.finishDuoCinematic();
+      }
+      return;
+    }
+
+    // 0. Interactive Boss Parry Ring Hit!
+    if (this.phase === 'parry_ring' && this.parryRing) {
+      var pr = this.parryRing;
+      var pf = pr.t / pr.dur;
+      var hasPactParry = Boolean(this.activePactSeals && this.activePactSeals.indexOf('pact_parry') !== -1);
+      var loP = hasPactParry ? (pr.wide ? 0.44 : 0.50) : (pr.wide ? 0.34 : 0.42);
+      var hiP = hasPactParry ? (pr.wide ? 0.86 : 0.80) : (pr.wide ? 0.92 : 0.88);
+      var okParry = (pf >= loP && pf <= hiP);
+      this.parryRing = null;
+      if (okParry) {
+        FCL.AUDIO.parryDeflect(this.unitPan(pr.target || pr.enemy));
+        this.addFury(25);
+        this.comboChain = Math.min(5, this.comboChain + 1);
+        this.battleStats.parries++;
+        if (this.addStylePoints) this.addStylePoints(hasPactParry ? 40 : 28, hasPactParry ? 'ЛЕЗВИЕ СУДЬИ!' : 'ПАРИРОВАНИЕ!', '#5ee2ff');
+        if (hasPactParry && pr.enemy && pr.enemy.isBoss && pr.enemy.alive && !pr.enemy.broken && this.hitBossBreak) {
+          this.hitBossBreak(pr.enemy, 1.0, false);
+        }
+        if (this.bannerId === 'tr_parry' && pr.target && pr.target.alive && !(this.cfg && this.cfg.noHeal)) {
+          this.healUnit(pr.target, Math.round(pr.target.maxHp * 0.06));
+        }
+        this.speedLinesT = 0.45; this.speedLinesCol = '#24d8ff';
+        this.impactFlash = Math.max(this.impactFlash || 0, 0.28);
+        this.counterBanner = { text: 'ПЕРЕХВАТ!', col: '#4ce8ff', life: 0.46, max: 0.46 };
+        this.setCamFocus(pr.x, pr.y, 1.11);
+        if (pr.target && pr.target.alive) { pr.target.ox = (pr.target.ox || 0) + 34; pr.target.flash = 0.36; }
+        this.spawnForgeOrb('cryo');
+        if (this.cfg && this.cfg.mutator === 'tower_break') this.spawnForgeOrb('storm');
+        if (this.hasRelicSet('set_aegis')) {
+          var selfB = this;
+          var aegPct = 0.12 * this.setMult;
+          this.heroes.forEach(function(hh) {
+            if (!hh.alive) return;
+            if (!selfB.cfg || !selfB.cfg.noHeal) selfB.healUnit(hh, Math.round(hh.maxHp * aegPct));
+            selfB.cleanseUnit(hh, 1);
+          });
+          this.spawnFloat(this.w * 0.28, this.h * 0.42, 'РЕЗОНАНС ОПЛОТА!', '#38d8ff', true);
+          FCL.AUDIO.resonance(-0.2);
+        }
+        this.spawnRing(pr.x, pr.y, '#24d8ff', 14, 78);
+        this.spawnBurst(pr.x, pr.y, '#24d8ff', 54);
+        this.spawnComicWord(this.w * 0.32, this.h * 0.32, (pr.sk && pr.sk.aoe) ? 'ПАРИРОВАНИЕ! -65%' : 'ПАРИРОВАНИЕ!', '#24d8ff');
+        if (this.orderId === 'anvil' && pr.enemy && pr.enemy.alive) {
+          var defHero = (pr.target && pr.target.alive) ? pr.target : this.heroes.find(function(hh){ return hh.alive; });
+          if (defHero) {
+            var charmC = (this.cardsLv && this.cardsLv.card_order_charm) ? (1.22 + (this.cardsLv.card_order_charm - 1) * 0.04) : 1.0;
+            var ctrDmg = Math.max(45, Math.round(defHero.atk * 1.0 * charmC));
+            this.applyDirectDmg(pr.enemy, ctrDmg, '#4ce8ff', 'КОНТР-НАКОВАЛЬНЯ!');
+            this.addFury(12);
+            this.battleStats.orderProcs = (this.battleStats.orderProcs || 0) + 1;
+            this.triggerReactiveBanter('order', defHero, pr.enemy);
+            if (!pr.enemy.alive) {
+              if (!this.enemies.some(function(e){ return e.alive; })) {
+                this.checkWaveEnd();
+              } else {
+                this.phase = 'turn_advance';
+                this.getValidTarget();
+                this.syncHud();
+              }
+              return;
+            }
+          }
+        }
+      }
+      this.launchEnemyAnim(pr.enemy, pr.pickIdx, pr.sk, pr.target, okParry);
+      return;
+    }
+
+    // 1. Timed Critical Ring Hit
+    if (this.phase === 'timed_ring' && this.timedRing) {
+      var tr = this.timedRing;
+      var frac = tr.t / tr.dur;
+      var isSweet = frac >= 0.45 && frac <= 0.88;
+      this.timedRing = null;
+      if (isSweet) {
+        FCL.AUDIO.perfect();
+        this.addFury(24);
+        this.addHeat(16);
+        this.comboChain = Math.min(5, this.comboChain + 1);
+        this.spawnComicWord(tr.x, tr.y - 38, 'ИДЕАЛЬНО! +25%', '#ffe066');
+        if (this.addStylePoints) this.addStylePoints(22, 'ИДЕАЛЬНАЯ УЛЬТА!', '#ffe266');
+      }
+      this.launchSkillAnim(tr.actor, tr.skillIdx, tr.target, isSweet);
+      return;
+    }
+
+    // 1.4 Monster Hunter Boss Armor Splinter Tap (46px mobile hitbox -> Counter-Throw at Boss + 1 Star Essence!)
+    if (this.armorSplinters && this.armorSplinters.length) {
+      for (var siT = this.armorSplinters.length - 1; siT >= 0; siT--) {
+        var splT = this.armorSplinters[siT];
+        if (splT.state !== 'ground') continue;
+        var dxS = x - splT.x, dyS = y - splT.y;
+        if (dxS * dxS + dyS * dyS <= 46 * 46) {
+          this.collectArmorSplinter(splT);
+          return;
+        }
+      }
+    }
+
+    // 1.45 v17.3 (2.4): Clickable Phase 2 Boss Elemental Totem Tap (48px mobile hitbox!)
+    if (this.bossTotem && this.bossTotem.hp > 0 && (this.phase === 'player_input' || this.phase === 'turn_advance')) {
+      var btT = this.bossTotem;
+      var dxT = x - btT.x, dyT = y - (btT.y - 24);
+      if (dxT * dxT + dyT * dyT <= 48 * 48) {
+        if (this.hitBossTotem) this.hitBossTotem(1, true);
+        return;
+      }
+    }
+
+    // 1.5 Interactive Forge Orb Collection!
+    for (var oi = this.orbs.length - 1; oi >= 0; oi--) {
+      var ob = this.orbs[oi];
+      var dxO = x - ob.x, dyO = y - ob.y;
+      if (dxO * dxO + dyO * dyO <= 38 * 38) {
+        this.collectForgeOrb(ob);
+        return;
+      }
+    }
+
+    // 1.75 Stage 4 Interactive Boss Weak Zone Tap!
+    if (this.weakZone && this.weakZone.life > 0 && (this.phase === 'player_input' || this.phase === 'turn_advance')) {
+      var wp = this.getWeakZoneScreenPos(this.weakZone);
+      if (wp) {
+        var dxW = x - wp.x, dyW = y - wp.y;
+        var hitR = Math.max(40, wp.r + 16);
+        if (dxW * dxW + dyW * dyW <= hitR * hitR) {
+          this.triggerWeakZoneHit(this.weakZone, wp.boss, wp.x, wp.y);
+          return;
+        }
+      }
+    }
+
+    // 2. Select Enemy Target
+    var best = null, bestD = 75;
+    for (var i = 0; i < this.enemies.length; i++) {
+      var en = this.enemies[i];
+      if (!en.alive) continue;
+      var d = Math.hypot(x - en.x, y - (en.y - 32));
+      if (d < bestD) { bestD = d; best = en; }
+    }
+    if (best) {
+      var taunter = this.enemies.find(function(en) { return en.alive && en.statuses.some(function(s) { return s.id === 'taunt'; }); });
+      if (taunter && taunter !== best) {
+        this.spawnFloat(taunter.x, taunter.y - 62, 'ПРОВОКАЦИЯ!', '#38e2ff', true);
+        return;
+      }
+      this.targetId = best.uid;
+      FCL.AUDIO.click();
+      this.syncHud();
+    }
+  },
+
+  buildMiniSquadHtml(activeUid) {
+    return '<div class="ba-squad-row">' + this.heroes.map(function(h) {
+      var pct = h.alive ? Math.max(4, Math.min(100, Math.round((h.hp / Math.max(1, h.maxHp)) * 100))) : 0;
+      var cls = 'bas-chip' + (h.uid === activeUid ? ' is-now' : '') + (!h.alive ? ' is-ko' : '') + (pct > 0 && pct <= 30 ? ' is-low' : '');
+      var mSrc = (FCL.STATE && FCL.STATE.getPortraitSrc) ? FCL.STATE.getPortraitSrc(h.asset) : (FCL.CONFIG.ASSETS[h.asset] || '');
+      return '<div class="' + cls + ' is-port-av" title="' + h.name + ' (' + h.hp + '/' + h.maxHp + ')">' +
+        '<img src="' + mSrc + '" alt="">' +
+        '<span class="bas-bar"><i style="width:' + pct + '%"></i></span>' +
+      '</div>';
+    }).join('') + '</div>';
+  },
+
+  showBattleTip(tipId, text) {
+    if (!tipId || !text || typeof document === 'undefined') return;
+    var m = FCL.STATE && FCL.STATE.meta;
+    if (m && m.battleTipsSeen && m.battleTipsSeen[tipId]) return;
+    if (m) {
+      if (!m.battleTipsSeen) m.battleTipsSeen = {};
+      m.battleTipsSeen[tipId] = true;
+      FCL.STATE.save();
+    }
+    var vb = document.getElementById('view-battle');
+    if (!vb) return;
+    var old = document.getElementById('bat-tip-banner');
+    if (old) old.remove();
+    var el = document.createElement('div');
+    el.id = 'bat-tip-banner';
+    el.className = 'bat-tip-banner';
+    el.innerHTML = '<span class="btip-ico">💡</span><span class="btip-txt">' + text + '</span><span class="btip-x">✕</span>';
+    el.addEventListener('click', function() { el.remove(); });
+    vb.appendChild(el);
+    setTimeout(function() { if (el && el.parentNode) el.remove(); }, 5800);
+  },
+
+  checkBattleTips() {
+    if (!this.active || this.phase === 'ended' || this.phase === 'duo_cinematic' || this.phase === 'boss_intro') return;
+    var m = FCL.STATE && FCL.STATE.meta;
+    var seen = (m && m.battleTipsSeen) || {};
+    if (!seen.atb && (this.heroTurnCount || 0) >= 1) {
+      this.showBattleTip('atb', 'Следи за лентой ХОД сверху и комбинируй статусы (Горение + Лёд = ТЕРМОШОК!)');
+    } else if (!seen.quench && ((this.orbs && this.orbs.length > 0) || (this.heat || 0) >= 50)) {
+      this.showBattleTip('quench', 'Тапай по Сферам на поле и жми ЗАКАЛКУ при 100% Жара для взрыва!');
+    } else if (!seen.duo && (this.duoGauge || 0) >= 100) {
+      this.showBattleTip('duo', 'Шкала ДУЭТА полна! Жми ДУЭТ-УЛЬТУ для кино-атаки двух героев!');
+    }
+  },
+
+  syncHud() {
+    if (!this.active) return;
+    var elStage = document.getElementById('bat-stage-pill');
+    if (elStage) {
+      if (this.isRift) {
+        elStage.innerHTML = '<span>РАЗЛОМ • ВОЛНА ' + this.riftWave + (this.riftWave % 3 === 0 ? ' • БОСС' : '') + '</span>';
+      } else if (this.isDummy) {
+        var fmtDm = this.dummyDmg >= 1000 ? (this.dummyDmg / 1000).toFixed(1) + 'K' : String(this.dummyDmg);
+        elStage.innerHTML = '<span>ПОЛИГОН • ХОД ' + Math.min(this.raidTurnsMax, this.heroTurnCount || 0) + '/' + this.raidTurnsMax + ' • УРОН ' + fmtDm + '</span>';
+      } else if (this.isRaid) {
+        var fmtD = this.raidDmg >= 1000 ? (this.raidDmg / 1000).toFixed(1) + 'K' : String(this.raidDmg);
+        elStage.innerHTML = '<span>ХОД ' + Math.min(this.raidTurnsMax, this.heroTurnCount || 0) + '/' + this.raidTurnsMax + ' • ФАЗА ' + this.raidPhase + ' • УРОН ' + fmtD + '</span>';
+      } else {
+        elStage.innerHTML = '<span>ВОЛНА ' + (this.waveIdx + 1) + '/' + this.cfg.waves.length + '</span>';
+      }
+    }
+
+    var elOrd = document.getElementById('bat-order-pill');
+    if (elOrd && this.activeOrder) {
+      var embS = (this.activeOrder.emblem && FCL.CONFIG.ASSETS[this.activeOrder.emblem]) ? FCL.CONFIG.ASSETS[this.activeOrder.emblem] : '';
+      var lkN = this.luckRates ? this.luckRates.luck : 10;
+      elOrd.style.borderColor = this.activeOrder.col || '#e0a42b';
+      elOrd.innerHTML =
+        (embS ? '<img class="bop-img" src="' + embS + '" alt="">' : FCL.ICONS.get(this.activeOrder.ico, 'ico-xs')) +
+        '<span style="color:' + (this.activeOrder.col || '#ffe285') + '">' + this.activeOrder.short + '</span>' +
+        '<em>★' + lkN + '</em>';
+    }
+
+    if (this.checkBattleTips) this.checkBattleTips();
+    var elSpd = document.getElementById('btn-bat-speed');
+    if (elSpd) elSpd.textContent = '×' + this.speedMult;
+
+    var elAuto = document.getElementById('btn-bat-auto');
+    if (elAuto) {
+      elAuto.classList.toggle('on', this.autoMode);
+      elAuto.textContent = this.autoMode ? 'АВТО ✓' : 'АВТО';
+    }
+
+    var elQuench = document.getElementById('btn-bat-quench');
+    var elHeatFill = document.getElementById('bat-heat-fill');
+    var elQLbl = document.getElementById('bat-quench-lbl');
+    if (elQuench && elHeatFill && elQLbl) {
+      var heatPct = Math.min(100, Math.round(((this.heat || 0) / (this.heatMax || 100)) * 100));
+      var isPrimeOv = Boolean(this.primeOverloadT > 0);
+      var qReady = heatPct >= 100 && this.phase === 'player_input';
+      elQuench.classList.toggle('ready', qReady);
+      elQuench.classList.toggle('is-prime-overload', isPrimeOv);
+      elQuench.disabled = !qReady;
+      elHeatFill.style.width = heatPct + '%';
+      elQLbl.innerHTML = qReady
+        ? (FCL.ICONS.get('quench_blade', 'ico-xs') + (isPrimeOv ? ' ⚡ ПЕРЕГРУЗКА!' : ' ЗАКАЛКА!'))
+        : (FCL.ICONS.get('heat_crucible', 'ico-xs') + ' ' + heatPct + '%');
+    }
+
+    var elDuo = document.getElementById('btn-bat-duo');
+    var elFuryFill = document.getElementById('bat-fury-fill');
+    var elDuoLbl = document.getElementById('bat-duo-lbl');
+    if (elDuo && elFuryFill && elDuoLbl) {
+      var dReady = this.fury >= 100 && this.phase === 'player_input';
+      elDuo.classList.toggle('ready', dReady);
+      elDuo.disabled = !dReady;
+      elFuryFill.style.width = Math.min(100, Math.round(this.fury)) + '%';
+      elDuoLbl.innerHTML = dReady
+        ? (FCL.ICONS.get('duo_flame', 'ico-xs') + ' ДУЭТ!')
+        : (FCL.ICONS.get('duo_flame', 'ico-xs') + ' ' + Math.round(this.fury) + '%');
+    }
+    var elCombo = document.getElementById('bat-combo-badge');
+    if (elCombo) {
+      if (this.comboChain >= 2) {
+        var bonusPct = Math.min(4, this.comboChain - 1) * 6;
+        elCombo.className = 'combo-tier-' + Math.min(5, this.comboChain);
+        elCombo.innerHTML = '<span>×' + this.comboChain + '</span><em>+' + bonusPct + '%</em>';
+      } else {
+        elCombo.className = 'hidden';
+      }
+    }
+
+    var elForge = document.getElementById('btn-bat-forge');
+    if (elForge) {
+      var ready = this.forgeCharge >= this.forgeMax && this.phase === 'player_input';
+      elForge.classList.toggle('ready', ready);
+      elForge.disabled = !ready;
+      elForge.innerHTML = FCL.ICONS.get('anvil', 'ico-xs') + ' ГОРН ' + this.forgeCharge + '/' + this.forgeMax;
+    }
+
+    // v6.0 Airy Sky: Turn Meter & Boss Bar live cleanly over fighters on the 2.5D arena!
+    var qEl = document.getElementById('bat-queue');
+    if (qEl) {
+      var inCine = (this.phase === 'duo_cinematic' || this.phase === 'boss_intro' || this.phase === 'boss_phase2' || this.phase === 'ended');
+      var order = (!inCine && this.predictTurnOrder) ? this.predictTurnOrder(7) : [];
+      if (order.length) {
+        var hasEnrAstral = this.enemies && this.enemies.some(function(e) { return e.alive && e.id === 'boss_astral' && e.enraged; });
+        var glitchNow = (this.astralGlitchT > 0);
+        qEl.className = 'bat-atb-queue' + (glitchNow ? ' is-astral-glitch' : (hasEnrAstral ? ' is-astral-aura' : ''));
+        qEl.removeAttribute('aria-hidden');
+        qEl.innerHTML = '<span class="atb-lbl' + (glitchNow ? ' is-glitch' : '') + '">' + (glitchNow ? '⚡ СБОЙ' : 'ХОД') + '</span>' + order.map(function(u, idx) {
+          var src = (FCL.STATE && FCL.STATE.getPortraitSrc) ? FCL.STATE.getPortraitSrc(u.asset) : ((FCL.CONFIG && FCL.CONFIG.ASSETS && FCL.CONFIG.ASSETS[u.asset]) || '');
+          var isPort = Boolean(src && src.indexOf('/portraits/') !== -1);
+          var isCur = (idx === 0 && (this.activeUnit === u || this.phase === 'player_input'));
+          var isFrz = u.statuses && u.statuses.some(function(s) { return s.id === 'freeze'; });
+          var cls = 'atb-slot ' + (u.side === 'hero' ? 'is-hero' : (u.isBoss ? 'is-boss' : 'is-enemy')) +
+            (isCur ? ' is-now' : '') + (isFrz ? ' is-frz' : '');
+          return '<div class="' + cls + (isPort ? ' is-port-av' : '') + '" title="' + u.name + ' • SPD ' + Math.round(u.spd) + '">' +
+            (src ? '<img src="' + src + '" alt="">' : '<span>' + (u.name || '?')[0] + '</span>') +
+            (idx === 0 ? '<i class="atb-arrow">▾</i>' : '') +
+          '</div>';
+        }, this).join('');
+      } else {
+        qEl.className = 'hidden';
+        qEl.innerHTML = '';
+      }
+    }
+    var bossEl = document.getElementById('bat-boss-bar');
+    if (bossEl) {
+      var aliveBoss = null;
+      for (var bi = 0; bi < this.enemies.length; bi++) {
+        if (this.enemies[bi] && this.enemies[bi].alive && this.enemies[bi].isBoss) { aliveBoss = this.enemies[bi]; break; }
+      }
+      if (aliveBoss && this.phase !== 'boss_intro') {
+        var bHpPct = Math.max(0, Math.min(100, Math.round((aliveBoss.hp / Math.max(1, aliveBoss.maxHp)) * 100)));
+        var bCls = FCL.CONFIG.CLASSES[aliveBoss.cls] || FCL.CONFIG.CLASSES.might;
+        var brHtml = '';
+        if (aliveBoss.maxBreak > 0) {
+          if (aliveBoss.broken) {
+            brHtml = '<span class="bb-brk-tag is-brk">ПРОБИТ +50%</span>';
+          } else {
+            var pips = '';
+            for (var bp = 0; bp < aliveBoss.maxBreak; bp++) {
+              pips += '<i class="bb-pip' + (bp < aliveBoss.breakPts ? ' on' : '') + '"></i>';
+            }
+            brHtml = '<span class="bb-pips" title="Стойкость босса">' + pips + '</span>';
+          }
+        }
+        var bSkOrbs = (aliveBoss.skills || []).slice(0, 3).map(function(bsk, sIdx) {
+          var bcd = (aliveBoss.cds && aliveBoss.cds[sIdx]) || 0;
+          var icoKey = bsk.aoe ? 'magma_wave' : (bsk.shieldPct ? 'fortress_wall' : (bsk.apply && bsk.apply.id === 'freeze' ? 'frost_shard' : 'blood_axe'));
+          return '<div class="bb-sk-orb' + (bcd > 0 ? ' on-cd' : (bsk.aoe ? ' is-aoe' : '')) + '" title="' + (bsk.name || 'Удар') + '">' +
+            FCL.ICONS.get(icoKey, 'bb-sk-ico') +
+            (bcd > 0 ? '<span class="bb-sk-cd">' + bcd + '</span>' : '') +
+          '</div>';
+        }).join('');
+        bSkOrbs += '<div class="bb-sk-orb is-pas" title="Стойкость Колосса (пассивка: ярость на 50% HP)">' +
+          FCL.ICONS.get('iron_heart', 'bb-sk-ico') + '<span class="bb-sk-p">P</span></div>';
+        var isVoidShr = Boolean(this.voidShroudT > 0 && !aliveBoss.broken);
+        var phHtml = '';
+        if (aliveBoss.phaseGates && aliveBoss.phaseGates.length) {
+          var pRem = aliveBoss.phaseGates.length - (aliveBoss.phaseGateIdx || 0);
+          var crys = '';
+          for (var pc = 0; pc < aliveBoss.phaseGates.length; pc++) {
+            crys += '<i class="bb-phase-crys' + (pc < pRem ? ' on' : ' off') + '"></i>';
+          }
+          phHtml = '<span class="bb-phase-wrap" title="Фазовые Замки HP босса">' + crys + '</span>';
+        }
+        var omenHtml = '';
+        if (aliveBoss.omen) {
+          var om = aliveBoss.omen;
+          omenHtml = '<span class="bb-omen-pill">⚠ ' + om.label + ' ' + om.prog + '/' + om.need + '</span>';
+        } else if ((aliveBoss.omenBrokenBonusTurns || 0) > 0) {
+          omenHtml = '<span class="bb-omen-pill is-vuln">УЯЗВИМ ×1.6</span>';
+        }
+        bossEl.className = 'is-boss-live' + (isVoidShr ? ' is-void-shroud' : '') + (aliveBoss.omen ? ' has-omen' : '');
+        bossEl.innerHTML =
+          '<div class="bb-main-bar">' +
+            '<div class="bb-top-row">' +
+              '<span class="bb-name-wrap">' + FCL.ICONS.get('cls_' + aliveBoss.cls, 'ico-xs') + ' <b>' + aliveBoss.name + '</b>' + phHtml + '</span>' +
+              '<span class="bb-hp-num">' + (isVoidShr ? '??? / ???' : (aliveBoss.hp + ' / ' + aliveBoss.maxHp)) + '</span>' +
+            '</div>' +
+            '<div class="bb-track">' +
+              '<div class="bb-fill" style="width:' + bHpPct + '%"></div>' +
+              '<span class="bb-tick t25"></span><span class="bb-tick t50"></span><span class="bb-tick t75"></span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="bb-sub-row">' +
+            '<div class="bb-sub-left">' + brHtml + omenHtml + '</div>' +
+            '<div class="bb-sk-row">' + bSkOrbs + '</div>' +
+          '</div>';
+      } else {
+        bossEl.className = 'hidden';
+        bossEl.innerHTML = '';
+      }
+    }
+
+    // Active Hero / Actor Info + Mini Squad Status + Forged Medallion Skill Dock
+    var dock = document.getElementById('bat-skill-dock');
+    var info = document.getElementById('bat-actor-info');
+    if (!dock || !info) return;
+
+    var u = this.activeUnit;
+    if (!u || u.side !== 'hero' || this.phase !== 'player_input') {
+      var leadHero = this.heroes.find(function(hh) { return hh.alive; }) || this.heroes[0];
+      var showU = (u && (u.alive || this.phase === 'animating')) ? u : (leadHero || this.getValidTarget());
+      if (showU) {
+        var sCls = FCL.CONFIG.CLASSES[showU.cls] || FCL.CONFIG.CLASSES.might;
+        var sHpPct = Math.max(0, Math.min(100, Math.round((showU.hp / Math.max(1, showU.maxHp)) * 100)));
+        var isFoe = (showU.side === 'enemy');
+        var sPortSrc = (FCL.STATE && FCL.STATE.getPortraitSrc) ? FCL.STATE.getPortraitSrc(showU.asset) : (FCL.CONFIG.ASSETS[showU.asset] || '');
+        var sSkObj = (!isFoe && showU.skin && FCL.STATE.getSkinCfg) ? FCL.STATE.getSkinCfg(showU.skin) : null;
+        var sPortStyle = sSkObj ? (' style="border-color:' + sSkObj.col + ';box-shadow:0 0 10px ' + sSkObj.col + '88"') : '';
+        var sMorraMult = (!isFoe && showU.id === 'morra' && this.getMorraMult) ? this.getMorraMult(showU) : 1.0;
+        var sMorraCls = (sMorraMult >= 2.0) ? ' is-morra-peak' : (sMorraMult >= 1.35 ? ' is-morra-rage' : '');
+        var sMorraPill = (!isFoe && showU.id === 'morra' && sMorraMult >= 1.10) ? ('<span class="ba-morra-mult' + sMorraCls + '">×' + sMorraMult.toFixed(2) + '</span>') : '';
+        var sAlloy = (!isFoe && showU.id === 'hephaestion') ? Math.min(10, showU.alloyStacks || 0) : 0;
+        var sAlloyCls = (sAlloy >= 7) ? ' is-alloy-peak' : (sAlloy >= 3 ? ' is-alloy-hot' : '');
+        var sAlloyPill = (sAlloy > 0) ? ('<span class="ba-alloy-pill' + sAlloyCls + '">СПЛАВ ×' + sAlloy + '</span>') : '';
+        info.innerHTML =
+          '<div class="ba-port-wrap' + (isFoe ? ' is-foe' : '') + (sPortSrc.indexOf('/portraits/') !== -1 ? ' is-port-av' : '') + sMorraCls + sAlloyCls + '"' + sPortStyle + '>' +
+            '<img class="ba-img" src="' + sPortSrc + '" alt="">' +
+            '<span class="ba-lv-pin">' + (showU.lv || 1) + '</span>' +
+          '</div>' +
+          '<div class="ba-meta">' +
+            '<div class="ba-head-row">' +
+              '<div class="ba-name' + (isFoe ? ' is-foe' : '') + '">' + showU.name + '</div>' +
+              '<div class="ba-cls" style="color:' + (isFoe ? '#ff949c' : sCls.col) + ';border-color:' + (isFoe ? '#e04248' : sCls.col) + '88">' + FCL.ICONS.get('cls_' + showU.cls, 'ico-xs') + '<span>' + sCls.name + '</span></div>' +
+              sMorraPill + sAlloyPill +
+            '</div>' +
+            '<div class="ba-hp-mini' + (isFoe ? ' is-foe' : '') + '"><div class="ba-hp-fill" style="width:' + sHpPct + '%"></div><span>' + showU.hp + '/' + showU.maxHp + '</span></div>' +
+            this.buildMiniSquadHtml(isFoe ? null : showU.uid) +
+          '</div>';
+      } else {
+        info.innerHTML = '<div class="ba-wait">ПОДГОТОВКА ОТРЯДА...</div>';
+      }
+      var bannerCls = 'bat-phase-bar';
+      var bannerHtml = '';
+      if (this.phase === 'duo_cinematic' && this.duoCine) {
+        bannerCls += ' is-cine';
+        bannerHtml = FCL.ICONS.get('duo_flame', 'ico-sm') +
+          '<div><b>ДУЭТ-УЛЬТА: ' + this.duoCine.duo.name + '!</b>' +
+          '<span>' + this.duoCine.hA.name + ' + ' + this.duoCine.hB.name + ' • Тапни по экрану для пропуска</span></div>';
+      } else if (this.phase === 'parry_ring' && this.parryRing) {
+        bannerCls += ' is-parry';
+        bannerHtml = FCL.ICONS.get('cls_steel', 'ico-sm') +
+          '<div><b>ПАРИРОВАНИЕ! ТАПНИ ПО АРЕНЕ СЕЙЧАС!</b><span>Снизит урон на 65% и проведёт контратаку по боссу</span></div>';
+      } else if (this.phase === 'timed_ring') {
+        bannerCls += ' is-qte';
+        bannerHtml = FCL.ICONS.get('cls_agility', 'ico-sm') +
+          '<div><b>ИДЕАЛЬНЫЙ УДАР! ТАПНИ В ЗОЛОТОЙ КРУГ!</b><span>+25% к урону, +50% крита и +24% к Ярости Дуэта</span></div>';
+      } else if (this.anim && this.anim.actor && this.anim.sk) {
+        var isEn = (this.anim.actor.side === 'enemy');
+        bannerCls += isEn ? ' is-enemy' : ' is-ally';
+        bannerHtml = FCL.ICONS.get(isEn ? 'cls_might' : 'cls_agility', 'ico-sm') +
+          '<div><b>' + (isEn ? 'АТАКУЕТ ВРАГ: ' : 'ПРИЁМ: ') + this.anim.sk.name.toUpperCase() + '</b>' +
+          '<span>' + (this.anim.target ? ('Цель: ' + this.anim.target.name) : 'Массовое действие по арене') + '</span></div>';
+      } else {
+        var synTxt = (this.activeSynergies && this.activeSynergies.length)
+          ? ('Синергии: ' + this.activeSynergies.map(function(s){ return s.name.replace(/^[^\wА-Яа-я]+/,''); }).join(' • '))
+          : 'Тапни по ядру босса или врагу • Копи НАКАЛ для Закалки!';
+        bannerHtml = FCL.ICONS.get('nav_fight', 'ico-sm') +
+          '<div><b>' + (this.phase === 'wave_transition' ? ('ПРОРЫВ ОТРЯДА НА ВОЛНУ ' + (this.waveIdx + 2) + '/' + (this.cfg ? this.cfg.waves.length : 3) + '...') : 'РАСЧЁТ ОЧЕРЁДНОСТИ ХОДА...') + '</b>' +
+          '<span>' + synTxt + '</span></div>';
+      }
+      dock.innerHTML = '<div class="' + bannerCls + '">' + bannerHtml + '</div>';
+      return;
+    }
+
+    var clsCfg = FCL.CONFIG.CLASSES[u.cls] || FCL.CONFIG.CLASSES.might;
+    var hpPct = Math.max(0, Math.min(100, Math.round((u.hp / u.maxHp) * 100)));
+    var uPortSrc = (FCL.STATE && FCL.STATE.getPortraitSrc) ? FCL.STATE.getPortraitSrc(u.asset) : (FCL.CONFIG.ASSETS[u.asset] || '');
+    var uSkObj = (u.skin && FCL.STATE.getSkinCfg) ? FCL.STATE.getSkinCfg(u.skin) : null;
+    var uPortStyle = uSkObj ? (' style="border-color:' + uSkObj.col + ';box-shadow:0 0 10px ' + uSkObj.col + '88"') : '';
+    var morraMultHud = (u.id === 'morra' && this.getMorraMult) ? this.getMorraMult(u) : 1.0;
+    var morraRageCls = (morraMultHud >= 2.0) ? ' is-morra-peak' : (morraMultHud >= 1.35 ? ' is-morra-rage' : '');
+    var morraPillHtml = (u.id === 'morra' && morraMultHud >= 1.10) ? ('<span class="ba-morra-mult' + morraRageCls + '">×' + morraMultHud.toFixed(2) + '</span>') : '';
+    var alloyHud = (u.id === 'hephaestion') ? Math.min(10, u.alloyStacks || 0) : 0;
+    var alloyCls = (alloyHud >= 7) ? ' is-alloy-peak' : (alloyHud >= 3 ? ' is-alloy-hot' : '');
+    var alloyPillHtml = (alloyHud > 0) ? ('<span class="ba-alloy-pill' + alloyCls + '">СПЛАВ ×' + alloyHud + '</span>') : '';
+    info.innerHTML =
+      '<div class="ba-port-wrap' + (uPortSrc.indexOf('/portraits/') !== -1 ? ' is-port-av' : '') + morraRageCls + alloyCls + '"' + uPortStyle + '>' +
+        '<img class="ba-img" src="' + uPortSrc + '" alt="">' +
+        '<span class="ba-lv-pin">' + u.lv + '</span>' +
+      '</div>' +
+      '<div class="ba-meta">' +
+        '<div class="ba-head-row">' +
+          '<div class="ba-name">' + u.name + '</div>' +
+          '<div class="ba-cls" style="color:' + clsCfg.col + ';border-color:' + clsCfg.col + '88">' + FCL.ICONS.get('cls_' + u.cls, 'ico-xs') + '<span>' + clsCfg.name + '</span>' + (this.forgeFlameBuff ? ' <b>+40%</b>' : '') + '</div>' +
+          morraPillHtml + alloyPillHtml +
+        '</div>' +
+        '<div class="ba-hp-mini"><div class="ba-hp-fill" style="width:' + hpPct + '%"></div><span>' + u.hp + '/' + u.maxHp + (u.shield ? ' +' + u.shield : '') + '</span></div>' +
+        this.buildMiniSquadHtml(u.uid) +
+      '</div>';
+
+    var tgt = this.getValidTarget();
+    var self = this;
+    dock.classList.toggle('is-dragon-gust', Boolean(this.dragonGustT > 0));
+    dock.innerHTML = '';
+    u.skills.forEach(function(sk, idx) {
+      if (sk.passive) return;
+      var locked = Boolean(sk.unlockStar && u.stars < sk.unlockStar);
+      var cd = u.cds[idx] || 0;
+      var willCombo = !locked && cd <= 0 && self.skillWillCombo(sk, tgt);
+      var isCryoFrz = Boolean(!locked && cd <= 0 && self.frozenSkillSlot && self.frozenSkillSlot.idx === idx && self.frozenSkillSlot.taps > 0);
+      var isLavaBurn = Boolean(!locked && cd <= 0 && !isCryoFrz && self.burningSkillSlot && self.burningSkillSlot.idx === idx);
+      var isDragCtr = Boolean(!locked && cd <= 0 && !isCryoFrz && !isLavaBurn && self.dragonCounterSlot && self.dragonCounterSlot.idx === idx);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bat-sk-btn' + (locked ? ' locked' : '') + (cd > 0 ? ' on-cd' : '') + (isCryoFrz ? ' is-cryo-frozen' : '') + (isLavaBurn ? ' is-lava-burning' : '') + (isDragCtr ? ' is-dragon-counter' : '') + (willCombo && !isCryoFrz && !isLavaBurn && !isDragCtr ? ' is-combo' : '') + (sk.timedRing ? ' is-ult' : '');
+      btn.disabled = (locked || cd > 0) && !isCryoFrz;
+      var rawShort = (sk.short || sk.name || '').trim();
+      var shortTag;
+      if ((sk.timedRing || rawShort.toUpperCase().indexOf('УЛЬТА') === 0) && rawShort.indexOf('•') !== -1) {
+        shortTag = rawShort.split('•').slice(1).join(' ').replace(/\s*\+\s*/g, '+').trim();
+      } else {
+        shortTag = rawShort.split('•')[0].split('+')[0].split('-')[0].trim();
+      }
+      if (shortTag.toUpperCase().indexOf('УЛЬТА') === 0) {
+        shortTag = sk.aoe ? 'Всем' : (sk.healPct ? 'Хил' : (sk.shieldPct ? 'Щит' : (sk.ignoreDef ? 'Игнор' : 'Удар')));
+      }
+      if (shortTag.length > 8) shortTag = shortTag.split(' ')[0].slice(0, 8);
+      btn.innerHTML =
+        '<div class="bsk-sq-art">' + FCL.ICONS.skillTile(sk) + '</div>' +
+        '<span class="bsk-sq-tag">' + shortTag + '</span>' +
+        (locked ? '<span class="bsk-sq-ov">★' + sk.unlockStar + '</span>' : (cd > 0 ? '<span class="bsk-sq-ov">' + cd + '</span>' : '')) +
+        (isCryoFrz ? ('<span class="bsk-cryo-ice">ТАП ×' + self.frozenSkillSlot.taps + '!</span>') : (isLavaBurn ? '<span class="bsk-lava-burn">РИСК +35%</span>' : (isDragCtr ? '<span class="bsk-dragon-ctr">КОНТР +30%</span>' : (willCombo ? '<span class="bsk-combo">КОМБО!</span>' : (sk.timedRing && !locked && cd <= 0 ? '<span class="bsk-ult-tag">УЛЬТА</span>' : (sk.hpCostPct && !locked && cd <= 0 ? ('<span class="bsk-hp-cost">-' + Math.round(sk.hpCostPct * 100) + '% HP</span>') : ''))))));
+      btn.title = sk.desc;
+      btn.addEventListener('mouseenter', function() { if (!locked && cd <= 0) self.previewSkillIdx = idx; });
+      btn.addEventListener('mouseleave', function() { if (self.previewSkillIdx === idx) self.previewSkillIdx = null; });
+      btn.addEventListener('touchstart', function() { if (!locked && cd <= 0) self.previewSkillIdx = idx; }, { passive: true });
+      btn.addEventListener('click', function() { self.previewSkillIdx = null; self.playerSelectSkill(idx); });
+      dock.appendChild(btn);
+    });
+
+    // Live Prologue Contextual Tactical Tip (Clean Forged Typography, Zero Raw Emojis!)
+    var stTip = document.getElementById('bat-story-tip');
+    if (stTip) {
+      if (this.cfg && this.cfg.isPrologue && this.active && this.phase !== 'ended') {
+        var tipIco = 'anvil';
+        var tipTxt = '';
+        if (this.phase === 'parry_ring') {
+          tipIco = 'cls_steel';
+          tipTxt = 'ПАРИРОВАНИЕ! Тапни по экрану, когда синее кольцо сойдётся, чтобы отразить удар!';
+        } else if (this.orbs.length > 0) {
+          tipIco = 'ember';
+          tipTxt = 'НА АРЕНЕ СФЕРА ГОРНА! Тапни прямо по кристаллу с меткой «ТАП!» для усиления!';
+        } else if (this.fury >= 100) {
+          tipIco = 'duo_flame';
+          tipTxt = 'ЯРОСТЬ 100%! Нажми ДУЭТ сверху справа — проведи парную видео-ульту!';
+        } else if (this.activeUnit && this.activeUnit.id === 'bastion') {
+          tipIco = 'cls_steel';
+          tipTxt = 'ХОД БАСТИОНА: Наложи Пролом «Ударом Щитом» — Рагнар взорвёт его комбо-ударом!';
+        } else if (this.activeUnit && this.activeUnit.id === 'ragnar') {
+          tipIco = 'cls_might';
+          tipTxt = 'ХОД РАГНАРА: Жми подсвеченный КОМБО-навык, чтобы нанести сокрушительный крит!';
+        } else {
+          tipIco = 'anvil';
+          tipTxt = 'ОСАДА НАКОВАЛЬНИ: Ломай золотые щиты Стойкости босса и копи Ярость Дуэта!';
+        }
+        var tipKey = tipIco + ':' + tipTxt.slice(0, 22);
+        if (!stTip._tapBound) {
+          stTip._tapBound = true;
+          stTip.addEventListener('click', function() {
+            if (self._tipLastKey) self._tipDismissed[self._tipLastKey] = true;
+            stTip.classList.add('hidden');
+          });
+        }
+        var nowTs = Date.now();
+        if (tipKey !== this._tipLastKey) {
+          this._tipLastKey = tipKey;
+          if (!this._tipDismissed[tipKey]) this._tipShownAt = nowTs;
+        }
+        var elapsed = nowTs - (this._tipShownAt || 0);
+        if (this._tipDismissed[tipKey] || elapsed > 3600) {
+          this._tipDismissed[tipKey] = true;
+          stTip.classList.add('hidden');
+        } else {
+          stTip.innerHTML = FCL.ICONS.get(tipIco, 'ico-xs') + '<span>' + tipTxt + '</span>';
+          stTip.classList.remove('hidden');
+        }
+      } else {
+        stTip.classList.add('hidden');
+      }
+    }
+  },
+
+  generateRiftWave(w) {
+    var bosses = ['boss_lava', 'boss_cryo', 'boss_dragon', 'boss_void', 'boss_prime', 'boss_astral'];
+    var mobs = ['imp', 'goblin', 'golem', 'lich', 'cryo_guard', 'ash_bomber', 'ash_drake', 'void_cultist', 'prime_sentinel', 'astral_golem', 'astral_weaver'];
+    if (w % 3 === 0) {
+      var bId = bosses[Math.floor((w / 3) - 1) % bosses.length];
+      return w >= 6 ? [mobs[w % mobs.length], bId, mobs[(w + 1) % mobs.length]] : [bId];
+    }
+    var cnt = w >= 4 ? 3 : 2;
+    var arr = [];
+    for (var i = 0; i < cnt; i++) {
+      arr.push(mobs[(w + i) % mobs.length]);
+    }
+    return arr;
+  },
+
+  applyRiftBlessing(blId) {
+    this.riftBlessings.push(blId);
+    if (blId === 'rift_vamp') this.riftVampPct = Math.min(0.40, (this.riftVampPct || 0) + 0.16);
+    if (blId === 'rift_breaker') this.riftBreakBonus = Math.min(4, (this.riftBreakBonus || 0) + 2);
+    if (blId === 'rift_react') {
+      this.riftReactMult = (this.riftReactMult || 0) + 0.45;
+      if (this.spawnForgeOrb) { this.spawnForgeOrb('void'); this.spawnForgeOrb('solar'); }
+    }
+    var self = this;
+    var dead = this.heroes.filter(function(h) { return !h.alive; });
+    if (blId === 'rift_revive' && dead.length > 0) {
+      var rv = dead[0];
+      rv.alive = true;
+      rv.koT = 0;
+      rv.hp = Math.round(rv.maxHp * 0.60);
+      rv.hpGhost = rv.hp;
+      rv.statuses = [];
+      this.spawnFloat(rv.x, rv.y - 60, 'ВОСКРЕС!', '#ffae38', true);
+      this.spawnRing(rv.x, rv.y - 24, '#ffd84a', 14, 72);
+      return;
+    }
+    this.heroes.forEach(function(h) {
+      if (!h.alive) return;
+      if (blId === 'rift_atk') {
+        h.atk = Math.round(h.atk * 1.22);
+      } else if (blId === 'rift_shield') {
+        h.shield = Math.min(Math.round(h.maxHp * 0.60), (h.shield || 0) + Math.round(h.maxHp * 0.30));
+        h.def = Math.round(h.def * 1.12);
+      } else if (blId === 'rift_spd') {
+        h.spd = Math.round(h.spd * 1.18);
+        h.tm = Math.min(99, (h.tm || 0) + 25);
+      } else if (blId === 'rift_heal') {
+        h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * 0.45));
+        h.hpGhost = Math.max(h.hpGhost || 0, h.hp);
+        if (self.cleanseUnit) self.cleanseUnit(h, 9);
+      } else if (blId === 'rift_fury') {
+        h.atk = Math.round(h.atk * 1.15);
+        self.fury = Math.min(100, (self.fury || 0) + 55);
+      } else if (blId === 'rift_revive') {
+        h.maxHp = Math.round(h.maxHp * 1.20);
+        h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * 0.20));
+        h.hpGhost = Math.max(h.hpGhost || 0, h.hp);
+      } else if (blId === 'rift_forge') {
+        self.forgeCharge = self.forgeMax;
+        h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * 0.20));
+        h.hpGhost = Math.max(h.hpGhost || 0, h.hp);
+      } else if (blId === 'rift_vamp') {
+        h.atk = Math.round(h.atk * 1.06);
+      } else if (blId === 'rift_overclock') {
+        for (var ci = 0; ci < h.cds.length; ci++) h.cds[ci] = 0;
+        h.tm = Math.min(99, (h.tm || 0) + 35);
+        h.crit = Math.min(95, (h.crit || 12) + 18);
+      } else if (blId === 'rift_def') {
+        h.def = Math.round(h.def * 1.24);
+        h.maxHp = Math.round(h.maxHp * 1.15);
+        h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * 0.15));
+        h.hpGhost = Math.max(h.hpGhost || 0, h.hp);
+      } else if (blId === 'rift_blitz') {
+        h.atk = Math.round(h.atk * 1.14);
+        h.spd = Math.round(h.spd * 1.14);
+      } else if (blId === 'rift_glass_pact') {
+        h.maxHp = Math.max(120, Math.round(h.maxHp * 0.55));
+        h.hp = Math.min(h.maxHp, h.hp);
+        h.hpGhost = h.hp;
+        h.atk = Math.round(h.atk * 1.85);
+        h.crit = Math.min(95, (h.crit || 12) + 30);
+      } else if (blId === 'rift_blood_forge') {
+        h.hp = 1;
+        h.hpGhost = 1;
+        h.shield = Math.max(h.shield || 0, Math.round(h.maxHp * 2.20));
+      } else if (blId === 'rift_zero_cd') {
+        for (var zci = 0; zci < h.cds.length; zci++) h.cds[zci] = 0;
+        h.spd = Math.round(h.spd * 1.25);
+      }
+    });
+    if (blId === 'rift_blood_forge') this.riftCritDmgBonus = (this.riftCritDmgBonus || 0) + 0.55;
+    if (blId === 'rift_zero_cd') { this.riftZeroCdWaves = (this.riftZeroCdWaves || 0) + 2; this.riftEnemyAtkMult = (this.riftEnemyAtkMult || 1.0) * 1.30; }
+    if (blId === 'rift_burn_world') this.riftBurnWorld = true;
+    // === v17.8 (4.2): Cursed Mythic Altar Deals in Endless Rift ===
+    if (blId === 'altar_chronos') {
+      this.heroes.forEach(function(hh) {
+        if (!hh.alive || !hh.cds) return;
+        for (var ci = 0; ci < hh.cds.length; ci++) hh.cds[ci] = 0;
+      });
+      this.riftExtraRewinds = (this.riftExtraRewinds || 0) + 1;
+      this.chronosRewindUsed = false;
+      this.riftEnemySpdMult = (this.riftEnemySpdMult || 1.0) * 1.20;
+      if (this.battleStats) this.battleStats.altarsTaken = (this.battleStats.altarsTaken || 0) + 1;
+    } else if (blId === 'altar_morra') {
+      this.heroes.forEach(function(hh) {
+        if (!hh.alive) return;
+        hh.hp = Math.max(1, Math.round(hh.hp * 0.70));
+        hh.hpGhost = hh.hp;
+      });
+      this.riftCritDmgBonus = (this.riftCritDmgBonus || 0) + 0.45;
+      this.riftVampPct = Math.min(0.30, (this.riftVampPct || 0) + 0.10);
+      if (this.battleStats) this.battleStats.altarsTaken = (this.battleStats.altarsTaken || 0) + 1;
+    } else if (blId === 'altar_hephaestion') {
+      var paidGold = false;
+      if (FCL.STATE && FCL.STATE.meta && (FCL.STATE.meta.gold || 0) >= 400) {
+        FCL.STATE.meta.gold -= 400;
+        FCL.STATE.save();
+        if (FCL.UI && FCL.UI.syncTopBar) FCL.UI.syncTopBar();
+        paidGold = true;
+      }
+      this.heroes.forEach(function(hh) {
+        if (!hh.alive) return;
+        hh.atk = Math.round(hh.atk * 1.25);
+        hh.shield = Math.max(hh.shield || 0, Math.round(hh.maxHp * 0.20));
+        if (!paidGold) { hh.hp = Math.max(1, Math.round(hh.hp * 0.85)); hh.hpGhost = hh.hp; }
+      });
+      this.riftWaveShieldPct = Math.min(0.45, (this.riftWaveShieldPct || 0) + 0.20);
+      this.riftReactMult = (this.riftReactMult || 0) + 0.35;
+      if (this.battleStats) this.battleStats.altarsTaken = (this.battleStats.altarsTaken || 0) + 1;
+    }
+  },
+
+  startNextWaveTransition() {
+    this.activeUnit = null;
+    this.anim = null;
+    this.speech = null; this.queuedSpeech = null;
+    this.phase = 'wave_transition';
+    this.waveTransT = 0;
+    this.waveTransDur = 1.40 / (this.speedMult > 1 ? 1.45 : 1.0);
+    this.phaseT = this.waveTransDur;
+    this.worldDistFrom = this.worldDist;
+    this.worldDistTo = Math.round(this.worldDist) + 1.0;
+    this.footstepAcc = 0;
+    this.stepCount = 0;
+    this.heroes.forEach(function(h) {
+      if (!h.alive || !h.cds) return;
+      for (var c = 0; c < h.cds.length; c++) if (h.cds[c] > 0) h.cds[c]--;
+    });
+    if (FCL.LOADER && FCL.LOADER.ensureBattleAssets) FCL.LOADER.ensureBattleAssets(this.cfg);
+    this.showBanner('РАЗЛОМ → ВОЛНА ' + (this.riftWave || (this.waveIdx + 2)), '#c45cff');
+    this.syncHud();
+  }
+
+});

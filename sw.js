@@ -1,5 +1,5 @@
-// === Service Worker: Forge of Colossi Legends v16.4-apk ===
-const CACHE_NAME = 'fcl-v16.4-apk';
+// === Service Worker: Forge of Colossi Legends v18.0.1-apk ===
+const CACHE_NAME = 'fcl-v18.0.1-apk';
 const CORE_SHELL = [
   "./",
   "./index.html",
@@ -21,6 +21,7 @@ const CORE_SHELL = [
   "./js/core/mobile.js",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
+  "./assets/ui/css_frame_mythic.webp",
   "./js/core/state.js",
   "./js/core/loader.js",
   "./js/battle/engine.js",
@@ -34,6 +35,7 @@ const CORE_SHELL = [
   "./js/ui/heroes.js",
   "./js/ui/modals.js",
   "./js/ui/story-qa.js",
+  "./js/ui/intro.js",
   "./js/main.js",
   "./assets/sprites/heroes/tank.webp",
   "./assets/sprites/heroes/tank_atk.webp",

@@ -49,6 +49,7 @@
   <main id="main-stage">
     <!-- 1. MODE HUB ("ВЫБЕРИТЕ БОЙ") -->
     <section id="view-modes" class="screen-view active">
+      <canvas id="modes-fx-canvas" aria-hidden="true"></canvas>
       <div class="modes-wrap">
         <div class="modes-kicker">ВЫБЕРИТЕ БОЙ</div>
         <div id="modes-grid"></div>
@@ -364,6 +365,15 @@
   </div>
 
 
+  <!-- v16.15: 8-Scene 32s 2.5D Canvas Cinematic Intro Modal (60 FPS HD + Synced Audio + Tap-to-Advance) -->
+  <div id="intro-video-modal" class="comic-modal">
+    <div class="ivm-stage">
+      <canvas id="intro-cinema-canvas"></canvas>
+      <button type="button" class="cbtn cbtn-cyan ivm-snd-btn hidden" id="btn-intro-sound">🔊 ВКЛ. ЗВУК</button>
+      <button type="button" class="cbtn cbtn-gold ivm-skip-btn" id="btn-intro-skip">ПРОПУСТИТЬ ▸</button>
+    </div>
+  </div>
+
   <div id="prologue-modal" class="comic-modal">
     <div class="cm-card pr-card" id="pr-box">
       <div class="pr-top-strip">
@@ -516,6 +526,7 @@
         <button type="button" class="cbtn cbtn-purple hide-in-apk" id="btn-set-offline">ОФФЛАЙН-КЭШ</button>
         <button type="button" class="cbtn cbtn-gold" id="btn-set-chronicles">ХРОНИКИ</button>
         <button type="button" class="cbtn cbtn-purple" id="btn-set-prologue">ПРОЛОГ</button>
+        <button type="button" class="cbtn cbtn-gold" id="btn-set-intro">ТРЕЙЛЕР</button>
         <button type="button" class="cbtn cbtn-gold" id="btn-set-qa">QA-ТЕСТ</button>
         <button type="button" class="cbtn cbtn-red" id="btn-set-reset">СБРОС</button>
       </div>
@@ -591,6 +602,24 @@
     </div>
   </div>
 
+  <!-- v16.19 Step 12: Interactive Mini-Forging 'УДАР МОЛОТОМ' Modal (Jacksmith / Paper Mario / Hades) -->
+  <div id="forge-strike-modal" class="comic-modal">
+    <div class="cm-card fsm-card" id="fsm-card">
+      <div class="fsm-head">
+        <span class="fsm-kicker" id="fsm-kicker">КОВКА ГОРНА</span>
+        <div class="fsm-title" id="fsm-title">УДАР МОЛОТОМ</div>
+      </div>
+      <div class="fsm-stage" id="fsm-stage">
+        <canvas id="forge-strike-canvas"></canvas>
+      </div>
+      <div class="fsm-foot">
+        <div class="fsm-bonus" id="fsm-bonus">ЗОЛОТОЕ КОЛЬЦО → ШЕДЕВР ГОРНА!</div>
+        <button type="button" class="cbtn cbtn-gold fsm-hit-btn" id="btn-fsm-hit">⚒ УДАРИТЬ МОЛОТОМ!</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="fcl-slash-curtain" aria-hidden="true"></div>
   <div id="comic-toast"></div>
 </div>
 
@@ -616,6 +645,7 @@
 <script src="js/ui/heroes.js"></script>
 <script src="js/ui/modals.js"></script>
 <script src="js/ui/story-qa.js"></script>
+<script src="js/ui/intro.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
