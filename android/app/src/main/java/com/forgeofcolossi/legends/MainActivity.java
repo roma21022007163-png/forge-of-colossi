@@ -5,22 +5,27 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
+import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.ScrollView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
@@ -36,68 +41,141 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        getWindow().setBackgroundDrawableResource(R.color.obsidian_bg);
-        applyImmersiveMode();
+        try {
+            getWindow().setBackgroundDrawableResource(R.color.obsidian_bg);
+        } catch (Throwable ignored) {
+        }
 
-        webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#090605"));
-        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        webView.setHorizontalScrollBarEnabled(false);
-        webView.setVerticalScrollBarEnabled(false);
+        try {
+            webView = new WebView(this);
+            webView.setBackgroundColor(Color.parseColor("#090605"));
+            webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            webView.setHorizontalScrollBarEnabled(false);
+            webView.setVerticalScrollBarEnabled(false);
 
-        WebSettings s = webView.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setDatabaseEnabled(true);
-        s.setMediaPlaybackRequiresUserGesture(false);
-        s.setUseWideViewPort(true);
-        s.setLoadWithOverviewMode(true);
-        s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
-        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+            WebSettings s = webView.getSettings();
+            s.setJavaScriptEnabled(true);
+            s.setDomStorageEnabled(true);
+            s.setDatabaseEnabled(true);
+            s.setMediaPlaybackRequiresUserGesture(false);
+            s.setUseWideViewPort(true);
+            s.setLoadWithOverviewMode(true);
+            s.setAllowFileAccess(false);
+            s.setAllowContentAccess(false);
+            s.setCacheMode(WebSettings.LOAD_DEFAULT);
 
-        final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
-                .setDomain("appassets.androidplatform.net")
-                .addPathHandler("/www/", new WebViewAssetLoader.AssetsPathHandler(this))
-                .build();
+            final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
+                    .setDomain("appassets.androidplatform.net")
+                    .addPathHandler("/www/", new WebViewAssetLoader.AssetsPathHandler(this))
+                    .build();
 
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                return assetLoader.shouldInterceptRequest(request.getUrl());
+            webView.setWebViewClient(new WebViewClient() {
+                @Override
+                public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                    if (request == null || request.getUrl() == null) {
+                        return null;
+                    }
+                    try {
+                        return assetLoader.shouldInterceptRequest(request.getUrl());
+                    } catch (Throwable t) {
+                        return null;
+                    }
+                }
+
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    if (request == null || request.getUrl() == null) {
+                        return true;
+                    }
+                    String url = request.getUrl().toString();
+                    return !url.startsWith("https://appassets.androidplatform.net/");
+                }
+
+                @Override
+                public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                    boolean crashed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                            && detail != null && detail.didCrash();
+                    final String msg = "WebView render process stopped (didCrash=" + crashed + ")";
+                    runOnUiThread(() -> showCrashScreen(msg, null));
+                    return true;
+                }
+            });
+            webView.setWebChromeClient(new WebChromeClient());
+            webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
+
+            setContentView(webView);
+            scheduleImmersiveMode();
+            webView.loadUrl(ENTRY_URL);
+        } catch (Throwable t) {
+            showCrashScreen("Startup crash in MainActivity.onCreate", t);
+        }
+    }
+
+    private void showCrashScreen(String title, Throwable t) {
+        try {
+            if (webView != null) {
+                try {
+                    webView.destroy();
+                } catch (Throwable ignored) {
+                }
+                webView = null;
             }
-
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                String url = request.getUrl() != null ? request.getUrl().toString() : "";
-                return !url.startsWith("https://appassets.androidplatform.net/");
+            ScrollView scroll = new ScrollView(this);
+            scroll.setBackgroundColor(Color.parseColor("#1a0c0c"));
+            TextView tv = new TextView(this);
+            int pad = 32;
+            tv.setPadding(pad, pad, pad, pad);
+            tv.setTextColor(Color.parseColor("#ffd6d6"));
+            tv.setTextSize(12f);
+            tv.setTypeface(Typeface.MONOSPACE);
+            tv.setTextIsSelectable(true);
+            StringBuilder sb = new StringBuilder();
+            sb.append("FORGE OF COLOSSI — STARTUP ERROR\n");
+            sb.append("Android SDK: ").append(Build.VERSION.SDK_INT)
+              .append(" (").append(Build.VERSION.RELEASE).append(")\n");
+            sb.append("Device: ").append(Build.MANUFACTURER)
+              .append(" ").append(Build.MODEL).append("\n\n");
+            sb.append(title).append("\n\n");
+            if (t != null) {
+                sb.append(Log.getStackTraceString(t));
             }
-        });
-        webView.setWebChromeClient(new WebChromeClient());
-        webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
+            tv.setText(sb.toString());
+            scroll.addView(tv);
+            setContentView(scroll);
+        } catch (Throwable ignored) {
+        }
+    }
 
-        setContentView(webView);
-        webView.loadUrl(ENTRY_URL);
+    private void scheduleImmersiveMode() {
+        try {
+            View decor = getWindow().getDecorView();
+            if (decor != null) {
+                decor.post(this::applyImmersiveMode);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private void applyImmersiveMode() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            getWindow().setDecorFitsSystemWindows(false);
-            WindowInsetsController ctrl = getWindow().getInsetsController();
-            if (ctrl != null) {
-                ctrl.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
-                ctrl.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                getWindow().setDecorFitsSystemWindows(false);
+                WindowInsetsController ctrl = getWindow().getInsetsController();
+                if (ctrl != null) {
+                    ctrl.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                    ctrl.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                }
+            } else {
+                @SuppressWarnings("deprecation")
+                int flags = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_FULLSCREEN;
+                getWindow().getDecorView().setSystemUiVisibility(flags);
             }
-        } else {
-            @SuppressWarnings("deprecation")
-            int flags = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                    | View.SYSTEM_UI_FLAG_FULLSCREEN;
-            getWindow().getDecorView().setSystemUiVisibility(flags);
+        } catch (Throwable ignored) {
         }
     }
 
@@ -105,15 +183,18 @@ public class MainActivity extends Activity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
-            applyImmersiveMode();
+            scheduleImmersiveMode();
         }
     }
 
     @Override
     protected void onPause() {
-        if (webView != null) {
-            webView.evaluateJavascript("if(window.FCL&&FCL.AUDIO&&FCL.AUDIO.setAppPaused){FCL.AUDIO.setAppPaused(true);}", null);
-            webView.onPause();
+        try {
+            if (webView != null) {
+                webView.evaluateJavascript("if(window.FCL&&FCL.AUDIO&&FCL.AUDIO.setAppPaused){FCL.AUDIO.setAppPaused(true);}", null);
+                webView.onPause();
+            }
+        } catch (Throwable ignored) {
         }
         super.onPause();
     }
@@ -121,17 +202,23 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        applyImmersiveMode();
-        if (webView != null) {
-            webView.onResume();
-            webView.evaluateJavascript("if(window.FCL&&FCL.AUDIO&&FCL.AUDIO.setAppPaused){FCL.AUDIO.setAppPaused(false);}", null);
+        scheduleImmersiveMode();
+        try {
+            if (webView != null) {
+                webView.onResume();
+                webView.evaluateJavascript("if(window.FCL&&FCL.AUDIO&&FCL.AUDIO.setAppPaused){FCL.AUDIO.setAppPaused(false);}", null);
+            }
+        } catch (Throwable ignored) {
         }
     }
 
     @Override
     protected void onDestroy() {
         if (webView != null) {
-            webView.destroy();
+            try {
+                webView.destroy();
+            } catch (Throwable ignored) {
+            }
             webView = null;
         }
         super.onDestroy();
@@ -144,21 +231,25 @@ public class MainActivity extends Activity {
             super.onBackPressed();
             return;
         }
-        webView.evaluateJavascript(
-                "(function(){return (window.FCL&&FCL.UI&&FCL.UI.handleHardwareBack)?FCL.UI.handleHardwareBack():false;})()",
-                value -> {
-                    if ("true".equals(value)) {
-                        return;
+        try {
+            webView.evaluateJavascript(
+                    "(function(){return (window.FCL&&FCL.UI&&FCL.UI.handleHardwareBack)?FCL.UI.handleHardwareBack():false;})()",
+                    value -> {
+                        if ("true".equals(value)) {
+                            return;
+                        }
+                        long now = System.currentTimeMillis();
+                        if (now - lastBackPressMs < 2000L) {
+                            finish();
+                        } else {
+                            lastBackPressMs = now;
+                            Toast.makeText(MainActivity.this, "Нажмите «Назад» ещё раз для выхода", Toast.LENGTH_SHORT).show();
+                        }
                     }
-                    long now = System.currentTimeMillis();
-                    if (now - lastBackPressMs < 2000L) {
-                        finish();
-                    } else {
-                        lastBackPressMs = now;
-                        Toast.makeText(MainActivity.this, "Нажмите «Назад» ещё раз для выхода", Toast.LENGTH_SHORT).show();
-                    }
-                }
-        );
+            );
+        } catch (Throwable t) {
+            super.onBackPressed();
+        }
     }
 
     private class AndroidBridge {
@@ -189,17 +280,20 @@ public class MainActivity extends Activity {
                         vib.vibrate(dur);
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Throwable ignored) {
             }
         }
 
         @JavascriptInterface
         public void setKeepScreenOn(final boolean on) {
             runOnUiThread(() -> {
-                if (on) {
-                    getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                } else {
-                    getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                try {
+                    if (on) {
+                        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    } else {
+                        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    }
+                } catch (Throwable ignored) {
                 }
             });
         }
@@ -213,7 +307,7 @@ public class MainActivity extends Activity {
                     sendIntent.putExtra(Intent.EXTRA_SUBJECT, "Forge of Colossi — Сохранение");
                     sendIntent.putExtra(Intent.EXTRA_TEXT, code);
                     startActivity(Intent.createChooser(sendIntent, "Сохранить код прогресса"));
-                } catch (Exception ignored) {
+                } catch (Throwable ignored) {
                 }
             });
         }
@@ -224,3 +318,4 @@ public class MainActivity extends Activity {
         }
     }
 }
+
