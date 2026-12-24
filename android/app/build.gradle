@@ -17,7 +17,7 @@ android {
     signingConfigs {
         release {
             def ksPath = System.getenv("KEYSTORE_FILE")
-            if (ksPath != null && file(ksPath).exists()) {
+            if (ksPath != null && !ksPath.trim().isEmpty() && file(ksPath).exists()) {
                 storeFile file(ksPath)
                 storePassword System.getenv("KEYSTORE_PASS")
                 keyAlias System.getenv("KEY_ALIAS")
@@ -33,7 +33,7 @@ android {
         release {
             minifyEnabled false
             def ksPath = System.getenv("KEYSTORE_FILE")
-            if (ksPath != null && file(ksPath).exists()) {
+            if (ksPath != null && !ksPath.trim().isEmpty() && file(ksPath).exists()) {
                 signingConfig signingConfigs.release
             } else {
                 signingConfig signingConfigs.debug
@@ -54,3 +54,4 @@ android {
 dependencies {
     implementation 'androidx.webkit:webkit:1.11.0'
 }
+
