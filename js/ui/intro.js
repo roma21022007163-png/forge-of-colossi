@@ -21,76 +21,76 @@ FCL.INTRO = {
   SCENES: [
     {
       id: 's1', img: 'assets/sprites/story/intro_01.webp', dur: 4.2,
-      kicker: 'ГЛАВА I • ПЕРВЫЙ ГОРН',
-      title: 'Десять лет назад Верхняя Кузня ковала мир и покой.',
-      sub: 'Древние Колоссы стояли на страже, храня пламя Первого Горна.',
-      accent: '#ffd84a', mood: 'forge',
-      zoom0: 1.03, zoom1: 1.13, panX0: -0.25, panX1: 0.25, panY0: 0.0, panY1: -0.08,
+      kicker: 'ХРОНИКА I • КЛЕЙМО ПРЕДАТЕЛЬСТВА',
+      title: 'Верхняя Кузня не пала от врага — её вскрыли изнутри.',
+      sub: 'Десять лет назад один из Первых Хранителей сковал живые души Колоссов проклятым железом.',
+      accent: '#e6b248', mood: 'forge',
+      zoom0: 1.03, zoom1: 1.13, panX0: -0.22, panX1: 0.22, panY0: 0.0, panY1: -0.06,
       bgm: 'hub', sfx: 'anvil'
     },
     {
       id: 's2', img: 'assets/sprites/story/intro_02.webp', dur: 4.2,
-      kicker: 'ГЛАВА II • КАТАСТРОФА',
-      title: 'Но пришёл Разлом. Тень и пламя поглотили крепость.',
-      sub: 'Мастер вынес тебя из пепла младенцем — ценой своей Кузни.',
-      accent: '#ff6424', mood: 'cataclysm',
-      zoom0: 1.05, zoom1: 1.15, panX0: 0.22, panX1: -0.22, panY0: -0.05, panY1: 0.06,
-      sfx: 'crush', impactAt: 0.35
+      kicker: 'ХРОНИКА II • НОЧЬ ПЕПЛА',
+      title: 'Разлом сорвал замки с недр. За час крепость стала братской могилой.',
+      sub: 'Старый Мастер вытащил тебя из огня с Клеймом Третьего Круга — и десять лет молчал, почему дрожат его руки.',
+      accent: '#ff5e28', mood: 'cataclysm',
+      zoom0: 1.05, zoom1: 1.17, panX0: 0.20, panX1: -0.20, panY0: -0.05, panY1: 0.06,
+      sfx: 'crush', impactAt: 0.30, shakeMul: 1.45
     },
     {
       id: 's3', img: 'assets/sprites/story/intro_03.webp', dur: 4.2,
-      kicker: 'ГЛАВА III • ДЕСЯТЬ ЛЕТ МОЛЧАНИЯ',
-      title: 'Десять зим Горн спал в цепях и пепле.',
-      sub: 'Мастер старел в изгнании, пока ты рос, сжимая рукоять молота.',
-      accent: '#78e8ff', mood: 'blizzard',
-      zoom0: 1.02, zoom1: 1.12, panX0: -0.28, panX1: 0.20, panY0: 0.04, panY1: -0.04,
+      kicker: 'ХРОНИКА III • ХОЛОДНАЯ ВОДА',
+      title: 'Десять зим Наковальня молчала под замёрзшим пеплом.',
+      sub: 'Но этой ночью клеймо на твоей ладони обожгло сталь. Тот, кто открыл Разлом, снова зовёт.',
+      accent: '#78d8ee', mood: 'blizzard',
+      zoom0: 1.02, zoom1: 1.12, panX0: -0.24, panX1: 0.18, panY0: 0.04, panY1: -0.04,
       sfx: 'parry'
     },
     {
-      id: 's4', img: 'assets/sprites/story/intro_04.webp', dur: 4.2,
-      kicker: 'ГЛАВА IV • ПРОБУЖДЕНИЕ',
-      title: 'Древние оковы пали. Земля содрогнулась.',
-      sub: 'У Пепельных Врат поднялся Лорд Лавы — первый из Колоссов.',
-      accent: '#ff521c', mood: 'lava',
-      zoom0: 1.04, zoom1: 1.16, panX0: 0.0, panX1: 0.0, panY0: 0.14, panY1: -0.10,
-      bgm: 'boss_rage', sfx: 'boss_enrage', impactAt: 0.25
+      id: 's4', img: 'assets/sprites/story/intro_04.webp', dur: 4.3,
+      kicker: 'ХРОНИКА IV • СТРАЖ ЗАВАЛЕННЫХ ВРАТ',
+      title: 'Лорд Лавы поднялся у Пепельных Врат — не как захватчик, а как палач.',
+      sub: 'Он завалил штольню десять лет назад, чтобы скрыть правду. И сожжёт каждого, кто подойдёт к Наковальне.',
+      accent: '#ff461c', mood: 'lava',
+      zoom0: 1.05, zoom1: 1.19, panX0: 0.0, panX1: 0.0, panY0: 0.14, panY1: -0.10,
+      bgm: 'boss_rage', sfx: 'boss_enrage', impactAt: 0.22, shakeMul: 1.85
     },
     {
       id: 's5', img: 'assets/sprites/story/intro_05.webp', dur: 4.2,
-      kicker: 'ГЛАВА V • ПАДЕНИЕ РУБЕЖЕЙ',
-      title: 'Лёд сковал Цитадель. Дракон зажёг пики.',
-      sub: 'Разлом открыл пасть, и скверна Бездны хлынула в мир.',
-      accent: '#c864ff', mood: 'rift',
-      zoom0: 1.03, zoom1: 1.14, panX0: -0.26, panX1: 0.26, panY0: 0.0, panY1: 0.0,
-      sfx: 'astral_pulse', impactAt: 1.35
+      kicker: 'ХРОНИКА V • ЗАПЕЧАТАННАЯ ПРАВДА',
+      title: 'Крио-Колосс сковал живые улицы льдом. Пепельный Дракон жжёт небо.',
+      sub: 'Каждый из Колоссов держит свою печать... но кого они запирают — людей или то, что ползёт из Бездны?',
+      accent: '#c464f4', mood: 'rift',
+      zoom0: 1.03, zoom1: 1.15, panX0: -0.22, panX1: 0.22, panY0: 0.0, panY1: 0.0,
+      sfx: 'astral_pulse', impactAt: 1.25, shakeMul: 1.4
     },
     {
       id: 's6', img: 'assets/sprites/story/intro_06.webp', dur: 4.2,
-      kicker: 'ГЛАВА VI • АВАНГАРД СОБРАН',
-      title: 'Ты не один против тьмы. Герои встали в строй.',
-      sub: 'Бастион, Рагнар, Искра, Серафима — и ты, наследник Горна.',
-      accent: '#ffe278', mood: 'heroic',
+      kicker: 'ХРОНИКА VI • КЛЯТВА СТАЛИ',
+      title: 'Тебе не выстоять в одиночку. У каждого в этом отряде свой счёт к Кузне.',
+      sub: 'Бастион, Рагнар, Искра и Серафима идут за тобой — пока ты не предал их, как предали Первых.',
+      accent: '#f5d278', mood: 'heroic',
       zoom0: 1.12, zoom1: 1.03, panX0: 0.0, panX1: 0.0, panY0: -0.06, panY1: 0.04,
       sfx: 'horn'
     },
     {
-      id: 's7', img: 'assets/sprites/story/intro_07.webp', dur: 4.0,
-      kicker: 'ГЛАВА VII • ПЕРЕКОВКА СУДЬБЫ',
-      title: 'Подними молот предков. Раздуй остывшие угли.',
-      sub: 'Один удар по Наковальне — чтобы вернуть свет или сгореть в золе.',
-      accent: '#ffb82e', mood: 'reforge',
-      zoom0: 1.03, zoom1: 1.16, panX0: -0.12, panX1: 0.10, panY0: 0.04, panY1: -0.06,
-      sfx: 'anvil', impactAt: 1.15, impactSfx: 'vs_clash'
+      id: 's7', img: 'assets/sprites/story/intro_07.webp', dur: 4.1,
+      kicker: 'ХРОНИКА VII • ЦЕНА ПЕРЕКОВКИ',
+      title: 'Подними проклятый молот. Вскрой печати одну за другой.',
+      sub: 'Когда остынет последний Колосс — тебе решать: простить Наставника или казнить предателя.',
+      accent: '#f0a832', mood: 'reforge',
+      zoom0: 1.03, zoom1: 1.17, panX0: -0.10, panX1: 0.10, panY0: 0.04, panY1: -0.06,
+      sfx: 'anvil', impactAt: 1.10, impactSfx: 'vs_clash', shakeMul: 1.65
     },
     {
       id: 's8', img: 'assets/sprites/story/intro_08.webp', dur: 4.8,
       isTitle: true,
       kicker: '',
       title: '',
-      sub: '▸ НАЖМИ НА ЭКРАН, ЧТОБЫ НАЧАТЬ ПРИКЛЮЧЕНИЕ ◂',
-      accent: '#ffd84a', mood: 'finale',
+      sub: '▸ КОСНИСЬ ЭКРАНА, ЧТОБЫ ВОЙТИ В КУЗНЮ ◂',
+      accent: '#e6b248', mood: 'finale',
       zoom0: 1.04, zoom1: 1.00, panX0: 0.0, panX1: 0.0, panY0: 0.0, panY1: 0.0,
-      sfx: 'duo_ult', impactAt: 0.18
+      sfx: 'duo_ult', impactAt: 0.18, shakeMul: 1.25
     }
   ],
 
@@ -308,12 +308,13 @@ FCL.INTRO = {
     ctx.save();
     ctx.globalAlpha = alpha;
 
-    // Camera impact shake on dramatic beats
+    // Camera impact shake on dramatic beats (boosted on Lord Lava & Cataclysm!)
     var shX = 0, shY = 0;
-    if (sc.impactAt && localT >= sc.impactAt && localT < sc.impactAt + 0.36) {
-      var shEnv = 1 - (localT - sc.impactAt) / 0.36;
-      shX = Math.sin(localT * 95) * 7.5 * shEnv;
-      shY = Math.cos(localT * 112) * 5.0 * shEnv;
+    if (sc.impactAt && localT >= sc.impactAt && localT < sc.impactAt + 0.42) {
+      var shEnv = Math.pow(1 - (localT - sc.impactAt) / 0.42, 1.35);
+      var shM = sc.shakeMul || 1.0;
+      shX = Math.sin(localT * 108) * 9.0 * shM * shEnv;
+      shY = Math.cos(localT * 124) * 6.2 * shM * shEnv;
     }
 
     // Clip to cinema frame between gold bars
@@ -409,25 +410,64 @@ FCL.INTRO = {
       ctx.fillRect(0, barH, w, viewH);
     }
 
-    // Live drifting particles matching scene mood (snow, embers, astral sparks)
+    // v18.3.1 Razor-Thin Ember Streaks, Charred Ash Flakes & Frost Shards (ZERO plastic soap bubbles!)
     var isSnow = (sc.mood === 'blizzard');
-    var pCol = isSnow ? '#d8f6ff' : (sc.mood === 'rift' ? '#d478ff' : (sc.mood === 'forge' || sc.mood === 'heroic' || sc.mood === 'finale' ? '#ffd664' : '#ff8c2e'));
+    var pCol = isSnow ? '#bfefff' : (sc.mood === 'rift' ? '#c86eff' : (sc.mood === 'lava' || sc.mood === 'cataclysm' ? '#ff6a1e' : '#f2b844'));
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
     for (var pi = 0; pi < this.particles.length; pi++) {
       var pt = this.particles[pi];
-      var vy = isSnow ? Math.abs(pt.vy) * 0.55 : pt.vy;
-      var vx = isSnow ? -Math.abs(pt.vx) * 1.4 - 0.03 : pt.vx;
+      var vy = isSnow ? Math.abs(pt.vy) * 0.72 : pt.vy * 1.12;
+      var vx = isSnow ? -Math.abs(pt.vx) * 1.6 - 0.04 : (pt.vx + Math.sin(this.elapsed * 1.6 + pt.ph) * 0.012);
       var pxP = (((pt.x + vx * (this.elapsed + pi * 0.17)) % 1) + 1) % 1;
       var pyP = (((pt.y + vy * (this.elapsed + pi * 0.13)) % 1) + 1) % 1;
-      var tw = 0.45 + 0.55 * Math.sin(this.elapsed * 5.2 + pt.ph);
+      // Attenuate particles in dead-center so art & faces stay crystal clear
+      var edgeK = 0.30 + 0.70 * Math.min(1, Math.abs(pxP - 0.5) * 2.1);
+      var tw = 0.42 + 0.58 * Math.sin(this.elapsed * 6.4 + pt.ph);
       var rxP = pxP * w;
       var ryP = barH + pyP * viewH;
-      ctx.globalAlpha = alpha * tw * (isSnow ? 0.55 : 0.72);
-      ctx.fillStyle = pCol;
-      ctx.beginPath(); ctx.arc(rxP, ryP, pt.r * 1.45, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fff9e6';
-      ctx.beginPath(); ctx.arc(rxP, ryP, pt.r * 0.65, 0, Math.PI * 2); ctx.fill();
+      if (!isSnow && pi % 3 === 0) {
+        // Dark charred ash flake (Darkest Dungeon / Silksong depth!)
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = alpha * edgeK * 0.52;
+        ctx.save();
+        ctx.translate(rxP, ryP);
+        ctx.rotate(this.elapsed * 1.9 + pt.ph);
+        ctx.fillStyle = '#140a08';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, pt.r * 1.15, pt.r * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (isSnow) {
+        // Fine diagonal wind-driven snow needle
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = alpha * edgeK * tw * 0.48;
+        ctx.strokeStyle = pCol;
+        ctx.lineWidth = Math.max(0.8, pt.r * 0.42);
+        ctx.beginPath();
+        ctx.moveTo(rxP, ryP);
+        ctx.lineTo(rxP - pt.r * 2.8, ryP + pt.r * 1.9);
+        ctx.stroke();
+      } else {
+        // Tapered glowing ember spark streak (never a round soap bubble!)
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = alpha * edgeK * tw * 0.82;
+        var ang = Math.atan2(vy, vx);
+        var sLen = 2.4 + pt.r * 2.1;
+        ctx.save();
+        ctx.translate(rxP, ryP);
+        ctx.rotate(ang);
+        ctx.fillStyle = pCol;
+        ctx.beginPath();
+        ctx.moveTo(sLen, 0);
+        ctx.lineTo(0, pt.r * 0.34);
+        ctx.lineTo(-sLen * 0.85, 0);
+        ctx.lineTo(0, -pt.r * 0.34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fff8dc';
+        ctx.fillRect(-0.5, -0.5, sLen * 0.45, 1.0);
+        ctx.restore();
+      }
     }
     ctx.restore();
 
@@ -485,12 +525,13 @@ FCL.INTRO = {
     ctx.fillRect(0, barH - 1.5, w, 1.6);
     ctx.fillRect(0, h - barH, w, 1.6);
 
-    // Top 8-segment Story Progress Bar (Instagram / Arknights style!)
+    // Top 8-segment Story Progress Bar cleanly centered with safe margin away from SKIP / SOUND!
     var segCnt = this.SCENES.length;
-    var segGap = 6;
-    var totalBarW = Math.min(w * 0.56, 440);
+    var segGap = 5;
+    var totalBarW = Math.min(w - 248, 380);
+    if (totalBarW < 120) totalBarW = Math.max(90, w * 0.44);
     var segW = (totalBarW - segGap * (segCnt - 1)) / segCnt;
-    var bx0 = (w - totalBarW) * 0.5;
+    var bx0 = Math.round((w - totalBarW) * 0.5);
     var by0 = Math.round(barH * 0.5 - 2);
     for (var si = 0; si < segCnt; si++) {
       var sx = bx0 + si * (segW + segGap);

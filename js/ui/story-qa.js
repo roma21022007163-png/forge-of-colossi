@@ -291,7 +291,7 @@ Object.assign(FCL.UI, {
       var bPrev = document.getElementById('btn-sb-prev');
       var bNext = document.getElementById('btn-sb-next');
       if (bPrev) bPrev.disabled = (curSceneIdx <= 0);
-      if (bNext) bNext.textContent = (curSceneIdx < scenes.length - 1) ? 'ДАЛЕЕ ▸' : 'ЗАКРЫТЬ ГЛАВУ ✓';
+      if (bNext) { var bnIn = bNext.querySelector('.cta-art-inner') || bNext; bnIn.textContent = (curSceneIdx < scenes.length - 1) ? 'ДАЛЕЕ ▸' : 'ЗАКРЫТЬ ГЛАВУ ✓'; }
     }
 
     var dlgRow = document.getElementById('sb-dialog-row');
@@ -346,25 +346,79 @@ Object.assign(FCL.UI, {
     var idx = 0;
     var self = this;
 
+    // Preload all Prologue backgrounds & Mentor emotion sheet immediately so zero black screen!
+    if (FCL.LOADER && FCL.LOADER.ensure) {
+      var preK = ['story_anvil', 'story_colossus', 'story_bastion_hall', 'story_mentor_emotions', 'story_mentor', 'port_bastion', 'port_lava', 'bg_lava'];
+      FCL.LOADER.ensure(preK);
+    }
+
     function renderSlide() {
       var s = slides[idx];
-      box.style.backgroundImage = 'linear-gradient(180deg, rgba(8,4,20,0.42), rgba(8,4,20,0.92)), url(' + FCL.CONFIG.ASSETS[s.bg] + ')';
+      var A = (FCL.CONFIG && FCL.CONFIG.ASSETS) || {};
+      var bgUrl = A[s.bg] || A.story_anvil || A.bg_lava || '';
+      var bgLayer = document.getElementById('pr-bg-layer');
+      if (bgLayer && bgUrl) {
+        bgLayer.style.backgroundImage = 'url(' + bgUrl + ')';
+        bgLayer.classList.remove('is-drift');
+        void bgLayer.offsetWidth;
+        bgLayer.classList.add('is-drift');
+      } else if (bgUrl) {
+        box.style.backgroundImage = 'linear-gradient(180deg, rgba(10,6,5,0.34), rgba(8,4,4,0.88)), url(' + bgUrl + ')';
+      }
+
       document.getElementById('pr-kicker').textContent = 'ПРОЛОГ • ' + s.title;
-      document.getElementById('pr-kicker').style.color = s.accent || '#ffd826';
-      var port = document.getElementById('pr-portrait');
-      var prRes = self.resolveStoryPortrait(s.portrait);
-      port.src = prRes.src || '';
-      port.style.display = s.portrait ? 'block' : 'none';
-      if (prRes.isBust) port.classList.add('is-vn-bust'); else port.classList.remove('is-vn-bust');
+      document.getElementById('pr-kicker').style.color = s.accent || '#f5d278';
+
+      var emoMap = (FCL.CONFIG && FCL.CONFIG.STORY_EMOTIONS) || {};
+      var emoObj = s.emo ? emoMap[s.emo] : null;
+      var emoTag = document.getElementById('pr-emo-tag');
+      if (emoTag) {
+        if (emoObj && emoObj.label) {
+          emoTag.textContent = emoObj.label;
+          emoTag.style.borderColor = emoObj.col || '#b5843c';
+          emoTag.style.color = emoObj.col || '#f5d278';
+          emoTag.style.display = 'inline-block';
+        } else {
+          emoTag.style.display = 'none';
+        }
+      }
+
+      var portSlot = document.getElementById('pr-port-slot');
+      if (portSlot) {
+        if (s.portrait === 'story_mentor' && A.story_mentor_emotions) {
+          var q = (emoObj && emoObj.quad) ? emoObj.quad : [0, 0];
+          var bx = q[0] ? '100%' : '0%';
+          var by = q[1] ? '100%' : '0%';
+          portSlot.innerHTML =
+            '<div class="pr-emo-sheet-wrap" style="--pr-acc:' + (s.accent || '#e6b248') + '">' +
+              '<div class="emo-sheet-img" style="background-image:url(' + A.story_mentor_emotions + ');background-position:' + bx + ' ' + by + '"></div>' +
+            '</div>';
+        } else {
+          var prRes = self.resolveStoryPortrait(s.portrait);
+          var pSrc = prRes.src || '';
+          portSlot.innerHTML = pSrc
+            ? ('<div class="pr-bust-wrap' + (prRes.isBust ? ' is-vn-bust' : '') + '" style="--pr-acc:' + (s.accent || '#e6b248') + '"><img id="pr-portrait" class="pr-portrait" src="' + pSrc + '" alt=""></div>')
+            : '';
+        }
+        portSlot.classList.remove('is-pop');
+        void portSlot.offsetWidth;
+        portSlot.classList.add('is-pop');
+      }
+
       document.getElementById('pr-speaker').textContent = s.speaker;
-      document.getElementById('pr-speaker').style.color = s.accent || '#ffd826';
+      document.getElementById('pr-speaker').style.color = s.accent || '#f5d278';
       self.startTypewriter(document.getElementById('pr-text'), s.text, null, s.speaker);
+
       var dotsH = '';
       for (var d = 0; d < slides.length; d++) {
         dotsH += '<span class="pr-dot' + (d === idx ? ' on' : '') + '"></span>';
       }
       document.getElementById('pr-dots').innerHTML = dotsH;
-      document.getElementById('btn-pr-next').textContent = (idx < slides.length - 1) ? 'ДАЛЕЕ ▸' : 'В БОЙ — ЗАЩИТИТЬ ГОРН! ▸';
+
+      var nextTxt = (idx < slides.length - 1) ? 'ДАЛЕЕ ▸' : 'В БОЙ — ЗАЩИТИТЬ ГОРН! ▸';
+      var nextLbl = document.getElementById('pr-next-lbl');
+      if (nextLbl) nextLbl.textContent = nextTxt;
+      else document.getElementById('btn-pr-next').textContent = nextTxt;
     }
 
     var prStage = document.getElementById('pr-stage');
@@ -465,11 +519,14 @@ Object.assign(FCL.UI, {
       : ('<span class="cs-vs">' + (opts.isOutro ? FCL.ICONS.get('anvil', 'ico-md') : 'VS') + '</span>');
     document.getElementById('cs-body').innerHTML =
       '<div class="cs-portraits' + (clueArtSrc ? ' has-clue' : '') + '">' +
-        '<img class="cs-p left' + (leftRes.isBust ? ' is-vn-bust' : '') + '" src="' + leftAsset + '" alt="">' +
+        '<div class="cs-p-frame is-left"><img class="cs-p left' + (leftRes.isBust ? ' is-vn-bust' : '') + '" src="' + leftAsset + '" alt=""></div>' +
         centerSlotHtml +
-        '<img class="cs-p right' + (rightRes.isBust ? ' is-vn-bust is-flip-bust' : '') + '" src="' + rightAsset + '" alt="">' +
+        '<div class="cs-p-frame is-right"><img class="cs-p right' + (rightRes.isBust ? ' is-vn-bust is-flip-bust' : '') + '" src="' + rightAsset + '" alt=""></div>' +
       '</div>' +
-      '<div class="cs-bubbles">' + bubs + '</div>';
+      '<div class="cs-forged-dlg">' +
+        '<img class="cs-dlg-art" src="assets/ui/dialogue_box_frame.webp" alt="" draggable="false">' +
+        '<div class="cs-bubbles">' + bubs + '</div>' +
+      '</div>';
 
     var foot = document.getElementById('cs-foot');
     if (intro.moralChoice && opts.isOutro) {
@@ -495,7 +552,7 @@ Object.assign(FCL.UI, {
         if (onDone) onDone();
       };
     } else {
-      foot.innerHTML = '<button type="button" class="cbtn ' + (opts.isOutro ? 'cbtn-gold' : 'cbtn-red') + '" id="btn-cs-go">' + (opts.btnText || (opts.isOutro ? 'ПРОДОЛЖИТЬ ▸' : 'В БОЙ!')) + '</button>';
+      foot.innerHTML = '<button type="button" class="cbtn is-art-gold-cta cs-go-art" id="btn-cs-go"><img class="cta-art-bg" src="assets/ui/forged_btn_gold.webp" alt="" draggable="false"><span class="cta-art-inner">' + (opts.btnText || (opts.isOutro ? 'ПРОДОЛЖИТЬ ▸' : 'В БОЙ!')) + '</span></button>';
       document.getElementById('btn-cs-go').onclick = function() {
         if (!opts.isOutro) FCL.AUDIO.playBuf('horn', 0.45, 1.0);
         else FCL.AUDIO.click();
@@ -598,9 +655,9 @@ Object.assign(FCL.UI, {
           FCL.ICONS.get('cls_might', 'ico-xs') + ' Мощь <span>(▲ +25% урона)</span>' +
         '</div>' +
         '<div class="hp-st-list">' + stHtml +
-        '<div class="hp-st-row"><span class="hp-tag" style="color:#ffd826">' + FCL.ICONS.get('titan_shield', 'ico-xs') + ' <b>ПРОБИТИЕ БОССА</b></span> — Ломай золотые щиты (▲ и сильные скиллы бьют ×2) → Оглушение +50% урона!</div>' +
+        '<div class="hp-st-row"><span class="hp-tag" style="color:#ffd826">' + FCL.ICONS.get('titan_shield', 'ico-xs') + ' <b>ПРОБИТИЕ БОССА</b></span> — Ломай золотые щиты (▲ и мощные навыки бьют ×2) → Оглушение +50% урона!</div>' +
         '<div class="hp-st-row"><span class="hp-tag" style="color:#ff9436">' + FCL.ICONS.get('duo_flame', 'ico-xs') + ' <b>ДУЭТ-УЛЬТА (100% Ярости)</b></span> — Совместная суператака двух героев! Пара Бастион+Рагнар запускает видео-ульту, а Бастион+Первоколосс — «Вечную Наковальню»!</div>' +
-        '<div class="hp-st-row"><span class="hp-tag" style="color:#5ceeff">' + FCL.ICONS.get('bastion_mirror', 'ico-xs') + ' <b>ПАРИРОВАНИЕ БОССА</b></span> — Тапни в голубое кольцо при ульте босса: -65% урона + Контратака!</div>' +
+        '<div class="hp-st-row"><span class="hp-tag" style="color:#5ceeff">' + FCL.ICONS.get('bastion_mirror', 'ico-xs') + ' <b>ПАРИРОВАНИЕ БОССА</b></span> — Коснись арены в окне щита при ульте босса: -75% урона, контратака, +30% Дуэта и +15% хода!</div>' +
         '<div class="hp-st-row"><span class="hp-tag" style="color:#c98aff">' + FCL.ICONS.get('core', 'ico-xs') + ' <b>СФЕРЫ ГОРНА (ТАП НА АРЕНЕ)</b></span> — Падают от критов, комбо и пробития! Тапни: Огонь (+Ярость/Горн), Лёд (Щит/КД-1), Молния (+Ход)!</div>' +
         '<div class="hp-st-row"><span class="hp-tag" style="color:#ff5436">' + FCL.ICONS.get('boss_crown', 'ico-xs') + ' <b>ФАЗА 2 БОССА (≤50% HP)</b></span> — Босс впадает в Ярость и обновляет броню, но пробитие в Фазе 2 даёт +50% Дуэта и ×2 Сферы!</div></div>';
     }
@@ -685,9 +742,9 @@ Object.assign(FCL.UI, {
     if (statsEl) {
       statsEl.innerHTML =
         statChip('HP', nowS.hp, prevStats && prevStats.hp, '#7dff8a') +
-        statChip('ATK', nowS.atk, prevStats && prevStats.atk, '#ffaa4a') +
-        statChip('DEF', nowS.def, prevStats && prevStats.def, '#78d8ff') +
-        statChip('SPD', nowS.spd, prevStats && prevStats.spd, '#ffe866');
+        statChip('АТК', nowS.atk, prevStats && prevStats.atk, '#ffaa4a') +
+        statChip('ЗАЩ', nowS.def, prevStats && prevStats.def, '#78d8ff') +
+        statChip('СКР', nowS.spd, prevStats && prevStats.spd, '#ffe866');
     }
 
     // Highlight newly unlocked skill (at ★2 passive / ★3 ultimate) or signature skill on unlock
@@ -751,6 +808,14 @@ Object.assign(FCL.UI, {
 
   openSettingsModal() {
     var modal = document.getElementById('settings-modal');
+    var dr = document.getElementById('set-save-drawer');
+    if (dr) dr.classList.add('hidden');
+    var tog = document.getElementById('btn-set-save-toggle');
+    if (tog) tog.textContent = 'ЭКСПОРТ / ИМПОРТ ▾';
+    var verEl = document.getElementById('btn-set-version');
+    if (verEl && FCL.META && FCL.META.version) {
+      verEl.textContent = 'Версия ' + FCL.META.version.replace(/-apk$/, '') + ' • Кузница Колоссов';
+    }
     var ta = document.getElementById('set-save-code');
     if (ta) ta.value = FCL.STATE.exportSaveCode();
     this.syncSettingsAudio();

@@ -59,14 +59,35 @@ Object.assign(FCL.UI, {
     document.getElementById('top-sparks').textContent = m.sparks;
     document.getElementById('top-seals').textContent = m.seals;
 
-    // v16.18 Step 4: Anti-spam golden badge hygiene (calm beacons, zero screaming red digits!)
-    var qCnt = FCL.STATE.getReadyQuestCount() + (FCL.STATE.getReadyTrophyCount ? FCL.STATE.getReadyTrophyCount() : 0);
+    // v18.3.3 Honest Quest & Hall of Fame Sub-Tab Badges (zero phantom 'ЗАДАНИЯ 1'!)
+    var readyQ = FCL.STATE.getReadyQuestCount();
+    var readyT = FCL.STATE.getReadyTrophyCount ? FCL.STATE.getReadyTrophyCount() : 0;
+    var qCnt = readyQ + readyT;
     var qDot = document.getElementById('nav-badge-quests');
     if (qDot) {
       qDot.textContent = qCnt > 9 ? '9+' : String(qCnt);
       qDot.className = 'bnav-badge is-gold-pill';
       qDot.style.display = qCnt > 0 ? 'flex' : 'none';
     }
+    var setSubTabBadge = function(btnId, cnt) {
+      var btn = document.getElementById(btnId);
+      if (!btn) return;
+      var bd = btn.querySelector('.subtab-dot');
+      if (cnt > 0) {
+        if (!bd) {
+          bd = document.createElement('i');
+          bd.className = 'subtab-dot';
+          btn.appendChild(bd);
+        }
+        bd.textContent = cnt > 9 ? '9+' : String(cnt);
+      } else if (bd) {
+        bd.remove();
+      }
+    };
+    setSubTabBadge('btn-q-tab-q', readyQ);
+    setSubTabBadge('btn-q-tab-hall', readyT);
+    setSubTabBadge('btn-hall-tab-q', readyQ);
+    setSubTabBadge('btn-hall-tab-hall', readyT);
 
     var rCnt = FCL.STATE.getReadyRosterCount();
     var rDot = document.getElementById('nav-badge-roster');
@@ -108,6 +129,16 @@ Object.assign(FCL.UI, {
       bVib.textContent = 'ВИБРО: ' + (FCL.MOBILE.hapticsOn ? 'ВКЛ' : 'ВЫКЛ');
       bVib.classList.toggle('off', !FCL.MOBILE.hapticsOn);
     }
+    var rBgm = document.getElementById('rng-set-bgm');
+    var vBgm = document.getElementById('val-set-bgm');
+    var pctBgm = Math.round((typeof FCL.AUDIO.bgmVol === 'number' ? FCL.AUDIO.bgmVol : 0.75) * 100);
+    if (rBgm) rBgm.value = String(pctBgm);
+    if (vBgm) vBgm.textContent = FCL.AUDIO.bgmOn ? (pctBgm + '%') : '0%';
+    var rSfx = document.getElementById('rng-set-sfx');
+    var vSfx = document.getElementById('val-set-sfx');
+    var pctSfx = Math.round((typeof FCL.AUDIO.sfxVol === 'number' ? FCL.AUDIO.sfxVol : 0.85) * 100);
+    if (rSfx) rSfx.value = String(pctSfx);
+    if (vSfx) vSfx.textContent = FCL.AUDIO.sfxOn ? (pctSfx + '%') : '0%';
   },
 
   // v16.4: Hardware Back / Android Gesture Handler (returns true if consumed, false on Modes hub to allow exit)
@@ -197,20 +228,7 @@ Object.assign(FCL.UI, {
     var ms = document.getElementById('main-stage');
     if (ms) ms.classList.toggle('in-battle', inBattle);
 
-    var views = document.querySelectorAll('.screen-view');
-    for (var i = 0; i < views.length; i++) {
-      var isTarget = (views[i].id === 'view-' + screen);
-      views[i].classList.toggle('active', isTarget);
-      if (isTarget && screen !== 'battle') {
-        views[i].classList.remove('view-enter');
-        void views[i].offsetWidth;
-        views[i].classList.add('view-enter');
-      } else {
-        views[i].classList.remove('view-enter');
-      }
-    }
-
-    // Highlight bottom nav
+    // Highlight bottom nav immediately
     var navMap = {
       base: 'base', roster: 'roster', hero: 'roster',
       modes: 'modes', chapters: 'modes', episodes: 'modes', daily: 'modes', arena: 'modes', challenges: 'modes', raid: 'modes', tower: 'modes', adventures: 'modes',
@@ -222,6 +240,7 @@ Object.assign(FCL.UI, {
       navBtns[j].classList.toggle('active', navBtns[j].dataset.nav === activeNav);
     }
 
+    // v18.3.3 Zero-Blank Navigation: populate screen DOM FIRST, then reveal atomically!
     this.syncTopBar();
     if (screen === 'modes') this.renderModes();
     else if (screen === 'chapters') this.renderChapters();
@@ -238,6 +257,23 @@ Object.assign(FCL.UI, {
     else if (screen === 'shop') this.renderShop();
     else if (screen === 'quests') this.renderQuests();
     else if (screen === 'hall') this.renderHall();
+
+    var views = document.querySelectorAll('.screen-view');
+    var targetView = null;
+    for (var i = 0; i < views.length; i++) {
+      var isTarget = (views[i].id === 'view-' + screen);
+      views[i].classList.toggle('active', isTarget);
+      views[i].classList.remove('view-enter');
+      if (isTarget) targetView = views[i];
+    }
+    if (this._viewEnterTimer) { clearTimeout(this._viewEnterTimer); this._viewEnterTimer = null; }
+    if (targetView && screen !== 'battle') {
+      void targetView.offsetWidth;
+      targetView.classList.add('view-enter');
+      this._viewEnterTimer = setTimeout(function() {
+        if (targetView) targetView.classList.remove('view-enter');
+      }, 210);
+    }
   },
 
   // ===== 1. MODE HUB ("ВЫБЕРИТЕ БОЙ" — Full-Bleed Comic Poster Wall!) =====
@@ -253,28 +289,16 @@ Object.assign(FCL.UI, {
     var root = document.getElementById('modes-grid');
     root.innerHTML =
       FCL.ICONS.inkFrameOverlay() +
-      '<div class="modes-col-left">' +
-        '<button type="button" class="poster-card poster-wide" id="go-story">' +
-          '<div class="poster-banner yellow"><span>СЮЖЕТ • КАМПАНИЯ</span></div>' +
-          '<div class="poster-body-blk poster-wide-art" style="background-image:linear-gradient(90deg, rgba(10,6,4,0.06) 0%, rgba(10,6,4,0.44) 44%, rgba(10,6,4,0.92) 78%), url(' + (A.ui_poster_story || A.bg_lava) + ')">' +
-            '<div class="poster-wide-pad"></div>' +
-            '<div class="poster-info">' +
-              '<div class="poster-desc">6 Глав, Астральный Разлом и Архитектор!</div>' +
-              '<div class="poster-foot-row"><span class="poster-stat">' + FCL.ICONS.diamondStar(true) + ' <b>' + pct + '%</b></span><i class="pf-i">›</i></div>' +
-            '</div>' +
-          '</div>' +
-        '</button>' +
-        '<button type="button" class="poster-card poster-wide' + (ulM.daily ? '' : ' is-mode-locked') + '" id="go-daily">' +
-          '<div class="poster-banner green"><span>ЕЖЕДНЕВНЫЕ</span></div>' +
-          '<div class="poster-body-blk poster-wide-art" style="background-image:linear-gradient(90deg, rgba(10,6,4,0.06) 0%, rgba(10,6,4,0.44) 44%, rgba(10,6,4,0.92) 78%), url(' + (A.ui_poster_daily || A.bg_lava) + ')">' +
-            '<div class="poster-wide-pad">' + (ulM.daily ? '<em class="poster-tag-pill">ДОСТУПНО СЕЙЧАС</em>' : '<em class="mode-lock-chip">' + FCL.ICONS.get('lock', 'ico-xs') + ' ПОСЛЕ 1-2</em>') + '</div>' +
-            '<div class="poster-info">' +
-              '<div class="poster-desc">Добыча золота, искр опыта и редкой руды Горна.</div>' +
-              '<div class="poster-foot-row"><span class="poster-stat green">БЕЗ ЛИМИТОВ</span><i class="pf-i">›</i></div>' +
-            '</div>' +
-          '</div>' +
-        '</button>' +
-      '</div>' +
+      '<button type="button" class="poster-card poster-tall poster-story-hero" id="go-story">' +
+        '<div class="poster-banner yellow"><span>СЮЖЕТ • КАМПАНИЯ</span></div>' +
+        '<div class="poster-art-wrap poster-art-full" style="background-image:linear-gradient(180deg, rgba(10,6,4,0.06) 0%, rgba(10,6,4,0.10) 56%, rgba(10,6,4,0.88) 100%), url(' + (A.ui_poster_story || A.bg_lava) + ')">' +
+          '<em class="poster-timer-bar gold">ГЛАВНАЯ КАМПАНИЯ • 6 ГЛАВ</em>' +
+        '</div>' +
+        '<div class="poster-foot">' +
+          '<div class="pf-txt">6 Глав, Астральный Разлом и Архитектор!</div>' +
+          '<div class="poster-foot-row"><span class="poster-stat">' + FCL.ICONS.diamondStar(true) + ' <b>ПРОЙДЕНО ' + pct + '%</b></span><i class="pf-i">›</i></div>' +
+        '</div>' +
+      '</button>' +
       '<button type="button" class="poster-card poster-tall poster-adv' + (ulM.adventures ? '' : ' is-mode-locked') + '" id="go-adventures">' +
         '<div class="poster-banner red"><span>ПОХОДЫ И БАШНЯ</span></div>' +
         '<div class="poster-art-wrap poster-art-full" style="background-image:linear-gradient(180deg, rgba(10,6,4,0.08) 0%, rgba(10,6,4,0.04) 56%, rgba(10,6,4,0.82) 100%), url(' + (A.ui_poster_tower || A.bg_void) + ')">' +
@@ -333,8 +357,26 @@ Object.assign(FCL.UI, {
         });
       };
     }
+    var btnDaily = document.getElementById('go-daily');
+    if (btnDaily) {
+      if (A && (A.ui_poster_daily || A.ui_bg_daily)) {
+        btnDaily.style.backgroundImage = 'linear-gradient(90deg, rgba(16,12,7,0.88) 0%, rgba(20,16,9,0.62) 55%, rgba(14,10,6,0.90) 100%), url(' + (A.ui_poster_daily || A.ui_bg_daily) + ')';
+        btnDaily.style.backgroundSize = 'cover';
+        btnDaily.style.backgroundPosition = 'center';
+      }
+      btnDaily.classList.toggle('is-mode-locked', !ulM.daily);
+      var dStat = document.getElementById('dhb-stat');
+      if (dStat) dStat.innerHTML = ulM.daily ? 'БЕЗ ЛИМИТОВ' : (FCL.ICONS.get('lock', 'ico-xs') + ' ПОСЛЕ 1-2');
+      btnDaily.onclick = function() {
+        FCL.AUDIO.click();
+        if (!ulM.daily) {
+          if (self.showToast) self.showToast('ЗАКРЫТО: Ежедневные Добычи откроются после Эпизода 1-2!', '#e0a42b');
+          return;
+        }
+        FCL.UI.go('daily');
+      };
+    }
     document.getElementById('go-story').addEventListener('click', function() { FCL.UI.go('chapters'); });
-    document.getElementById('go-daily').addEventListener('click', function() { FCL.UI.go('daily'); });
     document.getElementById('go-adventures').addEventListener('click', function() { FCL.UI.go('adventures'); });
     document.getElementById('go-arena').addEventListener('click', function() { FCL.UI.go('arena'); });
     document.getElementById('go-challenges').addEventListener('click', function() { FCL.UI.go('challenges'); });

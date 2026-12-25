@@ -217,36 +217,99 @@ Object.assign(FCL.BATTLE, {
     this.bolts.push({ pts: pts, col: col, w: width || 4, life: 0.28, max: 0.28 });
   },
 
+  // v18.1.1 Zone 3 Single-Slot Combat Event Queue (Max 1 plaque on screen, max 2 queued, deduplicated)
+  enqueueCombatEvent(text, col) {
+    if (!text) return;
+    var clean = String(text).trim();
+    if (!clean) return;
+    if (!this.eventQueue) this.eventQueue = [];
+    if (this.eventBanner && this.eventBanner.text === clean) return;
+    for (var qi = 0; qi < this.eventQueue.length; qi++) {
+      if (this.eventQueue[qi].text === clean) return;
+    }
+    var dur = 0.64;
+    if (!this.eventBanner) {
+      this.eventBanner = { text: clean, col: col || '#e6b24a', life: dur, max: dur };
+    } else {
+      if (this.eventQueue.length >= 2) this.eventQueue.shift();
+      this.eventQueue.push({ text: clean, col: col || '#e6b24a' });
+      if (this.eventBanner.life > 0.24) this.eventBanner.life = 0.24;
+    }
+  },
+
+  // v18.1.1 Strict 3-Zone Floating Text Router
   spawnFloat(x, y, text, col, big) {
+    if (!text) return;
     if (this.duoCutIn && !big) return;
-    if (this.floats.length >= 3) this.floats.shift();
-    var fSc = Math.max(1, Math.min(1.55, (this.h || 360) / 460));
-    var hLift = Math.round(Math.max(18, (this.h || 360) * 0.14));
-    var stag = this._floatStaggerY || 0;
-    var padX = Math.max(70, Math.min(165, Math.round((text ? text.length : 6) * (big ? 6.8 : 5.2) * fSc)));
+    var str = String(text).trim();
+    var isNum = /^[+-]?\d[\d\s,.]*!?$/.test(str);
+    var isEvent = !isNum && (
+      str.length > 13 ||
+      str.indexOf(':') !== -1 ||
+      /(БОССА|ОРДЕН|ГОРН|РЕЗОНАНС|ПРОБОЙ|ПЕРЕХВАТ|ОСКОЛОК|СЕРП|ЗАТМЕНИЕ|ЧАСЫ|ЗАКАЛКА|КЛЕЙМО|ПРОБИТИЕ|РАЗЛОМ|ЩИТ СОРВАН|УЯЗВИМ)/i.test(str)
+    );
+    if (isEvent) {
+      this.enqueueCombatEvent(str, col);
+      return;
+    }
+
+    var zone = isNum ? 'num' : 'status';
+    var fSc = Math.max(1, Math.min(1.48, (this.h || 360) / 460));
+
+    var maxZone = isNum ? 4 : 2;
+    var zCount = 0, firstIdx = -1;
+    for (var ci = 0; ci < this.floats.length; ci++) {
+      if (this.floats[ci].zone === zone) {
+        if (firstIdx === -1) firstIdx = ci;
+        zCount++;
+      }
+    }
+    if (zCount >= maxZone && firstIdx !== -1) this.floats.splice(firstIdx, 1);
+
+    var padX = isNum ? Math.round(44 * fSc) : Math.round(68 * fSc);
     var nx = Math.max(padX, Math.min(this.w - padX, x));
-    var ny = Math.max(Math.round(58 * fSc), Math.min(this.h - Math.round(64 * fSc), y - hLift + stag));
-    var minDx = Math.round(((text && text.length > 7) ? 102 : 70) * fSc);
-    var minDy = Math.round(28 * fSc);
-    for (var pass = 0; pass < 4; pass++) {
-      for (var i = 0; i < this.floats.length; i++) {
-        var f = this.floats[i];
-        if (Math.abs(f.x - nx) < minDx && Math.abs(f.y - ny) < minDy) {
-          ny -= minDy;
-          if (ny < 56) {
-            ny = Math.min(this.h - 48, y + 26 + pass * 16);
-            nx = Math.max(64, Math.min(this.w - 64, nx + (nx > this.w * 0.45 ? -44 : 44)));
+    var ny;
+    if (isNum) {
+      var torsoY = y - Math.round(14 * fSc) + (this._floatStaggerY || 0);
+      ny = Math.max(Math.round(88 * fSc), Math.min(this.h - Math.round(76 * fSc), torsoY));
+      var minDx = Math.round(48 * fSc), minDy = Math.round(24 * fSc);
+      for (var p1 = 0; p1 < 4; p1++) {
+        for (var i1 = 0; i1 < this.floats.length; i1++) {
+          var f1 = this.floats[i1];
+          if (f1.zone !== 'num') continue;
+          if (Math.abs(f1.x - nx) < minDx && Math.abs(f1.y - ny) < minDy) {
+            ny -= minDy;
+            nx = Math.max(padX, Math.min(this.w - padX, nx + ((i1 % 2 === 0 ? 1 : -1) * Math.round(28 * fSc))));
+          }
+        }
+      }
+    } else {
+      ny = Math.max(Math.round(74 * fSc), Math.min(this.h - Math.round(98 * fSc), y - Math.round(58 * fSc)));
+      var minDy2 = Math.round(22 * fSc);
+      for (var p2 = 0; p2 < 3; p2++) {
+        for (var i2 = 0; i2 < this.floats.length; i2++) {
+          var f2 = this.floats[i2];
+          if (f2.zone !== 'status') continue;
+          if (Math.abs(f2.x - nx) < Math.round(96 * fSc) && Math.abs(f2.y - ny) < minDy2) {
+            ny -= minDy2;
           }
         }
       }
     }
-    var isNumHit = (typeof text === 'string' && text.charAt(0) === '-');
+
+    var isNegHit = (str.charAt(0) === '-');
     var dirSide = (nx > this.w * 0.5) ? 1 : -1;
-    var vx = isNumHit ? (dirSide * (24 + Math.random() * 28)) : ((Math.random() - 0.5) * 14);
-    var vy = isNumHit ? -(big ? 118 : 88) : -40;
-    var rot = (big && isNumHit) ? ((Math.random() < 0.5 ? -1 : 1) * (0.065 + Math.random() * 0.055)) : 0;
-    var isMega = isNumHit && big && text.length >= 6;
-    this.floats.push({ x: nx, y: ny, vx: vx, vy: vy, grav: isNumHit ? 215 : 18, rot: rot, isMega: isMega, text: text, col: col, big: big, life: big ? 0.86 : 0.76, max: big ? 0.86 : 0.76 });
+    var vx = isNum ? (dirSide * (18 + Math.random() * 24)) : 0;
+    var vy = isNum ? -(big ? 112 : 82) : -26;
+    var grav = isNum ? 220 : 6;
+    var rot = (big && isNegHit) ? ((Math.random() < 0.5 ? -1 : 1) * (0.055 + Math.random() * 0.045)) : 0;
+    var isMega = isNegHit && big && str.length >= 5;
+    var life = isNum ? (big ? 0.84 : 0.72) : 0.72;
+    this.floats.push({
+      zone: zone, x: nx, y: ny, vx: vx, vy: vy, grav: grav,
+      rot: rot, isMega: isMega, text: str, col: col, big: Boolean(big && isNum),
+      life: life, max: life
+    });
   },
 
   spawnFxShape(kind, x, y, col, dur) {
@@ -617,6 +680,18 @@ Object.assign(FCL.BATTLE, {
       }
       if (f.life <= 0) this.floats.splice(k, 1);
     }
+    if (this.eventBanner) {
+      this.eventBanner.life -= dt;
+      if (this.eventBanner.life <= 0) {
+        if (this.eventQueue && this.eventQueue.length) {
+          var nxtEv = this.eventQueue.shift();
+          var qDur = this.eventQueue.length ? 0.44 : 0.58;
+          this.eventBanner = { text: nxtEv.text, col: nxtEv.col, life: qDur, max: qDur };
+        } else {
+          this.eventBanner = null;
+        }
+      }
+    }
     if (this.counterBanner) {
       this.counterBanner.life -= dt;
       if (this.counterBanner.life <= 0) this.counterBanner = null;
@@ -770,164 +845,79 @@ Object.assign(FCL.BATTLE, {
       });
     }
 
-    // v5.4 Tapered Comic-Anime Weapon-Arc Slashes (Crescent Blade Silhouette + Additive Core + Cross-Crit!)
+    // v18.1.2 Hades-Style 100% Painted .webp Smear-Arc Slashes (Zero flat vector crescents!)
     this.slashes.forEach(function(sl) {
       var p = 1 - sl.life / sl.max;
-      var al = Math.max(0, 1 - p * 0.92);
+      var snap = p < 0.16 ? (0.72 + (p / 0.16) * 0.34) : (1.06 + (p - 0.16) * 0.24);
+      var al = Math.max(0, p < 0.22 ? 1.0 : (1 - (p - 0.22) / 0.78));
       var slCell = self.vfxCellForColor(sl.col);
-      self.drawVfxCell16(ctx, slCell, 1, sl.x, sl.y, sl.r * (2.45 + p * 0.55), (sl.rot || 0) + p * 0.38, al * 0.95, 1);
-      if (sl.cross) {
-        self.drawVfxCell16(ctx, 2, 0, sl.x, sl.y, sl.r * (2.25 + p * 0.70), -p * 1.4, al * 0.92, 1);
-      }
-      var drawCrescent = function(rotOff, radMul) {
-        var rOut = sl.r * (radMul || 1) * (0.92 + p * 0.24);
-        var rIn  = rOut * (0.64 + p * 0.24);
-        var a0 = -1.32 + p * 0.55;
-        var a1 =  1.12 + p * 0.28;
+      var sz = sl.r * 2.75 * snap;
+      var vat4 = self.imgs && self.imgs.vfx_atlas_4x4;
+      if (vat4 && vat4.complete && vat4.naturalWidth > 0) {
+        var cw = vat4.naturalWidth / 4, ch = vat4.naturalHeight / 4;
         ctx.save();
-        ctx.rotate((sl.rot || 0) + (rotOff || 0));
-        // 1. Crisp Dark Ink Crescent Rim
-        ctx.globalAlpha = al * 0.72;
-        ctx.beginPath();
-        ctx.arc(-14, 0, rOut + 2, a0, a1, false);
-        ctx.arc(-14 - rOut * 0.14, 0, rIn, a1, a0, true);
-        ctx.closePath();
-        ctx.fillStyle = '#0a0508';
-        ctx.fill();
-        // 2. Volumetric Elemental Glow Fill
+        ctx.translate(sl.x, sl.y);
+        ctx.scale(sl.dir || 1, 1);
+        ctx.rotate((sl.rot || 0) + p * 0.34);
         ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = al * 0.88;
-        ctx.beginPath();
-        ctx.arc(-14, 0, rOut, a0, a1, false);
-        ctx.arc(-14 - rOut * 0.10, 0, rIn + 1.5, a1, a0, true);
-        ctx.closePath();
-        ctx.fillStyle = sl.col;
-        ctx.fill();
-        // 3. White-Hot Razor Leading Edge
-        ctx.globalAlpha = al;
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = Math.max(1.4, 4.2 * (1 - p * 0.5));
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(-14, 0, rOut - 2.5, a0 + 0.18, a1 - 0.14, false);
-        ctx.stroke();
+        ctx.globalAlpha = al * 0.96;
+        ctx.drawImage(vat4, cw, (slCell & 3) * ch, cw, ch, -sz * 0.5, -sz * 0.5, sz, sz);
+        // Tight razor-thin white-hot core highlight on leading edge (first 55% of swing)
+        if (p < 0.55) {
+          var wAl = (1 - p / 0.55) * 0.85;
+          ctx.globalAlpha = wAl;
+          ctx.strokeStyle = '#fff9e6';
+          ctx.lineWidth = Math.max(1.2, 2.8 * (1 - p));
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(-sz * 0.08, 0, sz * 0.34, -1.05 + p * 0.4, 0.85 + p * 0.2);
+          ctx.stroke();
+        }
+        if (sl.cross) {
+          ctx.rotate(-1.35);
+          ctx.globalAlpha = al * 0.92;
+          var sz2 = sz * 0.92;
+          ctx.drawImage(vat4, cw, 2 * ch, cw, ch, -sz2 * 0.5, -sz2 * 0.5, sz2, sz2);
+          ctx.drawImage(vat4, 0, 2 * ch, cw, ch, -sz2 * 0.44, -sz2 * 0.44, sz2 * 0.88, sz2 * 0.88);
+        }
         ctx.restore();
-      };
-      ctx.save();
-      ctx.translate(sl.x, sl.y);
-      ctx.scale(sl.dir, 1);
-      drawCrescent(0, 1.0);
-      if (sl.cross) {
-        drawCrescent(-1.05, 0.88);
+      } else {
+        self.drawVfxCell16(ctx, slCell, 1, sl.x, sl.y, sz, (sl.rot || 0) + p * 0.34, al * 0.95, 1);
       }
-      ctx.restore();
     });
 
-    // v9.1 Silksong-Style Razor Impact Needle Flashes (crisp dark-rimmed luminous cross-blade at contact point)
+    // v18.1.2 Painted .webp Elemental Impact Flare (replaces flat geometric white diamond/square!)
     if (this.needles && this.needles.length) {
       this.needles.forEach(function(nd) {
         var np = 1 - nd.life / nd.max;
-        var env = np < 0.22 ? (np / 0.22) : Math.max(0, 1 - (np - 0.22) / 0.78);
-        var len = (54 + np * 42) * nd.sc;
-        var wid = (9.5 * (1 - np * 0.72)) * nd.sc;
-        var cLen = len * 0.42;
-        var cWid = wid * 0.72;
-        ctx.save();
-        ctx.translate(nd.x, nd.y);
-        ctx.rotate(nd.ang);
-        // 1. Crisp Dark Ink Silhouette Backing (reads cleanly on any bright arena!)
-        ctx.globalAlpha = env * 0.78;
-        ctx.fillStyle = '#090406';
-        ctx.beginPath();
-        ctx.moveTo(-len - 4, 0); ctx.lineTo(0, -wid - 2.5);
-        ctx.lineTo(len + 4, 0);  ctx.lineTo(0, wid + 2.5);
-        ctx.closePath(); ctx.fill();
-        // 2. Luminous Elemental Sheath
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = env * 0.92;
-        ctx.fillStyle = nd.col;
-        ctx.beginPath();
-        ctx.moveTo(-len, 0); ctx.lineTo(0, -wid);
-        ctx.lineTo(len, 0);  ctx.lineTo(0, wid);
-        ctx.closePath(); ctx.fill();
-        // Secondary perpendicular sparkle needle
-        ctx.beginPath();
-        ctx.moveTo(0, -cLen); ctx.lineTo(cWid, 0);
-        ctx.lineTo(0, cLen);  ctx.lineTo(-cWid, 0);
-        ctx.closePath(); ctx.fill();
-        // 3. Pure White-Hot Silksong Core
-        ctx.globalAlpha = env;
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(-len * 0.84, 0); ctx.lineTo(0, -wid * 0.46);
-        ctx.lineTo(len * 0.84, 0);  ctx.lineTo(0, wid * 0.46);
-        ctx.closePath(); ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(0, -cLen * 0.76); ctx.lineTo(cWid * 0.45, 0);
-        ctx.lineTo(0, cLen * 0.76);  ctx.lineTo(-cWid * 0.45, 0);
-        ctx.closePath(); ctx.fill();
-        ctx.restore();
+        var env = np < 0.18 ? (np / 0.18) : Math.max(0, 1 - (np - 0.18) / 0.82);
+        var nRow = self.vfxCellForColor(nd.col);
+        var nSz = (72 + np * 48) * (nd.sc || 1);
+        self.drawVfxCell16(ctx, nRow, 0, nd.x, nd.y, nSz, (nd.ang || 0) + np * 0.65, env * 0.92, 1);
+        if (np < 0.48) {
+          self.drawVfxCell16(ctx, 2, 0, nd.x, nd.y, nSz * 0.66, -(nd.ang || 0), (1 - np / 0.48) * 0.78, 1);
+        }
       });
     }
 
-    // Bespoke Elemental VFX Shapes (Ice Spikes / Void Vortex / Holy Pillar / Flame Cone)
+    // v18.1.2 100% Painted .webp Elemental VFX (Zero primitive triangles, circles or fillRects!)
     this.fxShapes.forEach(function(fx) {
       var p = 1 - fx.life / fx.max;
-      var al = p < 0.7 ? 0.92 : Math.max(0, (1 - p) / 0.3);
-      ctx.save();
-      ctx.globalAlpha = al;
+      var env = p < 0.14 ? (p / 0.14) : (p < 0.68 ? 1.0 : Math.max(0, (1 - p) / 0.32));
       if (fx.kind === 'ice_spikes') {
-        var rise = Math.min(1, p * 3.2);
-        var spikes = [[-28, 38, 13], [-10, 58, 16], [10, 52, 15], [28, 36, 12]];
-        spikes.forEach(function(sp) {
-          var sx = fx.x + sp[0], sh = sp[1] * rise, sw = sp[2];
-          ctx.beginPath();
-          ctx.moveTo(sx - sw * 0.5, fx.y);
-          ctx.lineTo(sx, fx.y - sh);
-          ctx.lineTo(sx + sw * 0.5, fx.y);
-          ctx.closePath();
-          ctx.fillStyle = '#080412'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#080412'; ctx.stroke();
-          ctx.fillStyle = fx.col; ctx.fill();
-          ctx.beginPath();
-          ctx.moveTo(sx - sw * 0.4, fx.y); ctx.lineTo(sx, fx.y - sh); ctx.lineTo(sx, fx.y);
-          ctx.closePath();
-          ctx.fillStyle = '#ffffff'; ctx.globalAlpha = al * 0.65; ctx.fill();
-          ctx.globalAlpha = al;
-        });
+        self.drawVfxCell16(ctx, 1, 2, fx.x, fx.y + 2, 108 + p * 46, p * 0.85, env * 0.88, 0.42);
+        self.drawVfxCell16(ctx, 1, 0, fx.x, fx.y - 24, 96 + p * 44, p * 0.42, env * 0.96, 1.0);
       } else if (fx.kind === 'void_vortex') {
-        var r = 46 * (1 - p * 0.55) + 12;
-        ctx.translate(fx.x, fx.y);
-        ctx.rotate(p * 6.5);
-        ctx.fillStyle = '#120426';
-        ctx.beginPath(); ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = fx.col; ctx.lineWidth = 4.2;
-        for (var arm = 0; arm < 3; arm++) {
-          ctx.rotate((Math.PI * 2) / 3);
-          ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 0.65); ctx.stroke();
-        }
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(0, 0, r * 0.65, 0, Math.PI * 2); ctx.stroke();
+        self.drawVfxCell16(ctx, 3, 2, fx.x, fx.y, 126 * (0.82 + p * 0.36), p * 5.4, env * 0.96, 1.0);
+        self.drawVfxCell16(ctx, 3, 0, fx.x, fx.y, 88 + p * 40, -p * 2.6, env * 0.78, 1.0);
       } else if (fx.kind === 'holy_pillar') {
-        var bw = 38 * (1 - p * 0.45);
-        var gP = ctx.createLinearGradient(fx.x - bw, 0, fx.x + bw, 0);
-        gP.addColorStop(0, 'rgba(255,255,255,0)');
-        gP.addColorStop(0.5, fx.col);
-        gP.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = gP;
-        ctx.fillRect(fx.x - bw, 0, bw * 2, fx.y);
-        ctx.fillStyle = '#ffffff'; ctx.globalAlpha = al * 0.7;
-        ctx.fillRect(fx.x - bw * 0.28, 0, bw * 0.56, fx.y);
-      } else if (fx.kind === 'flame_cone') {
-        var fr = 24 + p * 44;
-        var gFSt = self.getGlowStamp('#fff7a8', fx.col);
-        ctx.drawImage(gFSt, fx.x - fr, fx.y - 24 - fr, fr * 2, fr * 2);
+        self.drawVfxCell16(ctx, 2, 2, fx.x, fx.y + 4, 118 + p * 36, p * 1.1, env * 0.92, 0.38);
+        self.drawVfxCell16(ctx, 2, 3, fx.x, fx.y - 52, 142 + p * 34, 0, env * 0.98, 1.28);
+      } else {
+        // flame_cone / molten eruption
+        self.drawVfxCell16(ctx, 0, 2, fx.x, fx.y + 4, 114 + p * 52, p * 0.9, env * 0.90, 0.40);
+        self.drawVfxCell16(ctx, 0, 3, fx.x, fx.y - 38, 124 + p * 44, 0, env * 0.98, 1.12);
       }
-      ctx.restore();
-      var fxRow = fx.kind === 'ice_spikes' ? 1 : (fx.kind === 'void_vortex' ? 3 : (fx.kind === 'holy_pillar' ? 2 : 0));
-      var fxCol = (fx.kind === 'holy_pillar' || fx.kind === 'flame_cone') ? 3 : 2;
-      var fxSz = fx.kind === 'void_vortex' ? (116 * (1 - p * 0.22)) : (92 + p * 48);
-      var fxRot = (fx.kind === 'holy_pillar' || fx.kind === 'flame_cone') ? 0 : (p * (fxRow === 3 ? 5.2 : 1.8));
-      self.drawVfxCell16(ctx, fxRow, fxCol, fx.x, fx.y - (fx.kind === 'void_vortex' ? 0 : 24), fxSz, fxRot, al * 0.92, 1);
     });
 
         // Ranged Projectiles & Sky Meteors
@@ -994,32 +984,35 @@ Object.assign(FCL.BATTLE, {
       self.drawVfxCell(ctx, prCell, pr.x, pr.y, pr.kind === 'meteor' ? 76 : (pr.kind === 'spear' ? 54 : 58), self.t * 9 + ang, 0.92, 1);
     });
 
-    // v5.0 Volumetric Plasma Lightning & Holy Light Beams
+    // v18.1.2 High-Voltage Painted Lightning Strike & Arc (uses painted .webp Lightning Pillar col=3!)
     this.bolts.forEach(function(bt) {
       var a0 = Math.max(0, bt.life / bt.max);
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
-      ctx.globalAlpha = a0 * 0.38;
+      ctx.globalAlpha = a0 * 0.32;
       ctx.strokeStyle = bt.col;
-      ctx.lineWidth = bt.w + 13;
+      ctx.lineWidth = bt.w + 6;
       ctx.beginPath();
       bt.pts.forEach(function(pt, idx) { if (idx === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); });
       ctx.stroke();
-      ctx.globalAlpha = a0 * 0.88;
+      ctx.globalAlpha = a0 * 0.92;
       ctx.strokeStyle = bt.col;
-      ctx.lineWidth = bt.w + 3;
+      ctx.lineWidth = Math.max(2.2, bt.w * 0.85);
       ctx.stroke();
       ctx.globalAlpha = a0;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = Math.max(2.0, bt.w * 0.52);
+      ctx.strokeStyle = '#f8fdff';
+      ctx.lineWidth = Math.max(1.3, bt.w * 0.36);
       ctx.stroke();
       ctx.restore();
       if (bt.pts && bt.pts.length >= 2) {
-        var bCell = self.vfxCellForColor(bt.col);
+        var bRow = self.vfxCellForColor(bt.col);
+        var boltRow = (bRow === 0) ? 1 : bRow;
         var bEnd = bt.pts[bt.pts.length - 1];
-        self.drawVfxCell(ctx, bCell === 0 ? 1 : bCell, bEnd.x, bEnd.y, 72 + (1 - a0) * 32, self.t * 7, a0 * 0.92, 1);
+        // Painted Lightning/Holy/Void Pillar striking target + crisp impact flare!
+        self.drawVfxCell16(ctx, boltRow, 3, bEnd.x, bEnd.y - 26, 118 + (1 - a0) * 34, 0, a0 * 0.96, 1.15);
+        self.drawVfxCell16(ctx, boltRow, 0, bEnd.x, bEnd.y, 68 + (1 - a0) * 28, self.t * 5, a0 * 0.86, 1);
       }
     });
 
@@ -1073,15 +1066,17 @@ Object.assign(FCL.BATTLE, {
       ctx.beginPath(); ctx.arc(tr.x, tr.y, curR, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = inSweet ? '#6dff9e' : '#24d8ff'; ctx.lineWidth = 3.8;
       ctx.beginPath(); ctx.arc(tr.x, tr.y, curR, 0, Math.PI * 2); ctx.stroke();
-      // Comic Callout Ribbon above target
-      ctx.fillStyle = '#080412';
-      ctx.fillRect(tr.x - 62, tr.y - 62, 124, 20);
-      ctx.fillStyle = inSweet ? '#44eb26' : '#ffd826';
-      ctx.fillRect(tr.x - 60, tr.y - 60, 120, 16);
-      ctx.font = '700 11px "FCSerif", Georgia, serif';
+      // Forged Obsidian-Gold QTE Callout Pill
+      self.roundRect(ctx, tr.x - 66, tr.y - 64, 132, 22, 6);
+      ctx.fillStyle = inSweet ? 'rgba(18, 54, 24, 0.94)' : 'rgba(18, 11, 8, 0.94)';
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = inSweet ? '#6dff9e' : '#e0a944';
+      ctx.stroke();
+      ctx.font = '900 10.5px "FCSerif", Georgia, serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#080412';
-      ctx.fillText(inSweet ? 'ЖМИ СЕЙЧАС! +25%' : 'ТАПНИ В КРУГ!', tr.x, tr.y - 52);
+      ctx.fillStyle = inSweet ? '#d8ffe2' : '#ffedc2';
+      ctx.fillText(inSweet ? 'УДАР СЕЙЧАС! +25%' : 'ТАПНИ В КРУГ!', tr.x, tr.y - 53);
       ctx.restore();
     }
 
@@ -1460,7 +1455,8 @@ Object.assign(FCL.BATTLE, {
         sc = (f.big ? 1.12 : 1.03) - (fp - 0.26) * 0.14;
       }
       ctx.save();
-      var fPx = Math.round((f.big ? 17.5 : 12.5) * flUiSc);
+      var isZ2 = (f.zone === 'status');
+      var fPx = Math.round((f.big ? 18.0 : (isZ2 ? 10.8 : 13.0)) * flUiSc);
       ctx.font = f.big ? ('italic 900 ' + fPx + 'px "FCSerif", Georgia, serif') : ('900 ' + fPx + 'px "FCNarrow", sans-serif');
       var tw = ctx.measureText(f.text).width;
       var halfW = tw * sc * 0.5 + 18;
@@ -1470,12 +1466,45 @@ Object.assign(FCL.BATTLE, {
       ctx.translate(fx, f.y);
       if (f.rot) ctx.rotate(f.rot * Math.max(0.25, 1 - fp * 0.8));
       ctx.scale(sc, sc);
+      // v18.5.2 Hades / Persona 5 Crit Spark Glint + Molten Metallic Gradient Fill (0 allocs via cached grads!)
+      if (f.big && fp < 0.22) {
+        var glEnv = Math.sin((fp / 0.22) * Math.PI);
+        var glCol = f.col || '#ffd84a';
+        var glSt = flSelf.getGlowStamp('#fff8dc', glCol);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = glEnv * 0.62;
+        var gw = Math.max(46, tw * 0.72);
+        var gh = fPx * 1.45;
+        ctx.drawImage(glSt, -gw * 0.5, -gh * 0.5, gw, gh);
+        ctx.fillStyle = '#fff9e0';
+        ctx.globalAlpha = glEnv * 0.85;
+        var spR = Math.max(22, tw * 0.44) * (0.75 + glEnv * 0.35);
+        ctx.beginPath();
+        ctx.moveTo(-spR, 0); ctx.lineTo(0, -2.4); ctx.lineTo(spR, 0); ctx.lineTo(0, 2.4);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
-      ctx.lineWidth = (f.big ? 6.0 : 4.8) * flUiSc;
+      // Offset ink drop-shadow for crisp 3D depth over bright fire/ice VFX
+      ctx.fillStyle = 'rgba(6, 2, 8, 0.78)';
+      ctx.fillText(f.text, 1.8 * flUiSc, 2.4 * flUiSc);
+      ctx.lineWidth = (f.big ? 6.2 : 4.8) * flUiSc;
       ctx.strokeStyle = '#07030a';
       ctx.strokeText(f.text, 0, 0);
-      ctx.fillStyle = f.col || '#ffffff';
+      var baseC = f.col || '#ffffff';
+      var isHealTxt = (f.text.charAt(0) === '+');
+      var topC = '#fffdf2';
+      var midC = baseC;
+      var botC = isHealTxt ? '#24c868' : (f.big ? '#ff741c' : baseC);
+      if (baseC === '#4ce8ff' || baseC === '#6cf2ff' || baseC === '#78e8ff') botC = '#1ca0e8';
+      else if (baseC === '#c864ff' || baseC === '#d978ff' || baseC === '#c45cff') botC = '#8426d8';
+      var gKey = 'flGrad|' + topC + '|' + midC + '|' + botC + '|' + fPx;
+      var flGrad = flSelf.getLinearGrad(ctx, gKey, 0, -fPx * 0.52, 0, fPx * 0.52, [
+        [0, topC], [0.42, midC], [1, botC]
+      ]);
+      ctx.fillStyle = flGrad;
       ctx.fillText(f.text, 0, 0);
       ctx.restore();
     });
@@ -1486,54 +1515,107 @@ Object.assign(FCL.BATTLE, {
       this.renderForgeCallouts(ctx);
     }
 
-    // Interactive Boss Parry Ring (Cyan-Crimson Defense QTE!)
+    // v18.1.4 Forged Art Sekiro Parry Crest + Cataclysm Crimson Danger Vignette (0 flat fillRect!)
     if (this.phase === 'parry_ring' && this.parryRing) {
       var pr = this.parryRing;
       var pf = pr.t / pr.dur;
-      var curR = Math.max(14, 78 * (1 - pf * 0.80));
+      var isCat = Boolean(pr.sk && pr.sk.isCataclysm);
+      var curR = Math.max(22, 90 * (1 - pf * 0.76));
       var hasPactParryV = Boolean(this.activePactSeals && this.activePactSeals.indexOf('pact_parry') !== -1);
       var loP = hasPactParryV ? (pr.wide ? 0.44 : 0.50) : (pr.wide ? 0.34 : 0.42);
       var hiP = hasPactParryV ? (pr.wide ? 0.86 : 0.80) : (pr.wide ? 0.92 : 0.88);
       var inSweet = (pf >= loP && pf <= hiP);
       ctx.save();
-      ctx.fillStyle = 'rgba(28, 4, 18, 0.38)';
+      // Dramatic radial danger vignette framing the arena
+      var pVig = ctx.createRadialGradient(pr.x, pr.y, 44, w * 0.5, h * 0.5, Math.max(w, h) * 0.68);
+      pVig.addColorStop(0, 'rgba(10, 4, 8, 0.16)');
+      pVig.addColorStop(0.62, isCat ? 'rgba(64, 6, 14, 0.46)' : 'rgba(26, 6, 14, 0.36)');
+      pVig.addColorStop(1, isCat ? 'rgba(116, 8, 22, 0.74)' : 'rgba(14, 4, 10, 0.62)');
+      ctx.fillStyle = pVig;
       ctx.fillRect(0, 0, w, h);
-      // v17.1 (1.4): Sekiro 4-Point White-Gold Steel Star-Glint Telegraph on Boss Weapon/Eye!
+
+      // Sekiro Painted Star-Glint Telegraph on Boss Weapon/Eye!
       if (pr.enemy && pr.enemy.alive) {
         var gx = pr.enemy.x - 16, gy = pr.enemy.y - 98;
-        var gPulse = inSweet ? (1.18 + 0.36 * Math.sin(this.t * 44)) : (0.74 + 0.28 * Math.sin(this.t * 24));
-        var gLen = (inSweet ? 48 : 28) * gPulse;
-        var gSt = this.getGlowStamp(inSweet ? '#ffffff' : '#ffe278', inSweet ? '#24d8ff' : '#ff4d66');
+        var gPulse = inSweet ? (1.18 + 0.34 * Math.sin(this.t * 44)) : (0.78 + 0.24 * Math.sin(this.t * 24));
+        var gSz = (inSweet ? 116 : 74) * gPulse;
+        this.drawVfxCell16(ctx, inSweet ? 1 : 2, 0, gx, gy, gSz, this.t * (inSweet ? 6 : 2.5), inSweet ? 0.98 : 0.78, 1);
+      }
+
+      // Luminous rune aura behind the Forged Parry Crest
+      var crestR = inSweet ? 38 : 31;
+      var pAura = this.getGlowStamp(inSweet ? '#8af6ff' : '#ff5a36', inSweet ? '#24d8ff' : '#d61c32');
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = inSweet ? 0.92 : 0.58;
+      var aSz = crestR * (inSweet ? 3.2 : 2.4);
+      ctx.drawImage(pAura, pr.x - aSz * 0.5, pr.y - aSz * 0.5, aSz, aSz);
+      ctx.restore();
+
+      // v18.5.2 Sekiro Runic Segmented Timing Arcs + 4 Steel Blade Glints on Sweet Spot!
+      ctx.strokeStyle = 'rgba(8, 4, 6, 0.88)'; ctx.lineWidth = 7.0;
+      ctx.beginPath(); ctx.arc(pr.x, pr.y, 33, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = inSweet ? '#5ef2ff' : (isCat ? '#ff2c46' : '#c98834'); ctx.lineWidth = inSweet ? 3.8 : 2.8;
+      ctx.beginPath(); ctx.arc(pr.x, pr.y, 33, 0, Math.PI * 2); ctx.stroke();
+
+      var rotA = this.t * (inSweet ? 5.2 : 2.2);
+      ctx.lineCap = 'round';
+      for (var ai = 0; ai < 4; ai++) {
+        var a0 = rotA + ai * (Math.PI * 0.5) + 0.14;
+        var a1 = a0 + Math.PI * 0.34;
+        ctx.strokeStyle = 'rgba(8, 4, 6, 0.88)'; ctx.lineWidth = 6.6;
+        ctx.beginPath(); ctx.arc(pr.x, pr.y, curR, a0, a1); ctx.stroke();
+        ctx.strokeStyle = inSweet ? '#b2fff4' : (isCat ? '#ff7048' : '#ffe278'); ctx.lineWidth = 3.4;
+        ctx.beginPath(); ctx.arc(pr.x, pr.y, curR, a0, a1); ctx.stroke();
+        var tx = pr.x + Math.cos(a1) * curR;
+        var ty = pr.y + Math.sin(a1) * curR;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(tx, ty, inSweet ? 3.2 : 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+      if (inSweet) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = inSweet ? 0.96 : 0.74;
-        ctx.drawImage(gSt, gx - gLen * 0.85, gy - gLen * 0.85, gLen * 1.7, gLen * 1.7);
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(gx, gy - gLen); ctx.lineTo(gx + 5, gy - 5);
-        ctx.lineTo(gx + gLen * 1.30, gy); ctx.lineTo(gx + 5, gy + 5);
-        ctx.lineTo(gx, gy + gLen); ctx.lineTo(gx - 5, gy + 5);
-        ctx.lineTo(gx - gLen * 1.30, gy); ctx.lineTo(gx - 5, gy - 5);
-        ctx.closePath();
-        ctx.fill();
+        ctx.fillStyle = '#d8fcff';
+        for (var gi = 0; gi < 4; gi++) {
+          var ga = gi * (Math.PI * 0.5) + Math.PI * 0.25;
+          var cg = Math.cos(ga), sg = Math.sin(ga);
+          var nx = -sg * 2.6, ny = cg * 2.6;
+          ctx.beginPath();
+          ctx.moveTo(pr.x + cg * 26 + nx, pr.y + sg * 26 + ny);
+          ctx.lineTo(pr.x + cg * 54, pr.y + sg * 54);
+          ctx.lineTo(pr.x + cg * 26 - nx, pr.y + sg * 26 - ny);
+          ctx.closePath();
+          ctx.fill();
+        }
         ctx.restore();
       }
-      ctx.strokeStyle = '#080412'; ctx.lineWidth = 9;
-      ctx.beginPath(); ctx.arc(pr.x, pr.y, 28, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = inSweet ? '#24d8ff' : '#ff364a'; ctx.lineWidth = 4.8;
-      ctx.beginPath(); ctx.arc(pr.x, pr.y, 28, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = '#080412'; ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.arc(pr.x, pr.y, curR, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = inSweet ? '#6dff9e' : '#ffd826'; ctx.lineWidth = 3.8;
-      ctx.beginPath(); ctx.arc(pr.x, pr.y, curR, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#080412';
-      ctx.fillRect(pr.x - 68, pr.y - 64, 136, 20);
-      ctx.fillStyle = inSweet ? '#24d8ff' : '#ff364a';
-      ctx.fillRect(pr.x - 66, pr.y - 62, 132, 16);
-      ctx.font = '700 11px "FCSerif", Georgia, serif';
+
+      // REAL Forged Steel & Bronze Parry Shield Crest in center (assets/ui/parry_crest.webp)!
+      var pCrest = this.imgs && this.imgs.ui_parry_crest;
+      if (pCrest && pCrest.complete && pCrest.naturalWidth > 0) {
+        var cScale = inSweet ? (1.16 + Math.sin(this.t * 40) * 0.06) : (0.94 + pf * 0.10);
+        var cSz = Math.round(58 * cScale);
+        ctx.drawImage(pCrest, pr.x - cSz * 0.5, pr.y - cSz * 0.5, cSz, cSz);
+      }
+
+      // Forged Obsidian Banner Callout above crest (assets/ui/combat_event_banner.webp!)
+      var pTxt = inSweet ? 'БЛОК СЕЙЧАС! -75%' : (isCat ? 'КАТАКЛИЗМ! ПАРИРУЙ!' : 'ТАПНИ ДЛЯ БЛОКА!');
+      var pBan = this.imgs && this.imgs.ui_combat_banner;
+      var byP = Math.max(36, pr.y - 68);
+      if (pBan && pBan.complete && pBan.naturalWidth > 0) {
+        var pbW = 216, pbH = Math.round(pbW * (pBan.naturalHeight / pBan.naturalWidth));
+        ctx.drawImage(pBan, pr.x - pbW * 0.5, byP - pbH * 0.5, pbW, pbH);
+      } else {
+        this.roundRect(ctx, pr.x - 82, byP - 12, 164, 24, 6);
+        ctx.fillStyle = inSweet ? 'rgba(10, 40, 52, 0.94)' : 'rgba(56, 10, 16, 0.94)'; ctx.fill();
+        ctx.strokeStyle = inSweet ? '#4ce8ff' : '#ff4054'; ctx.lineWidth = 1.8; ctx.stroke();
+      }
+      ctx.font = '900 10.5px "FCSerif", Georgia, serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = inSweet ? '#080412' : '#ffffff';
-      ctx.fillText(inSweet ? 'БЛОК СЕЙЧАС! -65%' : 'ТАПНИ ДЛЯ БЛОКА!', pr.x, pr.y - 54);
+      ctx.lineWidth = 3.2; ctx.strokeStyle = '#070304';
+      ctx.strokeText(pTxt, pr.x, byP + 0.5, 148);
+      ctx.fillStyle = inSweet ? '#a8fbff' : '#ffe8c2';
+      ctx.fillText(pTxt, pr.x, byP + 0.5, 148);
       ctx.restore();
     }
 

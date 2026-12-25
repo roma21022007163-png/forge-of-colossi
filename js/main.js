@@ -38,6 +38,7 @@ window.addEventListener('DOMContentLoaded', function() {
     FCL.AUDIO.init();
     FCL.AUDIO.sfxOn = !FCL.AUDIO.sfxOn;
     FCL.STATE.meta.sfxOn = FCL.AUDIO.sfxOn;
+    if (FCL.AUDIO.setSfxVol) FCL.AUDIO.setSfxVol(FCL.AUDIO.sfxVol);
     FCL.STATE.save();
     if (FCL.AUDIO.sfxOn) FCL.AUDIO.click();
     FCL.UI.syncTopBar();
@@ -46,6 +47,8 @@ window.addEventListener('DOMContentLoaded', function() {
     FCL.AUDIO.init();
     FCL.AUDIO.bgmOn = !FCL.AUDIO.bgmOn;
     FCL.STATE.meta.bgmOn = FCL.AUDIO.bgmOn;
+    if (FCL.AUDIO.setBgmVol) FCL.AUDIO.setBgmVol(FCL.AUDIO.bgmVol);
+    if (FCL.AUDIO.syncExternalBgm) FCL.AUDIO.syncExternalBgm(FCL.AUDIO.bgmMode || 'hub');
     FCL.STATE.save();
     FCL.AUDIO.click();
     FCL.UI.syncTopBar();
@@ -56,6 +59,68 @@ window.addEventListener('DOMContentLoaded', function() {
   if (_sbBgm) _sbBgm.addEventListener('click', toggleBgmSetting);
   var _sbSfx = document.getElementById('btn-set-sfx');
   if (_sbSfx) _sbSfx.addEventListener('click', toggleSfxSetting);
+
+  var _rngBgm = document.getElementById('rng-set-bgm');
+  if (_rngBgm) {
+    _rngBgm.addEventListener('input', function() {
+      FCL.AUDIO.init();
+      var val = Math.max(0, Math.min(100, parseInt(this.value, 10) || 0)) / 100;
+      FCL.AUDIO.bgmOn = val > 0;
+      FCL.STATE.meta.bgmOn = FCL.AUDIO.bgmOn;
+      FCL.STATE.meta.bgmVol = val;
+      if (FCL.AUDIO.setBgmVol) FCL.AUDIO.setBgmVol(val);
+      if (FCL.AUDIO.syncExternalBgm) FCL.AUDIO.syncExternalBgm(FCL.AUDIO.bgmMode || 'hub');
+      FCL.STATE.save();
+      FCL.UI.syncTopBar();
+    });
+  }
+  var _rngSfx = document.getElementById('rng-set-sfx');
+  if (_rngSfx) {
+    _rngSfx.addEventListener('input', function() {
+      FCL.AUDIO.init();
+      var val = Math.max(0, Math.min(100, parseInt(this.value, 10) || 0)) / 100;
+      FCL.AUDIO.sfxOn = val > 0;
+      FCL.STATE.meta.sfxOn = FCL.AUDIO.sfxOn;
+      FCL.STATE.meta.sfxVol = val;
+      if (FCL.AUDIO.setSfxVol) FCL.AUDIO.setSfxVol(val);
+      FCL.STATE.save();
+      FCL.UI.syncTopBar();
+    });
+    _rngSfx.addEventListener('change', function() {
+      if (FCL.AUDIO.sfxOn) FCL.AUDIO.click();
+    });
+  }
+  var _btnSaveTog = document.getElementById('btn-set-save-toggle');
+  if (_btnSaveTog) {
+    _btnSaveTog.addEventListener('click', function() {
+      FCL.AUDIO.click();
+      var dr = document.getElementById('set-save-drawer');
+      if (!dr) return;
+      var openNow = dr.classList.toggle('hidden') === false;
+      _btnSaveTog.textContent = openNow ? 'ЭКСПОРТ / ИМПОРТ ▴' : 'ЭКСПОРТ / ИМПОРТ ▾';
+      if (openNow) {
+        var ta = document.getElementById('set-save-code');
+        if (ta) ta.value = FCL.STATE.exportSaveCode();
+      }
+    });
+  }
+  var _btnVer = document.getElementById('btn-set-version');
+  if (_btnVer) {
+    var _verTaps = 0, _verTapTs = 0;
+    _btnVer.addEventListener('click', function() {
+      var now = Date.now();
+      if (now - _verTapTs > 1800) _verTaps = 0;
+      _verTapTs = now;
+      _verTaps++;
+      if (_verTaps >= 7) {
+        _verTaps = 0;
+        var qaB = document.getElementById('btn-set-qa');
+        if (qaB) qaB.classList.remove('hidden');
+        FCL.AUDIO.click();
+        if (FCL.UI && FCL.UI.showToast) FCL.UI.showToast('Режим разработчика открыт (QA-ТЕСТ)', '#ffd84a');
+      }
+    });
+  }
 
   // Back buttons
     var _tabA1 = document.getElementById('btn-adv-tab-tow');

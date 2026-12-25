@@ -73,8 +73,8 @@ Object.assign(FCL.UI, {
         title: 'ВЕЛИКИЙ ИМПЕРСКИЙ СУНДУК ×5',
         art: A0.ui_chest_grand || A0.ui_card_art_soul_chalice || '',
         col: '#ffd84a',
-        bonusTxt: 'ИДЕАЛЬНЫЙ УДАР → +175 ЗОЛОТА КЭШБЭК!',
-        perfectSub: '+175 ЗОЛОТА КЭШБЭК!',
+        bonusTxt: 'ИДЕАЛЬНЫЙ УДАР → ВОЗВРАТ ДАНИ +175 ЗОЛОТА!',
+        perfectSub: 'ВОЗВРАТ ДАНИ +175 ЗОЛОТА!',
         onDone: function(isPerfect) {
           self._executePackChestOpen('grand', isPerfect);
         }
@@ -146,8 +146,12 @@ Object.assign(FCL.UI, {
 
   _syncPackOkLabel() {
     var bOk = document.getElementById('btn-pkm-ok');
+    var foot = document.querySelector('#pack-modal .pkm-foot');
+    var hasResult = Boolean(this._lastPackResult && this._lastPackResult.items && this._lastPackResult.items.length);
+    if (foot) foot.classList.toggle('is-chest-select', !hasResult);
     if (!bOk) return;
-    var hasHidden = Boolean(this._lastPackResult && this._packRevealed && this._packRevealed.some(function(v) { return !v; }));
+    bOk.classList.toggle('hidden', !hasResult);
+    var hasHidden = Boolean(hasResult && this._packRevealed && this._packRevealed.some(function(v) { return !v; }));
     bOk.textContent = hasHidden ? 'ОТКРЫТЬ ВСЕ' : 'ЗАБРАТЬ';
   },
 
@@ -217,8 +221,8 @@ Object.assign(FCL.UI, {
               '<div class="pkm-ch-meta">' +
                 '<span class="pkm-ch-tag">СУНДУК ×3</span>' +
                 '<b>Малый Имперский Сундук</b>' +
-                '<span>Герой + Чертёж / Карта Колоды + Ресурсы</span>' +
-                '<em class="pkm-ch-price">' + FCL.ICONS.get('gold', 'ico-xs') + ' 300 ЗОЛОТА</em>' +
+                '<span>Герой + Карта Колоды + Ресурсы Кузни</span>' +
+                '<span class="pkm-ch-cta">' + FCL.ICONS.get('gold', 'ico-xs') + ' ОТКРЫТЬ • 300</span>' +
               '</div>' +
             '</button>' +
             '<button type="button" class="pkm-chest-card is-grand" id="btn-pkm-chest-grand"' + (m.gold < 700 ? ' disabled' : '') + '>' +
@@ -228,8 +232,8 @@ Object.assign(FCL.UI, {
               '<div class="pkm-ch-meta">' +
                 '<span class="pkm-ch-tag is-gold">ВЕЛИКИЙ ×5</span>' +
                 '<b>Великий Имперский Сундук</b>' +
-                '<span>Повышенный шанс Колоссов, <b>ПРИЗМА-МИФИК (4.5%)</b> и +1 ★ Эссенция</span>' +
-                '<em class="pkm-ch-price">' + FCL.ICONS.get('gold', 'ico-xs') + ' 700 ЗОЛОТА</em>' +
+                '<span>Колоссы, <b>ПРИЗМА-МИФИК (4.5%)</b> и +1 ★ Эссенция</span>' +
+                '<span class="pkm-ch-cta is-gold">' + FCL.ICONS.get('gold', 'ico-xs') + ' ОТКРЫТЬ • 700</span>' +
               '</div>' +
             '</button>' +
           '</div>';
@@ -318,7 +322,7 @@ Object.assign(FCL.UI, {
     }
     var luckEl = document.getElementById('cdm-luck-pill');
     if (luckEl) {
-      luckEl.innerHTML = FCL.ICONS.get('star', 'ico-xs') + ' УДАЧА <b>' + lr.luck + '</b> • КРИТ +' + lr.critBonus + '% • ЛУТ +' + lr.lootBonusPct + '%';
+      luckEl.innerHTML = FCL.ICONS.get('star', 'ico-xs') + ' УДАЧА <b>' + lr.luck + '</b> • КРИТ +' + lr.critBonus + '% • ДОБЫЧА +' + lr.lootBonusPct + '%';
     }
     var ratesEl = document.getElementById('cdm-rates');
     if (ratesEl) {
@@ -327,7 +331,7 @@ Object.assign(FCL.UI, {
         '<b style="color:#4ce8ff">Редк ' + lr.rarePct + '%</b> • ' +
         '<b style="color:#d978ff">Эпик ' + lr.epicPct + '%</b> • ' +
         '<b style="color:#ffd84a">Легенда ' + lr.legPct + '%</b> • ' +
-        '<b style="color:#7dff8a">Дроп ×2: ' + lr.dblPct + '%</b>';
+        '<b style="color:#7dff8a">Шанс ×2: ' + lr.dblPct + '%</b>';
     }
 
     var slotsEl = document.getElementById('cdm-slots');
@@ -558,7 +562,7 @@ Object.assign(FCL.UI, {
             (rSet ? ('<span class="rm-set-tag" style="border-color:' + rSet.col + ';color:' + rSet.col + '">' + rSet.name + '</span>') : '') +
             (isEqHere ? ' <span class="rm-eq-tag">НАДЕТО</span>' : (holderId ? (' <span class="rm-holder">(' + holderName + ')</span>') : '')) +
           '</div>' +
-          '<div class="rm-desc">' + r.desc + (isMw ? ' <b class="rm-mw-bonus">(Звёздная закалка: +15% HP/ATK/DEF, +3% КРИТ)</b>' : '') + '</div>' +
+          '<div class="rm-desc">' + r.desc + (isMw ? ' <b class="rm-mw-bonus">(Звёздная закалка: +15% HP/АТК/ЗАЩ, +3% КРИТ)</b>' : '') + '</div>' +
           (!isOwned ? '<div class="rm-cost"><span class="rm-cost-chip ' + (hasGold ? 'rm-gold' : 'rm-miss') + '">' + FCL.ICONS.get('gold', 'ico-xs') + ' <b>' + r.gold + '</b></span>' + matStr + '</div>' : '') +
         '</div>' +
         '<div class="rm-act-col">' +
@@ -574,7 +578,7 @@ Object.assign(FCL.UI, {
           return '<button type="button" class="cbtn cbtn-cyan rm-btn rm-enh-btn"' + (okU ? '' : ' disabled') + ' title="' + uc.gold + ' зол. • ' + uc.sparks + ' искр • ' + uc.ingot + ' сл.">+' + uc.lv + ' (' + uc.gold + 'з)</button>';
         })() : '') +
         (isOwned && !isMw
-          ? '<button type="button" class="cbtn cbtn-gold rm-btn rm-mw-btn"' + (canMw ? '' : ' disabled') + ' title="Звёздная закалка за 3 Зв. Эссенции: +15% HP/ATK/DEF и +3% КРИТ навсегда!">' + FCL.ICONS.get('star_essence', 'ico-xs') + ' 3 • ШЕДЕВР</button>'
+          ? '<button type="button" class="cbtn cbtn-gold rm-btn rm-mw-btn"' + (canMw ? '' : ' disabled') + ' title="Звёздная закалка за 3 Зв. Эссенции: +15% HP/АТК/ЗАЩ и +3% КРИТ навсегда!">' + FCL.ICONS.get('star_essence', 'ico-xs') + ' 3 • ШЕДЕВР</button>'
           : '') +
         '</div>';
 
@@ -706,6 +710,11 @@ Object.assign(FCL.UI, {
     var titEl = document.getElementById('fsm-title');
     var bonEl = document.getElementById('fsm-bonus');
     var hitBtn = document.getElementById('btn-fsm-hit');
+    var hitLbl = document.getElementById('fsm-hit-lbl');
+    var setHitLabel = function(txt) {
+      if (hitLbl) hitLbl.textContent = txt;
+      else if (hitBtn) hitBtn.textContent = txt;
+    };
     if (kickEl) kickEl.textContent = (opts && opts.kicker) || 'КОВКА ГОРНА • УДАР МОЛОТОМ';
     if (titEl) {
       titEl.textContent = (opts && opts.title) || 'ЗАГОТОВКА';
@@ -714,8 +723,8 @@ Object.assign(FCL.UI, {
     if (bonEl) bonEl.textContent = (opts && opts.bonusTxt) || 'ЗОЛОТОЕ КОЛЬЦО → ШЕДЕВР ГОРНА!';
     if (hitBtn) {
       hitBtn.disabled = false;
-      hitBtn.className = 'cbtn cbtn-gold fsm-hit-btn';
-      hitBtn.textContent = '⚒ УДАРИТЬ МОЛОТОМ!';
+      hitBtn.className = 'cbtn is-art-gold-cta fsm-hit-btn';
+      setHitLabel('⚒ УДАРИТЬ МОЛОТОМ');
     }
     if (card) card.classList.remove('is-strike-shake', 'is-perfect-glow');
 
@@ -728,6 +737,7 @@ Object.assign(FCL.UI, {
     var bgImg = loadImg(A.story_anvil || A.bg_lava);
     var itemImg = loadImg((opts && opts.art) || A.ui_card_art_hammer);
     var hamImg = loadImg(A.hammer || A.ui_card_art_hammer);
+    var ribbonImg = loadImg('assets/ui/chest_scroll_ribbon.webp');
 
     var st = {
       phase: 'aim',
@@ -784,11 +794,11 @@ Object.assign(FCL.UI, {
       }
       if (hitBtn) {
         hitBtn.disabled = true;
-        hitBtn.className = 'cbtn ' + (okPerf ? 'cbtn-lime' : 'cbtn-purple') + ' fsm-hit-btn';
-        hitBtn.textContent = okPerf ? '★ ШЕДЕВР ГОРНА! ★' : (st.kind === 'chest' ? 'СУНДУК ВСКРЫТ!' : 'ВЫКОВАНО!');
+        hitBtn.className = 'cbtn is-art-gold-cta fsm-hit-btn ' + (okPerf ? 'is-res-perfect' : 'is-res-done');
+        setHitLabel(okPerf ? '★ НАГРАДА МАСТЕРА ★' : (st.kind === 'chest' ? 'ОТКРЫВАЕМ КАРТЫ...' : 'ЗАВЕРШАЕМ КОВКУ...'));
       }
       if (bonEl) {
-        bonEl.textContent = okPerf ? st.perfectSub : (st.kind === 'chest' ? 'Обычное вскрытие — открываем карты!' : 'Обычная ковка — реликвия готова!');
+        bonEl.textContent = okPerf ? st.perfectSub : (st.kind === 'chest' ? 'Замок сбит — раскрываем добычу!' : 'Заготовка закалена — реликвия готова!');
       }
       if (FCL.AUDIO) {
         if (okPerf) {
@@ -834,7 +844,7 @@ Object.assign(FCL.UI, {
       var inSweet = (st.phase === 'aim' && frac >= st.sweetLo && frac <= st.sweetHi);
       if (hitBtn && st.phase === 'aim') {
         hitBtn.classList.toggle('is-sweet', inSweet);
-        hitBtn.textContent = inSweet ? '★ БЕЙ СЕЙЧАС! ШЕДЕВР! ★' : '⚒ УДАРИТЬ МОЛОТОМ!';
+        setHitLabel(inSweet ? '★ БЕЙ СЕЙЧАС! ★' : '⚒ УДАРИТЬ МОЛОТОМ');
       }
 
       ctx.save();
@@ -855,84 +865,74 @@ Object.assign(FCL.UI, {
       }
 
       var cx = w * 0.50;
-      var cy = h * 0.54;
+      var cy = h * 0.35;
       var glSt = self._getFsGlow(inSweet || st.isPerfect ? '#ffd84a' : st.col);
 
-      // 2. Sculpted Glowing Forge Anvil Pedestal beneath Target
+      // 2. Grounded Warm Ember Aura + Soft Contact Shadow beneath Chest/Relic (Zero empty vector ribbon!)
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = inSweet ? 0.62 : (0.34 + st.flash * 0.45);
-      ctx.drawImage(glSt, cx - 108, cy - 68, 216, 136);
+      ctx.globalAlpha = inSweet ? 0.64 : (0.34 + st.flash * 0.46);
+      ctx.drawImage(glSt, cx - 106, cy - 64, 212, 130);
       ctx.restore();
 
       ctx.save();
-      ctx.fillStyle = '#1f1310';
-      ctx.strokeStyle = inSweet ? '#ffe678' : '#b87c2e';
-      ctx.lineWidth = 2.2;
+      var shG = ctx.createRadialGradient(cx, cy + 32, 6, cx, cy + 32, 64);
+      shG.addColorStop(0, 'rgba(6, 3, 2, 0.88)');
+      shG.addColorStop(0.65, 'rgba(10, 5, 3, 0.46)');
+      shG.addColorStop(1, 'rgba(10, 5, 3, 0)');
+      ctx.fillStyle = shG;
       ctx.beginPath();
-      ctx.moveTo(cx - 72, cy + 30);
-      ctx.lineTo(cx + 72, cy + 30);
-      ctx.lineTo(cx + 52, cy + 44);
-      ctx.lineTo(cx + 62, cy + 62);
-      ctx.lineTo(cx - 62, cy + 62);
-      ctx.lineTo(cx - 52, cy + 44);
-      ctx.closePath();
+      ctx.ellipse(cx, cy + 32, 66, 15, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
-      // Molten top rail of anvil
-      ctx.fillStyle = inSweet ? '#fff2a6' : '#ff942e';
-      ctx.fillRect(cx - 64, cy + 30, 128, 3);
       ctx.restore();
 
-      // 3. Target Relic / Grand Chest resting on Anvil
+      // 3. Target Relic / Grand Chest cleanly centered above Forged Scroll Ribbon
       if (itemImg && itemImg.complete && itemImg.naturalWidth > 0) {
-        var iSc = st.phase === 'result' ? (st.isPerfect ? (1.14 + Math.sin(Math.min(1, st.resultT / 0.25) * Math.PI) * 0.14) : 1.05) : (inSweet ? 1.08 : 1.0);
-        var iH = Math.round(74 * iSc);
+        var iSc = st.phase === 'result' ? (st.isPerfect ? (1.13 + Math.sin(Math.min(1, st.resultT / 0.25) * Math.PI) * 0.12) : 1.05) : (inSweet ? 1.07 : 1.0);
+        var iH = Math.round(68 * iSc);
         var iW = Math.round(iH * (itemImg.naturalWidth / Math.max(1, itemImg.naturalHeight)));
-        ctx.drawImage(itemImg, cx - iW * 0.5, cy - iH * 0.56, iW, iH);
+        ctx.drawImage(itemImg, cx - iW * 0.5, cy - iH * 0.54, iW, iH);
       }
 
-      // 4. Sweet-Spot Golden Target Band + Converging Outer Ring!
-      var sweetR = 44;
+      // 4. Sweet-Spot Golden Target Band + Converging Outer Ring (cleanly framing chest!)
+      var sweetR = 42;
       if (st.phase === 'aim') {
-        var curR = Math.max(16, 112 * (1 - frac * 0.85));
-        // Golden Sweet-Spot Band (between frac=0.50 -> r=64 and frac=0.84 -> r=32; centered at r=46)
+        var curR = Math.max(16, 102 * (1 - frac * 0.84));
         ctx.save();
-        ctx.strokeStyle = inSweet ? 'rgba(255, 232, 112, 0.36)' : 'rgba(255, 196, 56, 0.18)';
-        ctx.lineWidth = 18;
+        ctx.strokeStyle = inSweet ? 'rgba(255, 224, 104, 0.34)' : 'rgba(218, 164, 58, 0.16)';
+        ctx.lineWidth = 14;
         ctx.beginPath(); ctx.arc(cx, cy, sweetR, 0, Math.PI * 2); ctx.stroke();
 
         ctx.strokeStyle = '#090403';
-        ctx.lineWidth = 6.5;
+        ctx.lineWidth = 5.5;
         ctx.beginPath(); ctx.arc(cx, cy, sweetR, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = inSweet ? '#fff49c' : '#e0a42b';
-        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = inSweet ? '#fff4a8' : '#d69c3c';
+        ctx.lineWidth = 2.6;
         ctx.beginPath(); ctx.arc(cx, cy, sweetR, 0, Math.PI * 2); ctx.stroke();
 
-        // Converging timing ring
         ctx.strokeStyle = '#090403';
-        ctx.lineWidth = 7.0;
+        ctx.lineWidth = 6.0;
         ctx.beginPath(); ctx.arc(cx, cy, curR, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = inSweet ? '#6dff9e' : '#ff9a2e';
-        ctx.lineWidth = 3.8;
+        ctx.strokeStyle = inSweet ? '#ffe878' : '#e8882e';
+        ctx.lineWidth = 3.2;
         ctx.beginPath(); ctx.arc(cx, cy, curR, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
 
-      // 5. Swinging Forged Hammer Sprite (cocked back during aim -> SLAMS onto anvil on hit!)
+      // 5. Swinging Forged Hammer cleanly offset to upper-right (never buries chest!)
       if (hamImg && hamImg.complete && hamImg.naturalWidth > 0) {
-        var hAng = -0.82 - Math.sin(frac * Math.PI * 0.5) * 0.22;
-        var hx = cx + 66, hy = cy - 28;
+        var hAng = -0.78 - Math.sin(frac * Math.PI * 0.5) * 0.24;
+        var hx = cx + 84, hy = cy - 26;
         if (st.phase === 'result') {
           var hp = Math.min(1, st.resultT / 0.11);
-          hAng = -0.92 + hp * 1.38;
-          hx = cx + 52 - hp * 22;
-          hy = cy - 24 + hp * 16;
+          hAng = -0.86 + hp * 1.24;
+          hx = cx + 74 - hp * 30;
+          hy = cy - 24 + hp * 18;
         }
         ctx.save();
         ctx.translate(hx, hy);
         ctx.rotate(hAng);
-        var hSz = 78;
+        var hSz = 68;
         var hW = Math.round(hSz * (hamImg.naturalWidth / Math.max(1, hamImg.naturalHeight)));
         ctx.drawImage(hamImg, -hW * 0.5, -hSz * 0.62, hW, hSz);
         ctx.restore();
@@ -971,30 +971,35 @@ Object.assign(FCL.UI, {
         ctx.fillStyle = 'rgba(255, 246, 200, ' + Math.min(0.65, st.flash * 0.65).toFixed(3) + ')';
         ctx.fillRect(0, 0, w, h);
       }
-      if (st.phase === 'result') {
-        var txt = st.isPerfect ? '★ ШЕДЕВР ГОРНА! ★' : (st.kind === 'chest' ? 'СУНДУК ВСКРЫТ!' : 'ВЫКОВАНО!');
-        var rPop = Math.min(1, st.resultT / 0.14);
-        var rSc = 0.72 + Math.sin(rPop * Math.PI * 0.5) * 0.34;
-        ctx.save();
-        ctx.translate(cx, h * 0.20);
-        ctx.scale(rSc, rSc);
-        ctx.font = 'italic 900 22px "FCSerif", Georgia, serif';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.lineWidth = 5.5; ctx.strokeStyle = '#090403';
-        ctx.strokeText(txt, 0, 0);
-        ctx.fillStyle = st.isPerfect ? '#fff28c' : '#ffd285';
-        ctx.fillText(txt, 0, 0);
-        ctx.restore();
-      } else if (inSweet) {
-        ctx.save();
-        ctx.font = 'italic 900 13px "FCSerif", Georgia, serif';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.lineWidth = 4; ctx.strokeStyle = '#090403';
-        ctx.strokeText('★ БЕЙ СЕЙЧАС! ★', cx, 18);
-        ctx.fillStyle = '#7dff9e';
-        ctx.fillText('★ БЕЙ СЕЙЧАС! ★', cx, 18);
-        ctx.restore();
+      // 7b. REAL Forged Scroll Ribbon Banner at bottom of stage (assets/ui/chest_scroll_ribbon.webp — NEVER empty!)
+      var ribW = Math.min(w * 0.80, 304);
+      var ribH = Math.round(ribW * (174 / 720));
+      var ribY = Math.round(h - ribH * 0.50 - 3);
+      var ribTxt = (st.phase === 'result')
+        ? (st.isPerfect ? '★ ШЕДЕВР ГОРНА! ★' : (st.kind === 'chest' ? 'СУНДУК ВСКРЫТ!' : 'РЕЛИКВИЯ ВЫКОВАНА!'))
+        : (inSweet ? '★ БЕЙ СЕЙЧАС — ШЕДЕВР! ★' : 'ПОЙМАЙ ЗОЛОТОЕ КОЛЬЦО');
+      var ribCol = (st.phase === 'result')
+        ? (st.isPerfect ? '#fff29c' : '#f7d898')
+        : (inSweet ? '#ffe878' : '#dfc8a0');
+      var ribPop = (st.phase === 'result') ? (0.86 + Math.sin(Math.min(1, st.resultT / 0.14) * Math.PI * 0.5) * 0.18) : (inSweet ? 1.04 : 1.0);
+      ctx.save();
+      ctx.translate(cx, ribY);
+      ctx.scale(ribPop, ribPop);
+      if (ribbonImg && ribbonImg.complete && ribbonImg.naturalWidth > 0) {
+        ctx.drawImage(ribbonImg, -ribW * 0.5, -ribH * 0.5, ribW, ribH);
+      } else {
+        ctx.fillStyle = 'rgba(18, 11, 8, 0.94)';
+        ctx.fillRect(-ribW * 0.42, -16, ribW * 0.84, 32);
+        ctx.strokeStyle = '#c9943e'; ctx.lineWidth = 1.6;
+        ctx.strokeRect(-ribW * 0.42, -16, ribW * 0.84, 32);
       }
+      ctx.font = 'italic 900 ' + (st.phase === 'result' ? 14 : 11.5) + 'px "FCSerif", Georgia, serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3.4; ctx.strokeStyle = '#080403';
+      ctx.strokeText(ribTxt, 0, 0.5, ribW * 0.62);
+      ctx.fillStyle = ribCol;
+      ctx.fillText(ribTxt, 0, 0.5, ribW * 0.62);
+      ctx.restore();
       ctx.restore();
     }
 
@@ -1124,7 +1129,8 @@ Object.assign(FCL.UI, {
           var hSt = FCL.STATE.getHeroState(hid);
           var cCfg = FCL.CONFIG.CLASSES[hCfg.cls];
           var mu = FCL.STATE.getHeroMatchup(hCfg.cls, summary);
-          slotEl.className = 'sqm-slot is-filled' + (mu > 0 ? ' is-adv' : (mu < 0 ? ' is-dis' : ''));
+          var justAdded = (self._lastPickedSquadHero === hid);
+          slotEl.className = 'sqm-slot is-filled is-pedestal' + (mu > 0 ? ' is-adv' : (mu < 0 ? ' is-dis' : '')) + (justAdded ? ' is-snap-in' : '');
           slotEl.title = hCfg.name + ' (' + cCfg.name + ') — нажми, чтобы убрать';
           slotEl.innerHTML =
             '<img class="sqms-img is-port-av" src="' + (FCL.STATE.getPortraitSrc ? FCL.STATE.getPortraitSrc(hCfg.asset) : FCL.CONFIG.ASSETS[hCfg.asset]) + '" alt="">' +
@@ -1142,7 +1148,7 @@ Object.assign(FCL.UI, {
             });
           })(hid);
         } else {
-          slotEl.className = 'sqm-slot is-empty';
+          slotEl.className = 'sqm-slot is-empty is-pedestal';
           slotEl.disabled = true;
           slotEl.innerHTML = '<span class="sqms-plus">+</span>';
         }
@@ -1215,12 +1221,19 @@ Object.assign(FCL.UI, {
           (relic ? FCL.ICONS.get(relic.id, 'ico-xs') : '') +
         '</div>';
       btn.addEventListener('click', function() {
-        FCL.AUDIO.click();
         var i = cfg.squad.indexOf(h.id);
         if (i !== -1) {
+          FCL.AUDIO.click();
+          self._lastPickedSquadHero = null;
           if (cfg.squad.length > 1) cfg.squad.splice(i, 1);
         } else if (cfg.squad.length < 4) {
           cfg.squad.push(h.id);
+          self._lastPickedSquadHero = h.id;
+          if (FCL.AUDIO && FCL.AUDIO.playBuf) FCL.AUDIO.playBuf('anvil', 0.30, 1.18, 0, 0, 0.24);
+          else if (FCL.AUDIO) FCL.AUDIO.click();
+        } else {
+          FCL.AUDIO.click();
+          self._lastPickedSquadHero = null;
         }
         self.renderSquadPickerBody();
       });
@@ -1232,7 +1245,7 @@ Object.assign(FCL.UI, {
       fire_front:       { ico: 'ember',        lbl: 'Огненный Фронт: +15% по Горению' },
       iron_bastion:     { ico: 'cls_steel',    lbl: 'Стальной Бастион: +15% щит/хил' },
       combo_storm:      { ico: 'duo_flame',    lbl: 'Шторм Комбо: +12% комбо' },
-      colossus_council: { ico: 'boss_crown',   lbl: 'Совет Колоссов: +12% ATK / +10 SPD' },
+      colossus_council: { ico: 'boss_crown',   lbl: 'Совет Колоссов: +12% АТК / +10 СКР' },
       ash_wings:        { ico: 'dragon_heart', lbl: 'Крылья Пепла: +18% крит + Сфера' },
       elemental_lords:  { ico: 'cls_spirit',   lbl: 'Повелители Стихий: статусы +1 ход' }
     };
@@ -1262,8 +1275,9 @@ Object.assign(FCL.UI, {
       synEl.innerHTML = pills.length
         ? pills.join('')
         : '<span class="syn-hint">Подбери контр-классы (▲ +25%), 3 класса или 2 реликвии одной Школы для Резонанса</span>';
-      // v17.8 (4.1): Pact of the Forge Risk Seals Bar (Tower / Raid / Rift / Boss Endgame!)
-      var allowPact = (cfg.mode === 'tower' || cfg.mode === 'raid' || cfg.mode === 'rift' || cfg.mode === 'adventure' || Boolean(summary.bossCls));
+      // v18.3.4: Never show Pact of the Forge risk seals on Training Dummy DPS test!
+      var isDummyMode = (cfg.mode === 'dummy');
+      var allowPact = !isDummyMode && (cfg.mode === 'tower' || cfg.mode === 'raid' || cfg.mode === 'rift' || cfg.mode === 'adventure' || Boolean(summary.bossCls));
       var pactBox = document.getElementById('sqm-pact-bar');
       if (!pactBox && synEl.parentNode) {
         pactBox = document.createElement('div');
@@ -1281,7 +1295,7 @@ Object.assign(FCL.UI, {
           var pPity = Math.floor(pCnt / 2);
           pactBox.style.display = 'flex';
           pactBox.innerHTML =
-            '<span class="spb-lbl" title="Пакт Горна: добровольные клейма риска ради жирного лута и Призма-Гаранта">ПАКТ ГОРНА:</span>' +
+            '<span class="spb-lbl" title="Пакт Горна: добровольные клейма риска ради щедрой добычи и Призма-Гаранта">ПАКТ ГОРНА:</span>' +
             FCL.CONFIG.PACT_SEALS.map(function(ps) {
               var isOn = savedPact.indexOf(ps.id) !== -1;
               return '<button type="button" class="spb-seal' + (isOn ? ' on' : '') + '" data-pact="' + ps.id + '" style="--pcol:' + ps.col + '" title="' + ps.name + ': ' + ps.desc + '">' +
@@ -1321,7 +1335,8 @@ Object.assign(FCL.UI, {
       }
     }
 
-    // 7. Power Duel Comparison Bar & Verdict
+    // 7. Power Duel Comparison Bar & Verdict (Training Dummy shows Record instead of fake ОПАСНО!)
+    var isDummyP = (cfg.mode === 'dummy');
     var myPow = FCL.STATE.calcSquadPower(cfg.squad);
     var foePow = Math.max(1, summary.enemyPower);
     var ratio = myPow / foePow;
@@ -1333,20 +1348,32 @@ Object.assign(FCL.UI, {
 
     var powEl = document.getElementById('sqm-power');
     if (powEl) {
-      powEl.innerHTML =
-        '<div class="sqmp-nums">' +
-          '<span class="sqmp-ally">МОЩЬ <b>' + myPow + '</b></span>' +
-          '<span class="sqmp-verdict ' + vCls + '">' + vTxt + '</span>' +
-          '<span class="sqmp-foe">ВРАГИ <b>' + foePow + '</b></span>' +
-        '</div>' +
-        '<div class="sqmp-bar"><i class="sqmp-fill ' + vCls + '" style="width:' + pct + '%"></i></div>';
+      if (isDummyP) {
+        var bestD = (FCL.STATE.meta && FCL.STATE.meta.bestDummyDmg) || 0;
+        var bestTxt = bestD >= 1000 ? ((bestD / 1000).toFixed(1) + 'K') : String(bestD);
+        powEl.innerHTML =
+          '<div class="sqmp-nums">' +
+            '<span class="sqmp-ally">МОЩЬ ОТРЯДА <b>' + myPow + '</b></span>' +
+            '<span class="sqmp-verdict is-win">ТРЕНИРОВКА • 10 ХОДОВ</span>' +
+            '<span class="sqmp-foe">РЕКОРД <b>' + bestTxt + '</b></span>' +
+          '</div>' +
+          '<div class="sqmp-bar"><i class="sqmp-fill is-win" style="width:100%"></i></div>';
+      } else {
+        powEl.innerHTML =
+          '<div class="sqmp-nums">' +
+            '<span class="sqmp-ally">МОЩЬ <b>' + myPow + '</b></span>' +
+            '<span class="sqmp-verdict ' + vCls + '">' + vTxt + '</span>' +
+            '<span class="sqmp-foe">ВРАГИ <b>' + foePow + '</b></span>' +
+          '</div>' +
+          '<div class="sqmp-bar"><i class="sqmp-fill ' + vCls + '" style="width:' + pct + '%"></i></div>';
+      }
     }
 
+    self._lastPickedSquadHero = null;
     var goBtn = document.getElementById('btn-sqm-go');
     if (goBtn) {
       goBtn.disabled = cfg.squad.length === 0;
-      goBtn.classList.toggle('cbtn-red', Boolean(summary.bossCls));
-      goBtn.classList.toggle('cbtn-lime', !summary.bossCls);
+      goBtn.classList.toggle('is-boss-go', !isDummyP && Boolean(summary.bossCls));
     }
   },
 
@@ -1586,7 +1613,12 @@ Object.assign(FCL.UI, {
       titleEl.parentNode.insertBefore(crestEl, titleEl);
     }
     if (crestEl) {
-      var cKey = (res && res.win) ? 'ui_banner_victory' : 'ui_banner_defeat';
+      var isWinCrest = Boolean(res && res.win);
+      var cKey = isWinCrest
+        ? (FCL.CONFIG.ASSETS.ui_victory_crest ? 'ui_victory_crest' : 'ui_banner_victory')
+        : (FCL.CONFIG.ASSETS.ui_defeat_crest ? 'ui_defeat_crest' : 'ui_banner_defeat');
+      crestEl.classList.toggle('is-forged-win-crest', isWinCrest && cKey === 'ui_victory_crest');
+      crestEl.classList.toggle('is-forged-lose-crest', !isWinCrest && cKey === 'ui_defeat_crest');
       if (FCL.CONFIG.ASSETS[cKey]) { crestEl.src = FCL.CONFIG.ASSETS[cKey]; crestEl.style.display = 'block'; }
     }
     if (FCL.AUDIO && FCL.AUDIO.setMode) FCL.AUDIO.setMode((res && res.win) ? 'victory' : 'hub');
@@ -1675,10 +1707,11 @@ Object.assign(FCL.UI, {
           lootEl.innerHTML;
       }
       btnNext.style.display = (hasNext || raidRec) ? 'inline-flex' : 'none';
+      var nextLblEl = btnNext.querySelector('.cta-art-inner') || btnNext;
       if (raidRec) {
-        btnNext.textContent = raidRec.readyChests > 0 ? ('К СУНДУКАМ (' + raidRec.readyChests + ') →') : 'К РЕЙДУ →';
+        nextLblEl.textContent = raidRec.readyChests > 0 ? ('К СУНДУКАМ (' + raidRec.readyChests + ') →') : 'К РЕЙДУ →';
       } else {
-        btnNext.textContent = 'ДАЛЬШЕ →';
+        nextLblEl.textContent = 'ДАЛЬШЕ →';
       }
       btnNext.onclick = function() {
         modal.classList.remove('open');
@@ -1758,6 +1791,55 @@ Object.assign(FCL.UI, {
     var modal = document.getElementById('login-modal');
     if (!modal || !FCL.STATE || !FCL.STATE.getLoginState) return;
     var self = this;
+    var A = (FCL.CONFIG && FCL.CONFIG.ASSETS) || {};
+
+    function doClaim() {
+      var res = FCL.STATE.claimLoginReward();
+      if (!res.ok) { self.showToast(res.msg, '#ff6b80'); return; }
+      if (FCL.AUDIO.trophyFanfare) FCL.AUDIO.trophyFanfare(); else FCL.AUDIO.win();
+      self.showToast('ДЕНЬ ' + res.day + ': ' + res.reward.title, res.reward.col || '#ffd84a');
+      self.syncTopBar();
+      self.syncLoginBadge();
+      renderLogin();
+      if (res.reward.freeGrandPack) {
+        setTimeout(function() {
+          modal.classList.remove('open');
+          self.openPackModal('grand');
+        }, 420);
+      }
+    }
+
+    function buildRewardChips(r) {
+      var chips = [];
+      if (r.gold > 0) chips.push('<span class="lg-chip">' + FCL.ICONS.get('gold', 'ico-xs') + ' +' + r.gold + '</span>');
+      if (r.sparks > 0) chips.push('<span class="lg-chip">' + FCL.ICONS.get('sparks', 'ico-xs') + ' +' + r.sparks + '</span>');
+      if (r.seals > 0) chips.push('<span class="lg-chip">' + FCL.ICONS.get('seals', 'ico-xs') + ' +' + r.seals + '</span>');
+      if (r.mat && r.matQty) {
+        var mCfg = (FCL.CONFIG.MATERIALS && FCL.CONFIG.MATERIALS[r.mat]) || null;
+        chips.push('<span class="lg-chip">' + FCL.ICONS.get(r.mat, 'ico-xs') + ' ×' + r.matQty + (mCfg ? (' ' + mCfg.name.split(' ')[0]) : '') + '</span>');
+      }
+      if (r.blueprint) chips.push('<span class="lg-chip is-gold">' + FCL.ICONS.get('anvil', 'ico-xs') + ' Чертёж</span>');
+      if (r.shardHero && r.shardQty) {
+        var hCfg = FCL.STATE.getHeroCfg ? FCL.STATE.getHeroCfg(r.shardHero) : null;
+        chips.push('<span class="lg-chip is-gold">' + FCL.ICONS.get('dna', 'ico-xs') + ' ' + (hCfg ? hCfg.name : 'Осколки') + ' ×' + r.shardQty + '</span>');
+      }
+      return chips.join('');
+    }
+
+    function buildDayVisual(r) {
+      if (r.day === 4 && A.port_valkyrie) {
+        return '<div class="lg-art-box is-port"><img src="' + A.port_valkyrie + '" alt=""><em class="lg-qty-tag">×' + (r.shardQty || 5) + '</em></div>';
+      }
+      if (r.blueprint && A.ui_card_art_hammer) {
+        return '<div class="lg-art-box"><img src="' + A.ui_card_art_hammer + '" alt=""><em class="lg-qty-tag">ЧЕРТ.</em></div>';
+      }
+      if (r.mat === 'core' && A.ui_card_art_colossus_heart) {
+        return '<div class="lg-art-box"><img src="' + A.ui_card_art_colossus_heart + '" alt=""><em class="lg-qty-tag">×' + (r.matQty || 4) + '</em></div>';
+      }
+      var mainQty = r.gold > 0 ? ('+' + r.gold) : (r.seals > 0 ? ('+' + r.seals) : '');
+      return '<div class="lg-ico-medal">' + FCL.ICONS.get(r.ico || 'gold', 'ico-md') + (mainQty ? ('<em class="lg-qty-tag">' + mainQty + '</em>') : '') + '</div>';
+    }
+
     function renderLogin() {
       var st = FCL.STATE.getLoginState();
       var list = (FCL.CONFIG && FCL.CONFIG.LOGIN_REWARDS) || [];
@@ -1765,36 +1847,64 @@ Object.assign(FCL.UI, {
       if (pill) pill.textContent = 'ДЕНЬ ' + (st.canClaim ? st.nextDay : st.day) + '/7';
       var grid = document.getElementById('lg-grid');
       if (grid) {
-        grid.innerHTML = list.map(function(r) {
+        var firstSix = list.filter(function(r) { return r.day < 7; });
+        var daySeven = list.find(function(r) { return r.day === 7; });
+
+        var sixHtml = firstSix.map(function(r) {
           var isDone = st.canClaim ? (r.day < st.nextDay && st.day > 0 && st.day < 7) : (r.day <= st.day);
           var isNow = st.canClaim && (r.day === st.nextDay);
-          return '<div class="lg-day' + (isDone ? ' is-done' : '') + (isNow ? ' is-now' : '') + (r.day === 7 ? ' is-day7' : '') + '" style="border-color:' + (isNow ? r.col : '#7a5832') + '">' +
-            '<span class="lg-badge" style="color:' + r.col + '">' + r.badge + '</span>' +
-            '<div class="lg-ico">' + FCL.ICONS.get(r.ico || 'gold', 'ico-md') + '</div>' +
-            '<div class="lg-txt">' + r.title + '</div>' +
-            '<span class="lg-st">' + (isDone ? '✓ ПОЛУЧЕНО' : (isNow ? 'ДОСТУПНО' : 'ЗАКРЫТО')) + '</span>' +
+          return '<div class="lg-day is-forged-day' + (isDone ? ' is-done' : '') + (isNow ? ' is-now' : '') + '" data-lg-day="' + r.day + '">' +
+            '<div class="lg-day-top">' +
+              '<span class="lg-badge">' + r.badge + '</span>' +
+              '<span class="lg-st-dot">' + (isDone ? '✓' : (isNow ? '★' : '')) + '</span>' +
+            '</div>' +
+            buildDayVisual(r) +
+            '<div class="lg-chips-row">' + buildRewardChips(r) + '</div>' +
+            '<span class="lg-st">' + (isDone ? 'ПОЛУЧЕНО' : (isNow ? 'ЗАБРАТЬ!' : 'ДЕНЬ ' + r.day)) + '</span>' +
           '</div>';
         }).join('');
+
+        var sevenHtml = '';
+        if (daySeven) {
+          var isDone7 = st.canClaim ? false : (st.day >= 7);
+          var isNow7 = st.canClaim && (st.nextDay === 7);
+          var chArt = A.ui_chest_grand || A.ui_card_art_soul_chalice || '';
+          var drPort = A.port_dragon || '';
+          sevenHtml =
+            '<div class="lg-day is-day7 is-forged-day7' + (isDone7 ? ' is-done' : '') + (isNow7 ? ' is-now' : '') + '" data-lg-day="7">' +
+              '<img class="lg-d7-frame" src="assets/ui/hall_plaque_frame.webp" alt="" draggable="false">' +
+              '<div class="lg-d7-inner">' +
+                '<span class="lg-d7-kicker">ДЕНЬ 7 • ГЛАВНАЯ ДАР-НАГРАДА</span>' +
+                '<div class="lg-d7-showcase">' +
+                  (chArt ? '<img class="lg-d7-chest" src="' + chArt + '" alt="">' : '') +
+                  (drPort ? '<div class="lg-d7-hero"><img src="' + drPort + '" alt=""><em>×' + (daySeven.shardQty || 6) + '</em></div>' : '') +
+                '</div>' +
+                '<div class="lg-d7-title">ВЕЛИКИЙ СУНДУК ×5</div>' +
+                '<div class="lg-chips-row is-d7">' + buildRewardChips(daySeven) + '</div>' +
+                '<span class="lg-st">' + (isDone7 ? '✓ ПОЛУЧЕНО' : (isNow7 ? '★ ЗАБРАТЬ НАГРАДУ!' : 'НАГРАДА 7-ГО ДНЯ')) + '</span>' +
+              '</div>' +
+            '</div>';
+        }
+
+        grid.innerHTML =
+          '<div class="lg-six-col">' + sixHtml + '</div>' +
+          '<div class="lg-seven-col">' + sevenHtml + '</div>';
+
+        var activeCard = grid.querySelector('.lg-day.is-now');
+        if (activeCard) {
+          activeCard.style.cursor = 'pointer';
+          activeCard.onclick = doClaim;
+        }
       }
+
       var btn = document.getElementById('btn-lg-claim');
+      var lbl = document.getElementById('lg-claim-lbl');
       if (btn) {
         btn.disabled = !st.canClaim;
-        btn.textContent = st.canClaim ? ('ЗАБРАТЬ ДЕНЬ ' + st.nextDay) : 'ПОЛУЧЕНО СЕГОДНЯ ✓';
-        btn.onclick = function() {
-          var res = FCL.STATE.claimLoginReward();
-          if (!res.ok) { self.showToast(res.msg, '#ff6b80'); return; }
-          if (FCL.AUDIO.trophyFanfare) FCL.AUDIO.trophyFanfare(); else FCL.AUDIO.win();
-          self.showToast('ДЕНЬ ' + res.day + ': ' + res.reward.title, res.reward.col || '#ffd84a');
-          self.syncTopBar();
-          self.syncLoginBadge();
-          renderLogin();
-          if (res.reward.freeGrandPack) {
-            setTimeout(function() {
-              modal.classList.remove('open');
-              self.openPackModal('grand');
-            }, 420);
-          }
-        };
+        var btnTxt = st.canClaim ? ('ЗАБРАТЬ НАГРАДУ • ДЕНЬ ' + st.nextDay) : 'ПОЛУЧЕНО СЕГОДНЯ ✓';
+        if (lbl) lbl.textContent = btnTxt;
+        else btn.textContent = btnTxt;
+        btn.onclick = doClaim;
       }
     }
     var closeBtn = document.getElementById('btn-lg-close');
@@ -1841,7 +1951,7 @@ Object.assign(FCL.UI, {
       } else {
         var enemies = (FCL.CONFIG && FCL.CONFIG.ENEMIES) || {};
         var A = (FCL.CONFIG && FCL.CONFIG.ASSETS) || {};
-        var keys = Object.keys(enemies).filter(function(k) { return k !== 'dummy'; });
+        var keys = Object.keys(enemies).filter(function(k) { return k !== 'dummy' && !(enemies[k] && enemies[k].isArenaHero); });
         body.innerHTML = '<div class="cx-best-grid">' + keys.map(function(k) {
           var e = enemies[k];
           var cls = (FCL.CONFIG.CLASSES && FCL.CONFIG.CLASSES[e.cls]) || { name: e.cls, col: '#ffd84a' };
@@ -1855,7 +1965,7 @@ Object.assign(FCL.UI, {
             '</div>' +
             '<div class="cx-mob-info">' +
               '<div class="cx-mob-name">' + e.name + ' <span style="color:' + cls.col + '">• ' + cls.name + '</span></div>' +
-              '<div class="cx-mob-stats">HP ' + e.hp + ' • ATK ' + e.atk + ' • DEF ' + e.def + ' • SPD ' + e.spd + '</div>' +
+              '<div class="cx-mob-stats">HP ' + e.hp + ' • АТК ' + e.atk + ' • ЗАЩ ' + e.def + ' • СКР ' + e.spd + '</div>' +
               '<div class="cx-mob-skills">' + (e.skills || []).map(function(sk) { return '<span>' + sk.name + '</span>'; }).join('') + '</div>' +
             '</div>' +
           '</div>';

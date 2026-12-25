@@ -169,7 +169,7 @@ Object.assign(FCL.BATTLE, {
   },
 
   addFury(amt) {
-    if (!amt || this._inDuo) return;
+    if (!amt || this._inDuo || this.duoCine || this.duoCutIn || this.eyeClash || this.phase === 'duo_cinematic' || this.phase === 'duo_eye_clash') return;
     var hasHeart = this.heroes.some(function(h) { return h.alive && h.relic === 'storm_heart'; });
     var add = Math.round(amt * (hasHeart ? 1.25 : 1.0));
     this.fury = Math.max(0, Math.min(100, (this.fury || 0) + add));
@@ -335,7 +335,18 @@ Object.assign(FCL.BATTLE, {
     } else if (isAoe) {
       kind = 'aoe'; lbl = 'ВСЕМ'; col = '#ff6e24';
     } else if (hasDebuff) {
-      kind = 'debuff'; lbl = 'ДЕБАФФ'; col = '#d678ff';
+      var stId = sk.apply && sk.apply.id;
+      var stMap = {
+        burn:   { l: 'ОЖОГ',     c: '#ff7b1c' },
+        freeze: { l: 'МОРОЗ',    c: '#5ceeff' },
+        break:  { l: 'ПРОЛОМ',   c: '#ff4f62' },
+        poison: { l: 'ЯД',       c: '#5cff9d' },
+        stun:   { l: 'СТАН',     c: '#ffe066' },
+        mark:   { l: 'МЕТКА',    c: '#ffcf54' },
+        weak:   { l: 'СЛАБОСТЬ', c: '#b88cff' }
+      };
+      var stInfo = stMap[stId] || { l: 'ПРОКЛЯТИЕ', c: '#d678ff' };
+      kind = 'debuff'; lbl = stInfo.l; col = stInfo.c;
     }
 
     var estDmg = 0;

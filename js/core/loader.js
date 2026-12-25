@@ -104,25 +104,29 @@ FCL.LOADER = {
   _resolveSquadFlipbookKeys(squadIds) {
     var out = [];
     if (!squadIds || !squadIds.length || !FCL.CONFIG || !FCL.CONFIG.DUO_ULTIMATES) return out;
+    var seen = {};
+    var addFb = function(key) {
+      if (key && !seen[key]) { seen[key] = true; out.push(key); }
+    };
     var list = FCL.CONFIG.DUO_ULTIMATES;
     var bossIds = { lord_lava: 1, cryo_colossus: 1, void_lord: 1, ash_dragon: 1, prime_colossus: 1, astral_architect: 1 };
     var hasBoss = squadIds.some(function(id) { return bossIds[id]; });
-    var chosen = null;
+    // v18.1.3: Preload ALL squad-compatible 16:9 flipbooks so every active hero pair plays true fullscreen cinema!
     for (var i = 0; i < list.length; i++) {
       var d = list[i];
-      if (d.pair && squadIds.indexOf(d.pair[0]) !== -1 && squadIds.indexOf(d.pair[1]) !== -1) { chosen = d; break; }
-    }
-    if (!chosen) {
-      for (var j = 0; j < list.length; j++) {
-        var d2 = list[j];
-        if (d2.any && squadIds.indexOf(d2.any) !== -1) { chosen = d2; break; }
+      if (!d || d.mode === 'eye_clash' || !d.flipbook) continue;
+      if (d.pair && squadIds.indexOf(d.pair[0]) !== -1 && squadIds.indexOf(d.pair[1]) !== -1) {
+        addFb(d.flipbook);
+      } else if (d.any && squadIds.indexOf(d.any) !== -1) {
+        addFb(d.flipbook);
+      } else if (d.anyBoss && hasBoss) {
+        addFb(d.flipbook);
       }
     }
-    if (!chosen && hasBoss) {
-      chosen = list.find(function(x) { return x.anyBoss; }) || null;
+    if (!out.length) {
+      var fbLast = list[list.length - 1];
+      if (fbLast && fbLast.flipbook) addFb(fbLast.flipbook);
     }
-    if (!chosen) chosen = list[list.length - 1];
-    if (chosen && chosen.mode !== 'eye_clash' && chosen.flipbook) out.push(chosen.flipbook);
     return out;
   },
 

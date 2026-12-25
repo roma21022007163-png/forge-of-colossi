@@ -108,6 +108,7 @@ Object.assign(FCL.BATTLE, {
 
   triggerDuoUltimate() {
     if (this.phase !== 'player_input' || this.fury < 100 || !this.activeUnit) return;
+    if ((this._duoCdT || 0) > 0 || this.duoCine || this.duoCutIn || this.eyeClash) return;
     var aliveH = this.heroes.filter(function(h) { return h.alive; });
     if (!aliveH.length) return;
     var hA = this.activeUnit.side === 'hero' ? this.activeUnit : aliveH[0];
@@ -161,6 +162,7 @@ Object.assign(FCL.BATTLE, {
 
     var duo = this.getDuoConfig(hA, hB);
     this.fury = 0;
+    this._duoCdT = 4.2;
     this.comboChain = Math.min(5, this.comboChain + 2);
     this.battleStats.duosUsed++;
 
@@ -204,6 +206,18 @@ Object.assign(FCL.BATTLE, {
     // Phase 3 (v11.3): Auto-resolve 4x4 16:9 or legacy flipbook grid directly from naturalWidth/Height
     var fbRaw = (duo.flipbook && FCL.CONFIG.DUO_FLIPBOOKS) ? FCL.CONFIG.DUO_FLIPBOOKS[duo.flipbook] : null;
     var fbImg = fbRaw ? this.imgs[fbRaw.asset] : null;
+    if (fbRaw && (!fbImg || !fbImg.complete || !fbImg.naturalWidth) && FCL.LOADER && FCL.LOADER.loadOne) {
+      FCL.LOADER.loadOne(fbRaw.asset);
+      // Fallback to any already-loaded squad flipbook before falling back to cut-in
+      var altFbKey = Object.keys(FCL.CONFIG.DUO_FLIPBOOKS || {}).find(function(k) {
+        var im = this.imgs[FCL.CONFIG.DUO_FLIPBOOKS[k].asset];
+        return im && im.complete && im.naturalWidth > 0;
+      }, this);
+      if (altFbKey) {
+        fbRaw = FCL.CONFIG.DUO_FLIPBOOKS[altFbKey];
+        fbImg = this.imgs[fbRaw.asset];
+      }
+    }
     if (fbRaw && fbImg && fbImg.complete && fbImg.naturalWidth > 0) {
       var fb = this.resolveFlipbookMeta(fbRaw, fbImg);
       this.phase = 'duo_cinematic';
@@ -262,6 +276,8 @@ Object.assign(FCL.BATTLE, {
     var ec = this.eyeClash;
     this.eyeClash = null;
     this.phase = 'player_input';
+    this.autoTimer = 0.55;
+    this._duoCdT = Math.max(this._duoCdT || 0, 3.6);
     this.duoExitFlash = 1.0;
     var vbE = document.getElementById('view-battle');
     if (vbE) vbE.classList.remove('in-cine');
@@ -275,6 +291,8 @@ Object.assign(FCL.BATTLE, {
     var vb = document.getElementById('view-battle');
     if (vb) vb.classList.remove('in-cine');
     this.phase = 'player_input';
+    this.autoTimer = 0.55;
+    this._duoCdT = Math.max(this._duoCdT || 0, 3.6);
     this._lastDuoAsset = dc.fb ? dc.fb.asset : null;
     this.duoExitFlash = 1.0;
     this.applyDuoImpact(dc.hA, dc.hB, dc.aliveH, dc.duo, true);
@@ -479,23 +497,16 @@ Object.assign(FCL.BATTLE, {
     }
 
     if (line) {
-      this._banterCd = 3.6;
+      this._banterCd = 5.2;
       this.battleStats.banterCount = (this.battleStats.banterCount || 0) + 1;
       this.spawnSpeech(speaker, line, col);
     }
   },
 
   spawnComicWord(x, y, text, col) {
-    if (this.comicWords.length >= 1) this.comicWords.shift();
-    var nx = Math.max(90, Math.min(this.w - 90, x));
-    var ny = Math.max(54, Math.min(this.h - 48, y));
-    for (var i = 0; i < this.comicWords.length; i++) {
-      var cw0 = this.comicWords[i];
-      if (Math.abs(cw0.x - nx) < 155 && Math.abs(cw0.y - ny) < 46) {
-        ny = (cw0.y > 96) ? (cw0.y - 46) : (cw0.y + 46);
-      }
+    if (this.enqueueCombatEvent) {
+      this.enqueueCombatEvent(text, col);
     }
-    this.comicWords.push({ x: nx, y: ny, text: text, col: col, life: 0.68, max: 0.68, rot: (Math.random() - 0.5) * 0.10 });
   },
 
   renderScreenOverlays(ctx, w, h) {
@@ -593,26 +604,32 @@ Object.assign(FCL.BATTLE, {
         ctx.restore();
       }
 
-      // Forged Obsidian Center Title Plaque
-      var plW = Math.min(w * 0.52, 430);
-      var plX = (w - plW) * 0.5;
-      self.roundRect(ctx, plX, -26, plW, 52, 8);
-      var plG = ctx.createLinearGradient(0, -26, 0, 26);
-      plG.addColorStop(0, '#24120c');
-      plG.addColorStop(1, '#100705');
-      ctx.fillStyle = plG; ctx.fill();
-      ctx.lineWidth = 2.6; ctx.strokeStyle = '#f2b83e'; ctx.stroke();
-
-      ctx.font = 'italic 900 10.5px "FCNarrow", sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#ffbe48';
-      ctx.fillText('ДУЭТ-УЛЬТА  •  ' + dc.nameA + ' + ' + dc.nameB, w * 0.5, -12);
-
-      ctx.font = 'italic 900 21px "FCSerif", Georgia, serif';
-      ctx.lineWidth = 4.5; ctx.strokeStyle = '#090403';
-      ctx.strokeText(dc.title, w * 0.5, 10);
-      ctx.fillStyle = '#fff3cf';
-      ctx.fillText(dc.title, w * 0.5, 10);
+      // v18.1.3 Forged Winged Golden-Bronze Duo Title Banner (assets/ui/duo_ult_banner.webp)
+      var dBan = self.imgs && self.imgs.ui_duo_banner;
+      if (dBan && dBan.complete && dBan.naturalWidth > 0) {
+        var bW = Math.min(w * 0.64, 520);
+        var bH = Math.round(bW * (dBan.naturalHeight / dBan.naturalWidth));
+        ctx.drawImage(dBan, (w - bW) * 0.5, -bH * 0.5, bW, bH);
+        ctx.font = '900 9.5px "FCNarrow", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#e6b85c';
+        ctx.fillText(dc.nameA + ' + ' + dc.nameB, w * 0.5, -11, bW * 0.44);
+        ctx.font = 'italic 900 18px "FCSerif", Georgia, serif';
+        ctx.lineWidth = 4.0; ctx.strokeStyle = '#070303';
+        ctx.strokeText(dc.title, w * 0.5, 9, bW * 0.46);
+        ctx.fillStyle = '#fff3cf';
+        ctx.fillText(dc.title, w * 0.5, 9, bW * 0.46);
+      } else {
+        var plW = Math.min(w * 0.52, 430);
+        var plX = (w - plW) * 0.5;
+        self.roundRect(ctx, plX, -26, plW, 52, 8);
+        ctx.fillStyle = '#180c08'; ctx.fill();
+        ctx.lineWidth = 2.4; ctx.strokeStyle = '#f2b83e'; ctx.stroke();
+        ctx.font = 'italic 900 20px "FCSerif", Georgia, serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fff3cf';
+        ctx.fillText(dc.title, w * 0.5, 2);
+      }
       ctx.restore();
     }
 
@@ -689,18 +706,50 @@ Object.assign(FCL.BATTLE, {
         }
         ctx.restore();
       }
-      ctx.fillStyle = ci.col;
-      ctx.fillRect(-24, -40, w + 48, 4.0);
-      ctx.fillRect(-24, 36, w + 48, 4.0);
-      ctx.fillStyle = '#fff5cc';
-      ctx.fillRect(-24, -36, w + 48, 1.4);
-      ctx.fillRect(-24, 34.6, w + 48, 1.4);
-      ctx.fillStyle = 'rgba(255,244,206,0.30)';
-      for (var sl = 0; sl < 10; sl++) {
-        var sy = -33 + sl * 7.2;
+      // v18.5.5 REAL Forged 4:1 Cut-In Frame (assets/ui/ult_cutin_frame.webp) + Tapered Razor Speed-Streaks!
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = 'rgba(255, 246, 212, 0.34)';
+      for (var sl = 0; sl < 9; sl++) {
+        var sy = -31 + sl * 7.6;
         var dirS = isEnSide ? -1 : 1;
-        var lx = (((self.t * 720 * dirS + sl * 140) % (w + 220)) + (w + 220)) % (w + 220) - 140;
-        ctx.fillRect(lx, sy, 138, sl % 2 === 0 ? 3.2 : 1.6);
+        var lx = (((self.t * 820 * dirS + sl * 155) % (w + 260)) + (w + 260)) % (w + 260) - 150;
+        var sLen = (sl % 2 === 0) ? 148 : 96;
+        var sH = (sl % 2 === 0) ? 1.8 : 1.0;
+        ctx.beginPath();
+        ctx.moveTo(lx, sy);
+        ctx.lineTo(lx + sLen * 0.5, sy - sH);
+        ctx.lineTo(lx + sLen, sy);
+        ctx.lineTo(lx + sLen * 0.5, sy + sH);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      var cutFrameImg = self.imgs && self.imgs.ui_ult_cutin_frame;
+      if (cutFrameImg && cutFrameImg.complete && cutFrameImg.naturalWidth > 0) {
+        // Draw hollow forged bronze-iron frame edge-to-edge (clean under tilt, no protruding bars!)
+        ctx.save();
+        ctx.drawImage(cutFrameImg, -28, -56, w + 56, 112);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = ci.col || '#ffd84a';
+        ctx.globalAlpha = 0.42;
+        ctx.fillRect(18, -32.2, Math.max(0, w - 36), 1.4);
+        ctx.fillRect(18, 30.8, Math.max(0, w - 36), 1.4);
+        ctx.restore();
+      } else {
+        // Clean dual-gradient fallback (fixed both top and bottom metallic bevels!)
+        ctx.fillStyle = '#090404';
+        ctx.fillRect(-24, -44, w + 48, 6.5);
+        ctx.fillRect(-24, 37.5, w + 48, 6.5);
+        var bTop = ctx.createLinearGradient(0, -41, 0, -36.5);
+        bTop.addColorStop(0, '#5a3a18'); bTop.addColorStop(0.45, '#f2c86c'); bTop.addColorStop(1, '#7a4b1a');
+        ctx.fillStyle = bTop;
+        ctx.fillRect(-24, -41, w + 48, 4.5);
+        var bBot = ctx.createLinearGradient(0, 36.5, 0, 41);
+        bBot.addColorStop(0, '#7a4b1a'); bBot.addColorStop(0.55, '#f2c86c'); bBot.addColorStop(1, '#5a3a18');
+        ctx.fillStyle = bBot;
+        ctx.fillRect(-24, 36.5, w + 48, 4.5);
       }
       if (!hasCutBanner) {
         ctx.save();
@@ -794,12 +843,40 @@ Object.assign(FCL.BATTLE, {
           var ewH = Math.round(104 * (1.02 + eFrac * 0.10));
           var ewW = Math.max(w + 72, Math.round(ewH * (bEyeImg.naturalWidth / Math.max(1, bEyeImg.naturalHeight))));
           ctx.drawImage(bEyeImg, (w - ewW) * 0.5, -ewH * 0.5, ewW, ewH);
-          ctx.fillStyle = bCol;
-          ctx.fillRect(-24, -46, w + 48, 4.5);
-          ctx.fillRect(-24, 41.5, w + 48, 4.5);
-          ctx.fillStyle = '#fff5cc';
-          ctx.fillRect(-24, -41.5, w + 48, 1.5);
-          ctx.fillRect(-24, 40, w + 48, 1.5);
+          ctx.restore();
+          // v18.5.11 Forged Cut-In Frame around Boss Phase 2 Eye Cut-In (kills flat fillRect bars!)
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(0.96, eA));
+          ctx.translate(0, h * 0.44);
+          ctx.transform(1, 0.055, 0, 1, 0, 0);
+          var p2Frame = self.imgs && self.imgs.ui_ult_cutin_frame;
+          if (p2Frame && p2Frame.complete && p2Frame.naturalWidth > 0) {
+            ctx.drawImage(p2Frame, -28, -66, w + 56, 132);
+          } else {
+            ctx.fillStyle = bCol;
+            ctx.fillRect(-24, -46, w + 48, 4.5);
+            ctx.fillRect(-24, 41.5, w + 48, 4.5);
+          }
+          ctx.restore();
+        }
+        // v18.5.11 Horned Colossus Boss Rage Emblem Slam Stamp on Phase 2 Burst!
+        var rageEmb = self.imgs && self.imgs.ui_boss_rage_emblem;
+        if (rageEmb && rageEmb.complete && rageEmb.naturalWidth > 0 && burstP < 0.86) {
+          var emP = burstP / 0.86;
+          var emSlam = emP < 0.16 ? (1.72 - (emP / 0.16) * 0.72) : (1.0 + Math.sin(emP * Math.PI) * 0.05);
+          var emAlpha = emP < 0.12 ? (emP / 0.12) : (emP > 0.72 ? Math.max(0, (1 - emP) / 0.28) : 1);
+          var emSz = Math.round(Math.min(132, h * 0.34) * emSlam);
+          var emX = w * 0.5;
+          var emY = h * 0.42;
+          ctx.save();
+          ctx.globalAlpha = emAlpha * 0.96;
+          var emGlow = self.getGlowStamp('#fff2c4', bCol);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = emAlpha * 0.72;
+          ctx.drawImage(emGlow, emX - emSz * 0.85, emY - emSz * 0.85, emSz * 1.7, emSz * 1.7);
+          ctx.restore();
+          ctx.drawImage(rageEmb, emX - emSz * 0.5, emY - emSz * 0.5, emSz, emSz);
           ctx.restore();
         }
       }
@@ -929,23 +1006,40 @@ Object.assign(FCL.BATTLE, {
           ctx.moveTo(seamX + slant, bandTop - 4);
           ctx.lineTo(seamX - slant, bandTop + bandH + 4);
           ctx.stroke();
-          // Central VS Clash Emblem
-          var vsPop = vsIn < 1 ? (1.45 - vsIn * 0.45) : (1.0 + Math.sin(self.t * 18) * 0.04);
+          // v18.5.6 Central Forged Crossed-Swords Shield VS Emblem (assets/ui/battle_vs_crest.webp!)
+          var vsPop = vsIn < 1 ? (1.48 - vsIn * 0.48) : (1.0 + Math.sin(self.t * 16) * 0.045);
           ctx.save();
           ctx.translate(seamX, bandMidY);
           ctx.scale(vsPop, vsPop);
-          ctx.fillStyle = '#120705';
-          ctx.strokeStyle = '#ffd84a';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(0, -24); ctx.lineTo(28, 0); ctx.lineTo(0, 24); ctx.lineTo(-28, 0);
-          ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.font = 'italic 900 21px "FCSerif", Georgia, serif';
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.lineWidth = 4; ctx.strokeStyle = '#090404';
-          ctx.strokeText('VS', 0, 1);
-          ctx.fillStyle = '#fff5b8';
-          ctx.fillText('VS', 0, 1);
+          var vsCrest = self.imgs && self.imgs.ui_battle_vs_crest;
+          if (vsCrest && vsCrest.complete && vsCrest.naturalWidth > 0) {
+            var vsGlow = self.getGlowStamp('#fff4c2', '#ff7824');
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.65;
+            ctx.drawImage(vsGlow, -58, -58, 116, 116);
+            ctx.restore();
+            ctx.drawImage(vsCrest, -45, -45, 90, 90);
+            ctx.font = 'italic 900 18px "FCSerif", Georgia, serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.lineWidth = 4; ctx.strokeStyle = '#080403';
+            ctx.strokeText('VS', 0, 1.5);
+            ctx.fillStyle = '#fff0b2';
+            ctx.fillText('VS', 0, 1.5);
+          } else {
+            ctx.fillStyle = '#120705';
+            ctx.strokeStyle = '#ffd84a';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, -24); ctx.lineTo(28, 0); ctx.lineTo(0, 24); ctx.lineTo(-28, 0);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.font = 'italic 900 21px "FCSerif", Georgia, serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.lineWidth = 4; ctx.strokeStyle = '#090404';
+            ctx.strokeText('VS', 0, 1);
+            ctx.fillStyle = '#fff5b8';
+            ctx.fillText('VS', 0, 1);
+          }
           ctx.restore();
           ctx.restore();
         }
@@ -976,17 +1070,21 @@ Object.assign(FCL.BATTLE, {
       ctx.restore();
     }
 
-    // v16.13 Hades / Persona 5 Live Sliding Portrait Banter Card (HD port_* portrait + Forged Obsidian Toast!)
-    if (this.speech && this.speech.unit && this.bannerT <= 0.05 && !this.duoCutIn && !this.cutIn && !this.bossIntro && !this.parryRing && !this.timedRing && !this.comicWords.length) {
+    // v18.1.1 Zone 3 Single-Slot Combat Event Banner (Screen Space)
+    if (this.renderCombatEventBanner) {
+      this.renderCombatEventBanner(ctx, w, h);
+    }
+
+    // v18.1.1 Clean Bottom-Center Cinematic Subtitle Ribbon (NEVER covers SSS rank, orbs, or heads!)
+    if (this.speech && this.speech.unit && this.bannerT <= 0.05 && !this.duoCutIn && !this.cutIn && !this.bossIntro && !this.parryRing && !this.timedRing) {
       var sp = this.speech;
       var su = sp.unit;
       var age = Math.max(0, sp.max - sp.life);
       var enter = Math.min(1, age / 0.16);
       var easeIn = 1 - Math.pow(1 - enter, 3);
-      var spA = sp.life > 0.30 ? enter : Math.max(0, sp.life / 0.30);
+      var spA = sp.life > 0.28 ? enter : Math.max(0, sp.life / 0.28);
       var isHero = (su.side === 'hero');
-      var accent = sp.col || (isHero ? '#ffd84a' : '#ff4d66');
-      // Resolve HD portrait from STORY_PORTRAIT_MAP (lazy-cache in this.imgs if needed)
+      var accent = sp.col || (isHero ? '#e6b24a' : '#ff4d66');
       var pm = (FCL.CONFIG && FCL.CONFIG.STORY_PORTRAIT_MAP) || {};
       var portKey = (su.asset && pm[su.asset]) ? pm[su.asset] : null;
       var pImg = (portKey && this.imgs) ? this.imgs[portKey] : null;
@@ -999,32 +1097,29 @@ Object.assign(FCL.BATTLE, {
       if (!pImg || !pImg.complete || !pImg.naturalWidth) pImg = (this.imgs && su.asset) ? this.imgs[su.asset] : null;
       ctx.save();
       ctx.globalAlpha = spA;
-      ctx.font = '700 11px "FCNarrow", sans-serif';
-      var rawTxtW = ctx.measureText(sp.text).width;
-      var cardW = Math.min(isHero ? 304 : 292, Math.max(176, rawTxtW + 66));
-      var cardH = 40;
-      var slideOff = (1 - easeIn) * (isHero ? -36 : 36);
-      // v16.16: Place Boss banter in open center-left sky (zero collision with Boss Intent Pill & HP bar on right!)
-      var styleClearX = ((this.stylePts || 0) > 0 || (this.styleFeed && this.styleFeed.length)) ? 174 : 16;
-      var bossSafeX = Math.max(styleClearX, Math.min(w * 0.56 - cardW, w - cardW - 236));
-      var cx0 = isHero ? (styleClearX + slideOff) : (bossSafeX + slideOff);
-      var cy0 = isHero ? 56 : 50;
+      var spPrefix = (su.name || '').toUpperCase() + ': ';
+      ctx.font = '700 10.5px "FCNarrow", sans-serif';
+      var lineW = ctx.measureText(spPrefix + sp.text).width;
+      var cardH = 26;
+      var cardW = Math.min(w - 28, Math.max(196, lineW + 46));
+      var cx0 = Math.round((w - cardW) * 0.5);
+      var cy0 = Math.round(h - cardH - 6 + (1 - easeIn) * 8);
       this._lastSpeechRect = { left: cx0, right: cx0 + cardW, top: cy0, bottom: cy0 + cardH, w: w };
-      // Drop shadow + Forged Obsidian-Gold Panel
-      self.roundRect(ctx, cx0 + 2, cy0 + 3, cardW, cardH, 10);
-      ctx.fillStyle = 'rgba(6, 3, 5, 0.72)'; ctx.fill();
-      var bgGrad = ctx.createLinearGradient(cx0, cy0, cx0 + cardW, cy0 + cardH);
-      bgGrad.addColorStop(0, isHero ? 'rgba(20, 12, 8, 0.95)' : 'rgba(28, 8, 14, 0.95)');
-      bgGrad.addColorStop(1, 'rgba(11, 7, 10, 0.94)');
-      self.roundRect(ctx, cx0, cy0, cardW, cardH, 10);
+
+      var bgGrad = ctx.createLinearGradient(cx0, cy0, cx0 + cardW, cy0);
+      bgGrad.addColorStop(0, 'rgba(12, 7, 6, 0.76)');
+      bgGrad.addColorStop(0.15, isHero ? 'rgba(18, 11, 8, 0.90)' : 'rgba(26, 8, 12, 0.90)');
+      bgGrad.addColorStop(0.85, isHero ? 'rgba(18, 11, 8, 0.90)' : 'rgba(26, 8, 12, 0.90)');
+      bgGrad.addColorStop(1, 'rgba(12, 7, 6, 0.76)');
+      self.roundRect(ctx, cx0, cy0, cardW, cardH, 6);
       ctx.fillStyle = bgGrad; ctx.fill();
-      ctx.strokeStyle = accent; ctx.lineWidth = 2.0; ctx.stroke();
-      // Portrait Frame (left for Hero, right for Boss/Enemy)
-      var pSz = 32;
-      var px = isHero ? (cx0 + 5) : (cx0 + cardW - pSz - 5);
-      var py = cy0 + 4;
+      ctx.strokeStyle = accent; ctx.lineWidth = 1.2; ctx.stroke();
+
+      var pSz = 20;
+      var px = cx0 + 4, py = cy0 + 3;
       ctx.save();
-      self.roundRect(ctx, px, py, pSz, pSz, 7);
+      ctx.beginPath();
+      ctx.arc(px + pSz * 0.5, py + pSz * 0.5, pSz * 0.5, 0, Math.PI * 2);
       ctx.fillStyle = '#140b08'; ctx.fill();
       ctx.clip();
       if (pImg && pImg.complete && pImg.naturalWidth > 0) {
@@ -1034,18 +1129,20 @@ Object.assign(FCL.BATTLE, {
         ctx.drawImage(pImg, px + (pSz - dw) * 0.5, py + Math.min(0, (pSz - dh) * 0.14), dw, dh);
       }
       ctx.restore();
-      self.roundRect(ctx, px, py, pSz, pSz, 7);
-      ctx.strokeStyle = accent; ctx.lineWidth = 1.6; ctx.stroke();
-      // Speaker Name Header + Dialogue Line
-      var txL = isHero ? (cx0 + pSz + 12) : (cx0 + 10);
-      var txMaxW = cardW - pSz - 22;
+      ctx.beginPath();
+      ctx.arc(px + pSz * 0.5, py + pSz * 0.5, pSz * 0.5, 0, Math.PI * 2);
+      ctx.strokeStyle = accent; ctx.lineWidth = 1.3; ctx.stroke();
+
+      var txL = px + pSz + 8;
+      var txMaxW = cardW - pSz - 18;
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       ctx.font = 'italic 900 10px "FCSerif", Georgia, serif';
+      var prefW = Math.min(txMaxW * 0.42, ctx.measureText(spPrefix).width);
       ctx.fillStyle = accent;
-      ctx.fillText((su.name || '').toUpperCase(), txL, cy0 + 12, txMaxW);
+      ctx.fillText(spPrefix, txL, cy0 + cardH * 0.52, prefW);
       ctx.font = '700 10.5px "FCNarrow", sans-serif';
-      ctx.fillStyle = '#fff3d6';
-      ctx.fillText(sp.text, txL, cy0 + 28, txMaxW);
+      ctx.fillStyle = '#f8ecd4';
+      ctx.fillText(sp.text, txL + prefW + 2, cy0 + cardH * 0.52, Math.max(40, txMaxW - prefW - 2));
       ctx.restore();
     }
 
@@ -1239,184 +1336,95 @@ Object.assign(FCL.BATTLE, {
         ctx.save();
         ctx.fillStyle = '#07030e';
         ctx.fillRect(0, 0, w, h);
+        // v18.1.3 TRUE FULLSCREEN 16:9 ANIME FLIPBOOK CINEMA (Zero black veil, zero static pasted sprites!)
+        var colA = (dc.duo && dc.duo.colA) ? dc.duo.colA : '#ff9426';
+        var colB = (dc.duo && dc.duo.colB) ? dc.duo.colB : '#ffd84a';
+        var insX = Math.min(2.0, fb.fw * 0.006);
+        var insY = Math.min(2.0, fb.fh * 0.008);
+        var srcW = fb.fw - insX * 2;
+        var srcH = fb.fh - insY * 2;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+
         if (fbAr < 1.35) {
-          var bgSc = Math.max(w / fb.fw, h / fb.fh) * (zoomF * 1.08);
-          var bw = fb.fw * bgSc, bh = fb.fh * bgSc;
+          var bgSc = Math.max(w / srcW, h / srcH) * (zoomF * 1.12);
+          var bw = srcW * bgSc, bh = srcH * bgSc;
           ctx.save();
-          ctx.globalAlpha = 0.34;
-          ctx.drawImage(img, sx, sy, fb.fw, fb.fh, (w - bw) * 0.5 + shX * 0.5, (h - bh) * 0.5 + shY * 0.5, bw, bh);
+          ctx.globalAlpha = 0.36;
+          ctx.drawImage(img, sx + insX, sy + insY, srcW, srcH, (w - bw) * 0.5 + shX * 0.5, (h - bh) * 0.5 + shY * 0.5, bw, bh);
           ctx.restore();
-          var fgSc = Math.min(w / fb.fw, (h - 32) / fb.fh) * zoomF;
-          var dw = fb.fw * fgSc, dh = fb.fh * fgSc;
+          var fgSc = Math.min(w / srcW, (h - 24) / srcH) * zoomF;
+          var dw = srcW * fgSc, dh = srcH * fgSc;
           var dx = (w - dw) * 0.5 + shX, dy = (h - dh) * 0.5 + shY;
-          ctx.drawImage(img, sx, sy, fb.fw, fb.fh, dx, dy, dw, dh);
+          ctx.drawImage(img, sx + insX, sy + insY, srcW, srcH, dx, dy, dw, dh);
           if (blendNext > 0.01) {
             ctx.save();
-            ctx.globalAlpha = blendNext * 0.65;
-            ctx.drawImage(img, nx, ny, fb.fw, fb.fh, dx, dy, dw, dh);
+            ctx.globalAlpha = blendNext * 0.62;
+            ctx.drawImage(img, nx + insX, ny + insY, srcW, srcH, dx, dy, dw, dh);
             ctx.restore();
           }
-          ctx.strokeStyle = (dc.duo && dc.duo.colA) ? dc.duo.colA : 'rgba(255,206,72,0.8)';
-          ctx.lineWidth = 2.5;
-          ctx.strokeRect(dx, Math.max(15, dy), dw, Math.min(h - 30, dh));
         } else {
-          // 16:9 edge-to-edge full-bleed widescreen cover with 1px safety inset to avoid any atlas bleed
-          var scale = Math.max(w / fb.fw, h / fb.fh) * zoomF;
-          var dw = fb.fw * scale, dh = fb.fh * scale;
+          // 16:9 edge-to-edge full-bleed widescreen cover with sub-frame cross-dissolve & punch zoom!
+          var scale = Math.max(w / srcW, h / srcH) * zoomF;
+          var dw = srcW * scale, dh = srcH * scale;
           var dx = (w - dw) * 0.5 + shX, dy = (h - dh) * 0.5 + shY;
-          var insX = Math.min(1.5, fb.fw * 0.004), insY = Math.min(1.5, fb.fh * 0.004);
-          // v16.8: Pure 100% HD Procedural Storm Backdrop (zero 320x180 blurry flipbook ghost!)
+          ctx.drawImage(img, sx + insX, sy + insY, srcW, srcH, dx, dy, dw, dh);
+          if (blendNext > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = blendNext * 0.60;
+            ctx.drawImage(img, nx + insX, ny + insY, srcW, srcH, dx, dy, dw, dh);
+            ctx.restore();
+          }
         }
-        var colA = (dc.duo && dc.duo.colA) ? dc.duo.colA : '#ff9426';
-        var colB = (dc.duo && dc.duo.colB) ? dc.duo.colB : '#38e8ff';
-        // v16.9 Epic Seven HD Duo Backdrop: live darkened arena + dramatic clash wedges + concentric shockwave rings!
-        var arenaKey = (this.cfg && this.cfg.bg) || 'bg_lava';
-        var arenaImg = (this.imgs && (this.imgs[arenaKey] || this.imgs.bg_lava)) || null;
-        ctx.fillStyle = '#09040a';
-        ctx.fillRect(0, 0, w, h);
-        if (arenaImg && arenaImg.complete && arenaImg.naturalWidth > 0) {
-          var aSc = Math.max(w / arenaImg.naturalWidth, h / arenaImg.naturalHeight) * (1.12 + prog * 0.10);
-          var aw = arenaImg.naturalWidth * aSc, ah = arenaImg.naturalHeight * aSc;
-          ctx.save();
-          ctx.globalAlpha = 0.38;
-          ctx.drawImage(arenaImg, (w - aw) * 0.5 + shX * 0.6, (h - ah) * 0.5 + shY * 0.6, aw, ah);
-          ctx.restore();
-        }
-        var bgSp = ctx.createLinearGradient(0, 0, w, h);
-        bgSp.addColorStop(0, 'rgba(20, 7, 5, 0.72)');
-        bgSp.addColorStop(0.50, 'rgba(14, 6, 18, 0.52)');
-        bgSp.addColorStop(1, 'rgba(9, 6, 18, 0.76)');
-        ctx.fillStyle = bgSp;
-        ctx.fillRect(0, 0, w, h);
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = 0.38;
-        var glL = this.getGlowStamp(colA, null);
-        ctx.drawImage(glL, -w * 0.12, -h * 0.18, w * 0.76, h * 1.36);
-        var glR = this.getGlowStamp(colB, null);
-        ctx.drawImage(glR, w * 0.36, -h * 0.18, w * 0.76, h * 1.36);
-        // Tapered anime speed-wedges converging on clash center
-        for (var wd = 0; wd < 20; wd++) {
-          var wa = (wd / 20) * Math.PI * 2 + prog * 0.25;
-          var wSp = (wd % 2 === 0) ? 0.022 : 0.011;
-          ctx.fillStyle = (wd % 2 === 0) ? colA : colB;
-          ctx.globalAlpha = (wd % 3 === 0) ? 0.24 : 0.13;
-          ctx.beginPath();
-          ctx.moveTo(w * 0.5 + Math.cos(wa) * (w * 0.12) + shX, h * 0.5 + Math.sin(wa) * (h * 0.14) + shY);
-          ctx.lineTo(w * 0.5 + Math.cos(wa - wSp) * (w * 0.78) + shX, h * 0.5 + Math.sin(wa - wSp) * (w * 0.78) + shY);
-          ctx.lineTo(w * 0.5 + Math.cos(wa + wSp) * (w * 0.78) + shX, h * 0.5 + Math.sin(wa + wSp) * (w * 0.78) + shY);
-          ctx.closePath();
-          ctx.fill();
-        }
-        // Dual shockwave clash rings + sparks
-        var ringR1 = h * (0.18 + prog * 0.42);
-        var ringR2 = h * (0.11 + prog * 0.28);
-        ctx.strokeStyle = '#fff5cc';
-        ctx.globalAlpha = Math.max(0.15, 0.78 - prog * 0.45);
-        ctx.lineWidth = 3.2;
-        ctx.beginPath(); ctx.arc(w * 0.5 + shX, h * 0.5 + shY, ringR1, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = colA;
-        ctx.globalAlpha = Math.max(0.18, 0.65 - prog * 0.35);
-        ctx.lineWidth = 5.5;
-        ctx.beginPath(); ctx.arc(w * 0.5 + shX, h * 0.5 + shY, ringR2, 0, Math.PI * 2); ctx.stroke();
-        for (var em = 0; em < 28; em++) {
-          var ea = (em / 28) * Math.PI * 2 + prog * 0.55;
-          var er0 = w * (0.07 + ((em * 0.17 + prog * 1.45) % 0.44));
-          var er1 = er0 + 28 + (em % 4) * 16;
-          ctx.strokeStyle = (em % 2 === 0) ? colA : '#fff5cc';
-          ctx.globalAlpha = 0.68;
-          ctx.lineWidth = (em % 3 === 0) ? 2.8 : 1.5;
-          ctx.beginPath();
-          ctx.moveTo(w * 0.5 + Math.cos(ea) * er0 + shX, h * 0.5 + Math.sin(ea) * er0 * 0.68 + shY);
-          ctx.lineTo(w * 0.5 + Math.cos(ea) * er1 + shX, h * 0.5 + Math.sin(ea) * er1 * 0.68 + shY);
-          ctx.stroke();
-        }
-        ctx.restore();
-        var sprA = dc.hA ? (this.getUnitSpriteImg ? this.getUnitSpriteImg(dc.hA, true) : (this.imgs[dc.hA.asset + '_atk'] || this.imgs[dc.hA.asset])) : null;
-        var sprB = dc.hB ? (this.getUnitSpriteImg ? this.getUnitSpriteImg(dc.hB, true) : (this.imgs[dc.hB.asset + '_atk'] || this.imgs[dc.hB.asset])) : null;
-        if (dc.hA && dc.hA.skinCol) colA = dc.hA.skinCol;
-        if (dc.hB && dc.hB.skinCol) colB = dc.hB.skinCol;
-        var clashProg = Math.min(1, dc.t / Math.max(0.18, (fb.impactFrame / fb.fps)));
-        var clashEase = 1 - Math.pow(1 - clashProg, 3);
-        var postRecoil = (fIdx >= fb.impactFrame) ? Math.sin(Math.min(1, (fIdx - fb.impactFrame) / Math.max(2, postFrames)) * Math.PI) * 18 : 0;
-        var dvg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.16, w * 0.5, h * 0.5, w * 0.65);
-        dvg.addColorStop(0, 'rgba(8,4,14,0.0)');
-        dvg.addColorStop(1, 'rgba(8,4,14,0.74)');
+
+        // Subtle outer cinematic framing vignette (center 65% remains 100% pure vivid flipbook art!)
+        var dvg = ctx.createRadialGradient(w * 0.5, h * 0.48, h * 0.34, w * 0.5, h * 0.5, w * 0.68);
+        dvg.addColorStop(0, 'rgba(8, 4, 6, 0)');
+        dvg.addColorStop(0.75, 'rgba(8, 4, 6, 0.18)');
+        dvg.addColorStop(1, 'rgba(6, 3, 4, 0.62)');
         ctx.fillStyle = dvg;
         ctx.fillRect(0, 0, w, h);
+
+        // Edge-only additive kinetic sparks + impact bloom pulse (never obscures the flipbook center)
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        for (var sl = 0; sl < 18; sl++) {
-          var sa = (Math.PI * 2 * sl) / 18 + prog * 0.35;
-          ctx.strokeStyle = (sl % 2 === 0) ? colA : colB;
-          ctx.globalAlpha = 0.28;
-          ctx.lineWidth = (sl % 3 === 0) ? 2.4 : 1.2;
+        for (var em = 0; em < 16; em++) {
+          var ea = (em / 16) * Math.PI * 2 + prog * 0.42;
+          var er0 = w * (0.32 + ((em * 0.13 + prog * 1.1) % 0.26));
+          var er1 = er0 + 24 + (em % 3) * 14;
+          ctx.strokeStyle = (em % 2 === 0) ? colA : '#fff5cc';
+          ctx.globalAlpha = 0.42;
+          ctx.lineWidth = (em % 3 === 0) ? 2.2 : 1.2;
           ctx.beginPath();
-          ctx.moveTo(w * 0.5 + Math.cos(sa) * (w * 0.16), h * 0.5 + Math.sin(sa) * (h * 0.16));
-          ctx.lineTo(w * 0.5 + Math.cos(sa) * (w * 0.72), h * 0.5 + Math.sin(sa) * (h * 0.72));
+          ctx.moveTo(w * 0.5 + Math.cos(ea) * er0 + shX, h * 0.5 + Math.sin(ea) * er0 * 0.58 + shY);
+          ctx.lineTo(w * 0.5 + Math.cos(ea) * er1 + shX, h * 0.5 + Math.sin(ea) * er1 * 0.58 + shY);
           ctx.stroke();
         }
-        ctx.restore();
-        var hDrawH = Math.round(h * (0.72 + clashEase * 0.06));
-        if (sprA && sprA.complete && sprA.naturalWidth > 0) {
-          var aW = Math.round(hDrawH * (sprA.naturalWidth / sprA.naturalHeight));
-          var ax = (-aW * 0.5) + (w * 0.05 + aW * 0.5) * clashEase - postRecoil + shX;
-          var ay = h * 0.52 - hDrawH * 0.5 + shY;
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          var gA = this.getGlowStamp(colA, '#ffffff');
-          ctx.globalAlpha = 0.52;
-          ctx.drawImage(gA, ax - aW * 0.16, ay - hDrawH * 0.10, aW * 1.32, hDrawH * 1.20);
-          ctx.restore();
-          ctx.drawImage(sprA, ax, ay, aW, hDrawH);
-        }
-        if (sprB && sprB.complete && sprB.naturalWidth > 0) {
-          var bW = Math.round(hDrawH * (sprB.naturalWidth / sprB.naturalHeight));
-          var bx = (w + bW * 0.5) - (w * 0.05 + bW * 0.5) * clashEase + postRecoil + shX;
-          var by = h * 0.52 - hDrawH * 0.5 + shY;
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          var gB = this.getGlowStamp(colB, '#ffffff');
-          ctx.globalAlpha = 0.52;
-          ctx.drawImage(gB, bx - bW * 1.16, by - hDrawH * 0.10, bW * 1.32, hDrawH * 1.20);
-          ctx.restore();
-          ctx.save();
-          ctx.translate(bx, by);
-          ctx.scale(-1, 1);
-          ctx.drawImage(sprB, 0, 0, bW, hDrawH);
-          ctx.restore();
-        }
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        var coreR = Math.round(h * (fIdx >= fb.impactFrame ? 0.52 : (0.18 + clashEase * 0.22)));
-        var cSt = this.getGlowStamp('#ffffff', colA);
-        ctx.globalAlpha = fIdx >= fb.impactFrame ? 0.92 : (0.45 + clashEase * 0.35);
-        ctx.drawImage(cSt, w * 0.5 - coreR + shX, h * 0.5 - coreR + shY, coreR * 2, coreR * 2);
-        ctx.restore();
-
         if (fIdx >= fb.impactFrame) {
           var ip = Math.min(1, (fIdx - fb.impactFrame + 1) / Math.max(3, postFrames));
-          this.drawVfxCell16(ctx, 2, 0, w * 0.52, h * 0.50, Math.max(w, h) * (0.46 + ip * 0.54), ip * 1.1, (1 - ip * 0.65) * 0.78, 1);
-          this.drawVfxCell16(ctx, this.vfxCellForColor(dc.duo && dc.duo.colA), 2, w * 0.50, h * 0.50, Math.max(w, h) * (0.50 + ip * 0.42), -0.35 + ip * 0.8, (1 - ip * 0.72) * 0.68, 1);
+          this.drawVfxCell16(ctx, 2, 0, w * 0.50, h * 0.48, Math.max(w, h) * (0.38 + ip * 0.42), ip * 0.9, (1 - ip * 0.72) * 0.58, 1);
         }
+        ctx.restore();
 
-        // Cinema letterbox bars with duo-matched molten hairline
-        ctx.fillStyle = '#07030e';
-        ctx.fillRect(0, 0, w, 14);
-        ctx.fillRect(0, h - 14, w, 14);
-        ctx.fillStyle = (dc.duo && dc.duo.colA) ? dc.duo.colA : 'rgba(255, 206, 72, 0.78)';
-        ctx.fillRect(0, 14, w, 1.8);
-        ctx.fillRect(0, h - 15.8, w, 1.8);
+        // Crisp cinema letterbox rails
+        ctx.fillStyle = '#070305';
+        ctx.fillRect(0, 0, w, 12);
+        ctx.fillRect(0, h - 12, w, 12);
+        ctx.fillStyle = colA;
+        ctx.globalAlpha = 0.78;
+        ctx.fillRect(0, 12, w, 1.5);
+        ctx.fillRect(0, h - 13.5, w, 1.5);
+        ctx.globalAlpha = 1;
 
-        // Entry burst flash (0.00 -> 0.14s)
-        if (dc.t < 0.14) {
-          var ea = 1 - (dc.t / 0.14);
-          ctx.fillStyle = 'rgba(255, 228, 128, ' + (ea * 0.72).toFixed(3) + ')';
+        // Sharp entry flash (0.00 -> 0.13s)
+        if (dc.t < 0.13) {
+          var eaFlash = 1 - (dc.t / 0.13);
+          ctx.fillStyle = 'rgba(255, 232, 152, ' + (eaFlash * 0.68).toFixed(3) + ')';
           ctx.fillRect(0, 0, w, h);
         }
 
-        // Climax white-gold transition ramp (final 20% of playback -> merges invisibly into duoExitFlash!)
-        var climaxStart = Math.max(fb.impactFrame + 1, Math.floor(fb.frames * 0.80));
+        // Climax white-gold transition ramp into live arena explosion
+        var climaxStart = Math.max(fb.impactFrame + 1, Math.floor(fb.frames * 0.82));
         if (fIdx >= climaxStart) {
           var cf = Math.min(1, (dc.t - (climaxStart / fb.fps)) / Math.max(0.12, (fb.frames - climaxStart) / fb.fps));
           var cg = ctx.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, w * 0.65);
@@ -1427,19 +1435,43 @@ Object.assign(FCL.BATTLE, {
           ctx.fillRect(0, 0, w, h);
         }
 
-        // Sleek floating title ribbon (top-left) + skip hint (bottom-right)
-        if (dc.t > 0.12 && fIdx < fb.frames - 2) {
-          ctx.font = 'italic 900 14px "FCSerif", Georgia, serif';
-          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(8, 4, 14, 0.92)';
-          ctx.strokeText('ДУЭТ • ' + dc.duo.name, 16, 30);
-          ctx.fillStyle = '#ffe866';
-          ctx.fillText('ДУЭТ • ' + dc.duo.name, 16, 30);
-
-          ctx.font = '700 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-          ctx.textAlign = 'right';
-          ctx.fillStyle = 'rgba(255, 240, 200, 0.75)';
-          ctx.fillText('ТАП — ПРОПУСК ▸', w - 14, h - 25);
+        // v18.1.3 Sculpted Winged Golden-Bronze Duo Title Banner at bottom-center (center 100% open!)
+        if (dc.t > 0.10 && fIdx < fb.frames - 2) {
+          var banEnter = Math.min(1, (dc.t - 0.10) / 0.18);
+          var banEase = 1 - Math.pow(1 - banEnter, 3);
+          var banImg = this.imgs && this.imgs.ui_duo_banner;
+          ctx.save();
+          ctx.globalAlpha = banEnter;
+          if (banImg && banImg.complete && banImg.naturalWidth > 0) {
+            var bW = Math.min(w * 0.56, 460);
+            var bH = Math.round(bW * (banImg.naturalHeight / banImg.naturalWidth));
+            var bX = (w - bW) * 0.5;
+            var bY = h - bH - 14 + (1 - banEase) * 26;
+            ctx.drawImage(banImg, bX, bY, bW, bH);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = '900 ' + Math.round(Math.max(8.5, bH * 0.105)) + 'px "FCNarrow", sans-serif';
+            ctx.fillStyle = '#e8ba62';
+            ctx.fillText(((dc.hA ? dc.hA.name : '') + (dc.hB && dc.hB !== dc.hA ? (' + ' + dc.hB.name) : '')).toUpperCase(), w * 0.5, bY + bH * 0.37, bW * 0.44);
+            ctx.font = 'italic 900 ' + Math.round(Math.max(13, bH * 0.185)) + 'px "FCSerif", Georgia, serif';
+            ctx.lineWidth = 3.8;
+            ctx.strokeStyle = '#070303';
+            ctx.strokeText(dc.duo.name, w * 0.5, bY + bH * 0.58, bW * 0.46);
+            ctx.fillStyle = '#fff5d4';
+            ctx.fillText(dc.duo.name, w * 0.5, bY + bH * 0.58, bW * 0.46);
+          } else {
+            ctx.font = 'italic 900 16px "FCSerif", Georgia, serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(8, 4, 10, 0.94)';
+            ctx.strokeText(dc.duo.name, w * 0.5, h - 34);
+            ctx.fillStyle = '#ffe866';
+            ctx.fillText(dc.duo.name, w * 0.5, h - 34);
+          }
+          ctx.font = '700 9.5px "FCNarrow", sans-serif';
+          ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+          ctx.fillStyle = 'rgba(255, 240, 200, 0.72)';
+          ctx.fillText('ТАП — ПРОПУСК ▸', w - 14, 24);
+          ctx.restore();
         }
         ctx.restore();
       }

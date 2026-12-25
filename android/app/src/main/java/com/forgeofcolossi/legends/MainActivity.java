@@ -136,7 +136,6 @@ public class MainActivity extends Activity {
             return emptyResponse("text/plain", "UTF-8", 403, "Forbidden");
         }
 
-        // Check both assets/www/<rel> (standard build-apk.yml) and assets/<rel> (fallback)
         String[] candidates = new String[]{"www/" + rel, rel};
         String foundPath = null;
         InputStream stream = null;
@@ -265,6 +264,9 @@ public class MainActivity extends Activity {
             }
 
             byte[] data = out.toByteArray();
+            if (data.length == 0) {
+                return null;
+            }
             Map<String, String> headers = new HashMap<>(baseHeaders);
             headers.put("Accept-Ranges", "bytes");
             headers.put("Content-Range", "bytes " + start + "-" + (start + data.length - 1L) + "/" + total);
@@ -568,4 +570,3 @@ public class MainActivity extends Activity {
         }
     }
 }
-

@@ -2507,3 +2507,4261 @@
   border-color: #fff2a8;
   box-shadow: 0 0 8px rgba(120, 240, 255, 0.65);
 }
+
+
+/* === v18.1.1 STAGE 1.1: FORGED ART BOSS BAR & UNTRUNCATED BATTLE HUD === */
+#battle-hud-top #bat-boss-bar.is-forged-art {
+  width: 336px;
+  min-width: 244px;
+  max-width: 46%;
+  -webkit-flex: 1 1 272px;
+  flex: 1 1 272px;
+  margin: -2px 4px 0 4px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+.bb-art-wrap {
+  position: relative;
+  width: 100%;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-align-items: center;
+  align-items: center;
+}
+.bb-art-head {
+  width: 84%;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  margin-bottom: -4px;
+  z-index: 6;
+  pointer-events: none;
+}
+#bat-boss-bar.is-forged-art .bb-name-wrap {
+  display: -webkit-inline-flex;
+  display: inline-flex;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 10px 2px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgba(12, 7, 5, 0.15) 0%, rgba(16, 9, 6, 0.94) 16%, rgba(16, 9, 6, 0.94) 84%, rgba(12, 7, 5, 0.15) 100%);
+  border-bottom: 1px solid rgba(212, 160, 74, 0.55);
+  font-family: "FCSerif", Georgia, serif;
+  font-size: 11px;
+  font-weight: 900;
+  color: #f8e3b0;
+  text-shadow: 0 1px 3px #000, 0 0 6px rgba(0, 0, 0, 0.95);
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+.bb-lv-tag {
+  font-style: normal;
+  font-family: "FCNarrow", sans-serif;
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #d9a75c;
+  opacity: 0.95;
+}
+.bb-exec-tag {
+  padding: 0 5px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #e02034, #8f0e1c);
+  border: 1px solid #ffe478;
+  color: #fff6c4;
+  font-family: "FCNarrow", sans-serif;
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+  animation: bbExecPulse 0.8s ease-in-out infinite alternate;
+}
+@keyframes bbExecPulse {
+  from { opacity: 0.82; transform: scale(0.98); }
+  to   { opacity: 1; transform: scale(1.04); }
+}
+.bb-frame-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 920 / 203;
+  max-height: 74px;
+}
+.bb-track-slot {
+  position: absolute;
+  left: 9.86%;
+  right: 9.86%;
+  top: 46.28%;
+  height: 25.73%;
+  background: linear-gradient(180deg, #160706 0%, #0d0404 100%);
+  overflow: hidden;
+  z-index: 1;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.92);
+}
+.bb-ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(180deg, #ffe785 0%, #d48a1e 100%);
+  transition: width 0.42s ease-out;
+  z-index: 1;
+}
+#bat-boss-bar.is-forged-art .bb-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(180deg, #ff5e3a 0%, #cf1e1a 42%, #860d12 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 160, 0.45), 0 0 8px rgba(255, 68, 28, 0.55);
+  transition: width 0.22s ease;
+  z-index: 2;
+}
+#bat-boss-bar.is-forged-art.is-enraged .bb-fill {
+  background: linear-gradient(180deg, #ff822e 0%, #e81c28 45%, #7c0814 100%);
+}
+.bb-shield-strip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 3.5px;
+  background: linear-gradient(90deg, #5ceeff, #b8faff);
+  z-index: 4;
+  transition: width 0.22s ease;
+}
+.bb-phase-notches {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.bb-phase-notch {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #fff4b2;
+  box-shadow: 0 0 4px #ffb82e;
+}
+.bb-frame-img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  z-index: 4;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.85));
+}
+.bb-hp-overlay {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 46.28%;
+  height: 25.73%;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  z-index: 5;
+  pointer-events: none;
+  font-family: "FCNarrow", sans-serif;
+  font-size: 10.5px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #fff6e4;
+  text-shadow: 0 1px 2px #000, 0 0 4px #000, 1px 0 2px #000, -1px 0 2px #000;
+  letter-spacing: 0.4px;
+}
+#bat-boss-bar.is-forged-art .bb-sub-row {
+  margin-top: -5px;
+  padding: 0 10px;
+  gap: 5px;
+  width: 100%;
+  position: relative;
+  z-index: 6;
+}
+#bat-boss-bar.is-forged-art .bb-sub-left {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-flex-wrap: nowrap;
+  flex-wrap: nowrap;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+.bb-pip.is-imm {
+  background: #b8dcff !important;
+  border-color: #ffffff !important;
+}
+.bb-status-row {
+  display: -webkit-inline-flex;
+  display: inline-flex;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 3px;
+}
+.bb-st-chip {
+  display: -webkit-inline-flex;
+  display: inline-flex;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(14, 8, 6, 0.92);
+  border: 1px solid #d99b2e;
+  font-family: "FCNarrow", sans-serif;
+  font-size: 8.5px;
+  font-weight: 900;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.bb-st-chip em {
+  font-style: normal;
+  color: #fff5dc;
+  opacity: 0.92;
+}
+#bat-boss-bar.is-forged-art .bb-sk-orb {
+  width: 21px;
+  height: 21px;
+  border-width: 1.5px;
+}
+#bat-boss-bar.is-forged-art .bb-sk-ico {
+  width: 15px;
+  height: 15px;
+}
+
+/* === UNTRUNCATED ACTIVE HERO PANEL (#bat-actor-info) WITH FORGED OBSIDIAN TEXTURE === */
+#battle-dock #bat-actor-info {
+  min-width: 216px !important;
+  max-width: 264px !important;
+  padding: 5px 10px 5px 6px !important;
+  background: linear-gradient(180deg, rgba(24, 15, 11, 0.94), rgba(11, 7, 6, 0.96)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  border: 1.8px solid #b5843c !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 224, 150, 0.25) !important;
+  border-radius: 8px !important;
+}
+#battle-dock .ba-head-row {
+  gap: 5px !important;
+  -webkit-flex-wrap: nowrap;
+  flex-wrap: nowrap;
+}
+#battle-dock .ba-name {
+  font-size: 12.5px !important;
+  letter-spacing: 0.15px !important;
+  -webkit-flex: 1 1 auto !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+#battle-dock .ba-cls {
+  -webkit-flex: 0 0 auto !important;
+  flex: 0 0 auto !important;
+  font-size: 8.5px !important;
+  padding: 1px 5px !important;
+  background: rgba(14, 9, 7, 0.88) !important;
+  border-radius: 4px !important;
+}
+@media (min-width: 960px) {
+  #battle-hud-top #bat-boss-bar.is-forged-art {
+    width: 440px;
+    max-width: 48%;
+  }
+  .bb-frame-box { max-height: 92px; }
+  .bb-hp-overlay { font-size: 12px; }
+  #battle-hud-top #bat-boss-bar.is-forged-art .bb-name-wrap { font-size: 12.5px; }
+  #battle-dock #bat-actor-info {
+    min-width: 274px !important;
+    max-width: 326px !important;
+    padding: 7px 12px 7px 8px !important;
+  }
+  #battle-dock .ba-name { font-size: 14.5px !important; }
+}
+@media (max-width: 720px) {
+  #battle-hud-top #bat-boss-bar.is-forged-art {
+    min-width: 204px;
+    max-width: 42%;
+  }
+  #battle-dock #bat-actor-info {
+    min-width: 196px !important;
+    max-width: 232px !important;
+  }
+  #battle-dock .ba-name { font-size: 11.5px !important; }
+}
+#app-shell.is-portrait #battle-hud-top #bat-boss-bar.is-forged-art {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  -webkit-flex: 1 0 100%;
+  flex: 1 0 100%;
+  margin: 2px 0 0 0;
+}
+
+
+/* === v18.1.2 STAGE 1.2: FORGED CIRCULAR BRONZE HERO PORTRAIT MEDALLION === */
+#battle-dock .ba-port-wrap.is-medallion {
+  position: relative !important;
+  width: 58px !important;
+  height: 58px !important;
+  -webkit-flex: 0 0 58px !important;
+  flex: 0 0 58px !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 50% !important;
+  overflow: visible !important;
+  padding: 0 !important;
+  margin-right: 4px !important;
+}
+#battle-dock .ba-port-wrap.is-medallion .ba-port-inner {
+  position: absolute;
+  top: 15%;
+  left: 15%;
+  width: 70%;
+  height: 70%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 34%, #4f2c17 0%, #190c08 72%, #0a0504 100%);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.88);
+  z-index: 1;
+}
+#battle-dock .ba-port-wrap.is-medallion.is-foe .ba-port-inner {
+  background: radial-gradient(circle at 50% 34%, #5c1618 0%, #1c0708 75%, #0c0404 100%);
+}
+#battle-dock .ba-port-wrap.is-medallion .ba-img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: 50% 12% !important;
+  border-radius: 50% !important;
+  display: block;
+}
+#battle-dock .ba-port-wrap.is-medallion .ba-medallion-frame {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.88));
+}
+#battle-dock .ba-port-wrap.is-medallion.is-foe .ba-medallion-frame {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.88)) drop-shadow(0 0 5px rgba(235, 52, 68, 0.55));
+}
+#battle-dock .ba-port-wrap.is-medallion .ba-lv-pin {
+  z-index: 4 !important;
+  bottom: -2px !important;
+  right: -2px !important;
+  border-radius: 50% !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  line-height: 16px !important;
+  background: linear-gradient(180deg, #3c2214, #140a07) !important;
+  border: 1.4px solid #e0a944 !important;
+  color: #fff2c6 !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.9) !important;
+}
+@media (min-width: 960px) {
+  #battle-dock .ba-port-wrap.is-medallion {
+    width: 72px !important;
+    height: 72px !important;
+    -webkit-flex: 0 0 72px !important;
+    flex: 0 0 72px !important;
+    margin-right: 8px !important;
+  }
+}
+@media (max-width: 720px) {
+  #battle-dock .ba-port-wrap.is-medallion {
+    width: 50px !important;
+    height: 50px !important;
+    -webkit-flex: 0 0 50px !important;
+    flex: 0 0 50px !important;
+  }
+}
+
+
+/* === v18.1.3 STAGE 1.3: FORGED GOTHIC-BRONZE SQUARE SKILL DOCK === */
+#bat-skill-dock {
+  gap: 8px !important;
+  -webkit-align-items: flex-end !important;
+  align-items: flex-end !important;
+}
+#bat-skill-dock .bat-sk-btn {
+  position: relative !important;
+  width: 62px !important;
+  min-width: 62px !important;
+  max-width: 62px !important;
+  height: 62px !important;
+  -webkit-flex: 0 0 62px !important;
+  flex: 0 0 62px !important;
+  margin-left: 0 !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  display: -webkit-flex !important;
+  display: flex !important;
+  -webkit-align-items: center !important;
+  align-items: center !important;
+  -webkit-justify-content: center !important;
+  justify-content: center !important;
+}
+#bat-skill-dock .bat-sk-btn .bsk-sq-art {
+  position: relative !important;
+  width: 44px !important;
+  height: 44px !important;
+  -webkit-flex: 0 0 44px !important;
+  flex: 0 0 44px !important;
+  border-radius: 4px !important;
+  overflow: hidden !important;
+  border: none !important;
+  background: #120906 !important;
+  z-index: 1;
+}
+#bat-skill-dock .bat-sk-btn .bsk-sq-art .sk-svg,
+#bat-skill-dock .bat-sk-btn .bsk-sq-art img,
+#bat-skill-dock .bat-sk-btn .bsk-sq-art i {
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+}
+#bat-skill-dock .bat-sk-btn .bsk-art-frame {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.88));
+}
+#bat-skill-dock .bat-sk-btn.is-ult .bsk-art-frame {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 8px rgba(255, 206, 68, 0.72));
+}
+#bat-skill-dock .bat-sk-btn.is-combo .bsk-art-frame {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 8px rgba(72, 232, 255, 0.80));
+}
+#bat-skill-dock .bat-sk-btn.is-lava-burning .bsk-art-frame {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 8px rgba(255, 82, 28, 0.85));
+}
+#bat-skill-dock .bat-sk-btn.is-cryo-frozen .bsk-art-frame {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 8px rgba(108, 240, 255, 0.85));
+}
+#bat-skill-dock .bat-sk-btn:disabled {
+  background: transparent !important;
+  opacity: 0.68 !important;
+  filter: grayscale(0.55) brightness(0.75) !important;
+}
+#bat-skill-dock .bat-sk-btn .bsk-sq-ov {
+  position: absolute !important;
+  top: 9px !important;
+  right: 9px !important;
+  bottom: 9px !important;
+  left: 9px !important;
+  border-radius: 4px !important;
+  background: rgba(8, 4, 4, 0.80) !important;
+  z-index: 3 !important;
+}
+#bat-skill-dock .bat-sk-btn .bsk-sq-tag {
+  z-index: 4 !important;
+  bottom: -6px !important;
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, rgba(28, 16, 10, 0.96), rgba(12, 7, 5, 0.98)) !important;
+  border: 1px solid #b5843c !important;
+  color: #f8e4b4 !important;
+  font-size: 9.5px !important;
+  padding: 1px 6px !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.9) !important;
+}
+#bat-skill-dock .bat-sk-btn .bsk-combo,
+#bat-skill-dock .bat-sk-btn .bsk-ult-tag,
+#bat-skill-dock .bat-sk-btn .bsk-cryo-ice,
+#bat-skill-dock .bat-sk-btn .bsk-lava-burn,
+#bat-skill-dock .bat-sk-btn .bsk-dragon-ctr,
+#bat-skill-dock .bat-sk-btn .bsk-hp-cost {
+  z-index: 5 !important;
+}
+@media (min-width: 960px) {
+  #bat-skill-dock { gap: 12px !important; }
+  #bat-skill-dock .bat-sk-btn {
+    width: 82px !important;
+    min-width: 82px !important;
+    max-width: 82px !important;
+    height: 82px !important;
+    -webkit-flex: 0 0 82px !important;
+    flex: 0 0 82px !important;
+  }
+  #bat-skill-dock .bat-sk-btn .bsk-sq-art {
+    width: 58px !important;
+    height: 58px !important;
+    -webkit-flex: 0 0 58px !important;
+    flex: 0 0 58px !important;
+  }
+  #bat-skill-dock .bat-sk-btn .bsk-sq-ov { top: 12px !important; right: 12px !important; bottom: 12px !important; left: 12px !important; }
+  #bat-skill-dock .bat-sk-btn .bsk-sq-tag { font-size: 10.5px !important; padding: 1.5px 8px !important; }
+}
+@media (max-width: 720px) {
+  #bat-skill-dock { gap: 6px !important; }
+  #bat-skill-dock .bat-sk-btn {
+    width: 54px !important;
+    min-width: 54px !important;
+    max-width: 54px !important;
+    height: 54px !important;
+    -webkit-flex: 0 0 54px !important;
+    flex: 0 0 54px !important;
+  }
+  #bat-skill-dock .bat-sk-btn .bsk-sq-art {
+    width: 38px !important;
+    height: 38px !important;
+    -webkit-flex: 0 0 38px !important;
+    flex: 0 0 38px !important;
+  }
+  #bat-skill-dock .bat-sk-btn .bsk-sq-ov { top: 8px !important; right: 8px !important; bottom: 8px !important; left: 8px !important; }
+}
+
+
+/* === v18.2.1 STAGE 2.1: 100% FORGED ART CITADEL (ZERO NEON CSS PILLS!) === */
+@keyframes forgedForgeBreath {
+  0%, 100% { filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 6px rgba(232, 168, 56, 0.34)); }
+  50%      { filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 11px rgba(255, 198, 76, 0.68)); }
+}
+#view-base .base-top-hud {
+  top: 6px !important;
+  left: 10px !important;
+  right: 10px !important;
+  gap: 8px !important;
+}
+#view-base .base-title-badge {
+  padding: 5px 14px 5px 7px !important;
+  border-radius: 5px !important;
+  background: linear-gradient(180deg, rgba(28, 17, 12, 0.94), rgba(12, 8, 6, 0.97)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  border: 1.6px solid #a87b3b !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.86), inset 0 1px 0 rgba(255, 224, 150, 0.25) !important;
+  color: #f7e1ad !important;
+  letter-spacing: 0.4px;
+}
+#view-base .base-crest-thumb {
+  border-color: #c99746 !important;
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.85) !important;
+}
+#view-base .base-res-pill.is-forged-top,
+#view-base .base-hint-pill.is-forged-top,
+#view-base .base-choice-pill {
+  border-radius: 5px !important;
+  padding: 5px 11px !important;
+  background: linear-gradient(180deg, rgba(24, 16, 12, 0.94), rgba(11, 7, 6, 0.97)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  border: 1.5px solid #8e6b3a !important;
+  color: #e9d7b5 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 224, 150, 0.16) !important;
+  font-family: "FCNarrow", sans-serif !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+}
+#view-base .base-res-pill.is-forged-top em {
+  font-style: normal;
+  color: #bda47c;
+  font-weight: 700;
+}
+#view-base .base-dps-btn {
+  border-radius: 5px !important;
+  min-height: 30px !important;
+  height: 30px !important;
+  padding: 0 12px !important;
+  background: linear-gradient(180deg, rgba(46, 28, 15, 0.95), rgba(20, 11, 7, 0.98)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  border: 1.6px solid #c9943e !important;
+  color: #fae3ae !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 228, 156, 0.28) !important;
+  font-family: "FCSerif", Georgia, serif !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.3px;
+}
+
+/* === GOTHIC 6-ARCH STONE TROPHY RACK (assets/ui/trophy_rack_frame.webp) === */
+#view-base .base-trophy-rack.is-gothic-rack {
+  position: absolute !important;
+  top: 44px !important;
+  left: 10px !important;
+  bottom: auto !important;
+  z-index: 16 !important;
+  display: -webkit-flex !important;
+  display: flex !important;
+  -webkit-flex-direction: column !important;
+  flex-direction: column !important;
+  -webkit-align-items: flex-start !important;
+  align-items: flex-start !important;
+  gap: 2px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  width: 224px;
+  max-width: 34% !important;
+}
+.btr-head-tag {
+  padding: 1px 8px;
+  border-radius: 3px;
+  background: rgba(14, 9, 7, 0.92);
+  border: 1px solid rgba(178, 134, 68, 0.55);
+  font-family: "FCSerif", Georgia, serif;
+  font-size: 8.8px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  color: #d9b678;
+  text-shadow: 0 1px 2px #000;
+}
+.btr-head-tag b {
+  color: #ffe394;
+}
+.btr-arch-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 768 / 188;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.90));
+}
+.btr-rack-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+.btr-niches-grid {
+  position: absolute;
+  left: 4.1%;
+  right: 4.1%;
+  top: 25%;
+  bottom: 16%;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  -webkit-align-items: center;
+  align-items: center;
+  justify-items: center;
+}
+#view-base .base-trophy-rack.is-gothic-rack .btr-slot {
+  position: relative !important;
+  width: 80% !important;
+  height: 92% !important;
+  padding: 1px !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 4px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: -webkit-flex !important;
+  display: flex !important;
+  -webkit-align-items: center !important;
+  align-items: center !important;
+  -webkit-justify-content: center !important;
+  justify-content: center !important;
+  cursor: pointer;
+}
+#view-base .base-trophy-rack.is-gothic-rack .btr-slot img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+}
+#view-base .base-trophy-rack.is-gothic-rack .btr-slot.is-lock img {
+  opacity: 0.60 !important;
+  -webkit-filter: grayscale(0.82) sepia(0.62) brightness(1.04) contrast(1.16) !important;
+  filter: grayscale(0.82) sepia(0.62) brightness(1.04) contrast(1.16) !important;
+}
+#view-base .base-trophy-rack.is-gothic-rack .btr-slot.is-on img {
+  opacity: 1 !important;
+  -webkit-filter: drop-shadow(0 0 5px rgba(255, 206, 92, 0.78)) !important;
+  filter: drop-shadow(0 0 5px rgba(255, 206, 92, 0.78)) !important;
+}
+#view-base .base-trophy-rack.is-gothic-rack .btr-dot {
+  right: 1px !important;
+  bottom: 0 !important;
+  width: 5px !important;
+  height: 5px !important;
+}
+
+/* === FORGED OBSIDIAN-BRONZE BUILDING PLAQUES (assets/ui/citadel_plaque.webp) === */
+#view-base .pin-spire { left: 39% !important; top: 31% !important; }
+#view-base .pin-bastion { left: 17% !important; top: 56% !important; }
+#view-base .pin-forge { left: 62% !important; top: 47% !important; }
+#view-base .pin-mine { left: 83% !important; top: 54% !important; }
+#view-base .base-pin.is-forged-plaque {
+  position: absolute !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  min-width: 162px;
+  height: 44px;
+  display: -webkit-flex !important;
+  display: flex !important;
+  -webkit-align-items: center !important;
+  align-items: center !important;
+  -webkit-justify-content: center !important;
+  justify-content: center !important;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.92));
+  -webkit-animation: none !important;
+  animation: none !important;
+}
+#view-base .base-pin.is-forged-plaque.can-up:not(.is-sel) {
+  box-shadow: none !important;
+  -webkit-animation: forgedForgeBreath 2.6s ease-in-out infinite !important;
+  animation: forgedForgeBreath 2.6s ease-in-out infinite !important;
+}
+#view-base .base-pin.is-forged-plaque.has-bp:not(.is-sel) {
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.94)) drop-shadow(0 0 10px rgba(255, 206, 72, 0.74));
+}
+#view-base .base-pin.is-forged-plaque.is-sel {
+  box-shadow: none !important;
+  background: transparent !important;
+  -webkit-animation: none !important;
+  animation: none !important;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.96)) drop-shadow(0 0 12px rgba(255, 214, 96, 0.90));
+}
+.bpin-art-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 1;
+}
+.bpin-inner {
+  position: relative;
+  z-index: 2;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 6px;
+  padding: 0 17px 0 14px;
+  width: 100%;
+}
+#view-base .base-pin.is-forged-plaque .bpin-ico {
+  width: 22px !important;
+  height: 22px !important;
+  -webkit-flex: 0 0 22px !important;
+  flex: 0 0 22px !important;
+  border-radius: 4px !important;
+  background: radial-gradient(circle at 50% 35%, #321f13, #120906) !important;
+  border: 1.3px solid #b8873c !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8) !important;
+}
+#view-base .base-pin.is-forged-plaque .bpin-txt b {
+  font-family: "FCSerif", Georgia, serif !important;
+  font-size: 10.2px !important;
+  font-weight: 900 !important;
+  color: #f9e3ad !important;
+  text-shadow: 0 1px 2px #000 !important;
+  letter-spacing: 0.2px;
+}
+#view-base .base-pin.is-forged-plaque .bpin-txt em {
+  font-family: "FCNarrow", sans-serif !important;
+  font-size: 9px !important;
+  font-weight: 800 !important;
+  color: #ccb58e !important;
+  text-shadow: 0 1px 2px #000 !important;
+}
+#view-base .base-pin.is-forged-plaque.has-bp .bpin-txt em {
+  color: #ffe27c !important;
+}
+#view-base .base-pin.is-forged-plaque .bpin-dot.is-bp-dot {
+  top: -5px !important;
+  right: 2px !important;
+  z-index: 4 !important;
+}
+
+/* === UNIFIED FORGED CITADEL BOTTOM DOCK (IMPERIAL GOLD ART ПАКИ + DARK BRONZE) === */
+#view-base .base-dock-left {
+  gap: 6px !important;
+}
+#view-base .base-forged-btn {
+  position: relative !important;
+  min-height: 40px !important;
+  height: 40px !important;
+  padding: 0 12px !important;
+  margin-right: 0 !important;
+  border-radius: 5px !important;
+  border-image: none !important;
+  background: linear-gradient(180deg, rgba(36, 24, 17, 0.96) 0%, rgba(16, 10, 8, 0.98) 100%), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  border: 1.6px solid #8f6b39 !important;
+  color: #ecdab8 !important;
+  box-shadow: 0 3px 0 #090504, 0 5px 14px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 224, 152, 0.20) !important;
+  font-family: "FCSerif", Georgia, serif !important;
+  font-size: 11px !important;
+  letter-spacing: 0.4px;
+}
+#view-base .base-forged-btn .bf-gem {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-right: 4px;
+  box-shadow: 0 0 6px currentColor;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+/* Real Forged Gold Art Button Plate (assets/ui/forged_btn_gold.webp) */
+.is-art-gold-cta {
+  position: relative !important;
+  padding: 0 !important;
+  margin-right: 0 !important;
+  border: none !important;
+  border-image: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  display: -webkit-inline-flex !important;
+  display: inline-flex !important;
+  -webkit-align-items: center !important;
+  align-items: center !important;
+  -webkit-justify-content: center !important;
+  justify-content: center !important;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.90)) drop-shadow(0 0 8px rgba(242, 184, 62, 0.34));
+}
+.is-art-gold-cta:disabled {
+  opacity: 0.56 !important;
+  filter: grayscale(0.75) brightness(0.72) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.8)) !important;
+}
+.is-art-gold-cta .cta-art-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 1;
+}
+.is-art-gold-cta .cta-art-inner {
+  position: relative;
+  z-index: 2;
+  display: -webkit-inline-flex;
+  display: inline-flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 18px;
+  font-family: "FCSerif", Georgia, serif;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #fff6d8;
+  text-shadow: 0 1px 3px #090402, 0 0 6px rgba(0, 0, 0, 0.92);
+}
+#view-base .base-packs-btn.is-art-gold-cta {
+  min-width: 114px !important;
+  min-height: 42px !important;
+  height: 42px !important;
+}
+#view-base .base-claim-btn.is-art-gold-cta {
+  min-width: 108px !important;
+  min-height: 36px !important;
+  height: 36px !important;
+}
+
+/* === FORGED TRIBUTE CHEST BOX (ZERO NEON CAPSULES!) === */
+#view-base .base-tribute-box.is-forged-tribute {
+  border-radius: 6px !important;
+  background: linear-gradient(180deg, rgba(28, 18, 12, 0.95), rgba(12, 8, 6, 0.98)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  border: 1.6px solid #8f6b39 !important;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 224, 150, 0.18) !important;
+  padding: 6px 10px !important;
+}
+#view-base .base-tribute-box.is-forged-tribute.is-ready {
+  border-color: #e4b24c !important;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.90), 0 0 14px rgba(236, 178, 62, 0.34) !important;
+}
+#view-base .base-tribute-box.is-forged-tribute .bt-t {
+  color: #f3d796 !important;
+  font-family: "FCSerif", Georgia, serif !important;
+}
+#view-base .base-tribute-box.is-forged-tribute .rew-chip {
+  border-radius: 4px !important;
+  background: rgba(14, 9, 7, 0.92) !important;
+  border: 1.2px solid #7a5c34 !important;
+  color: #f4e2bc !important;
+  box-shadow: none !important;
+}
+#view-base .base-drawer {
+  border-radius: 6px !important;
+  background: linear-gradient(180deg, rgba(30, 19, 13, 0.97), rgba(13, 8, 6, 0.99)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  border: 1.8px solid #b5843c !important;
+}
+@media (min-width: 960px) {
+  #view-base .base-trophy-rack.is-gothic-rack { width: 296px; top: 48px !important; }
+  #view-base .base-pin.is-forged-plaque { min-width: 196px; height: 52px; }
+  #view-base .base-pin.is-forged-plaque .bpin-txt b { font-size: 12px !important; }
+  #view-base .base-pin.is-forged-plaque .bpin-txt em { font-size: 10.5px !important; }
+}
+@media (max-width: 720px) {
+  #view-base .base-trophy-rack.is-gothic-rack { width: 196px; top: 40px !important; }
+  #view-base .base-pin.is-forged-plaque { min-width: 144px; height: 40px; }
+  #view-base .base-pin.is-forged-plaque .bpin-txt b { font-size: 9.5px !important; }
+  #view-base .base-pin.is-forged-plaque .bpin-txt em { font-size: 8.5px !important; }
+}
+#app-shell.is-portrait #view-base .pin-bastion { left: 26% !important; top: 38% !important; }
+#app-shell.is-portrait #view-base .pin-spire   { left: 74% !important; top: 38% !important; }
+#app-shell.is-portrait #view-base .pin-forge   { left: 26% !important; top: 56% !important; }
+#app-shell.is-portrait #view-base .pin-mine    { left: 74% !important; top: 56% !important; }
+
+
+/* === v18.2.2 STAGE 2.2: FORGED ART CRUCIBLE SLOTS & CHEST OPENING MODAL === */
+@keyframes smeltMoltenFlash {
+  0%   { filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 18px rgba(255, 198, 72, 0.95)) brightness(1.32); }
+  100% { filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 7px rgba(242, 162, 54, 0.34)) brightness(1); }
+}
+#view-base .base-drawer.is-forged-smelt {
+  padding: 7px 10px !important;
+  gap: 8px !important;
+}
+#view-base .base-drawer.is-forged-smelt .smelt-head {
+  font-family: "FCSerif", Georgia, serif !important;
+  font-size: 11px !important;
+  letter-spacing: 0.45px;
+  color: #f6dc9e !important;
+  margin-bottom: 6px !important;
+  text-shadow: 0 1px 3px #000;
+}
+#view-base .base-drawer.is-forged-smelt .smelt-grid {
+  gap: 8px !important;
+  -webkit-align-items: stretch;
+  align-items: stretch;
+}
+#view-base .smelt-btn.is-forged-crucible {
+  position: relative !important;
+  -webkit-flex: 1 1 0 !important;
+  flex: 1 1 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  min-height: 92px;
+  display: -webkit-flex !important;
+  display: flex !important;
+  -webkit-align-items: stretch;
+  align-items: stretch;
+  -webkit-justify-content: center;
+  justify-content: center;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.90));
+  transition: transform 90ms ease, filter 140ms ease;
+}
+#view-base .smelt-btn.is-forged-crucible.ok {
+  background: transparent !important;
+  border: none !important;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 7px rgba(242, 152, 48, 0.38));
+}
+#view-base .smelt-btn.is-forged-crucible.is-smelt-flash {
+  -webkit-animation: smeltMoltenFlash 0.55s ease-out !important;
+  animation: smeltMoltenFlash 0.55s ease-out !important;
+}
+#view-base .smelt-btn.is-forged-crucible:disabled {
+  opacity: 0.58 !important;
+  filter: grayscale(0.52) brightness(0.76) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.82)) !important;
+}
+#view-base .smelt-btn.is-forged-crucible:active:not(:disabled) {
+  -webkit-transform: translateY(2px) scale(0.975);
+  transform: translateY(2px) scale(0.975);
+}
+.smb-art-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 1;
+}
+.smb-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  padding: 13px 16px 10px;
+  gap: 3px;
+}
+.smb-title {
+  font-family: "FCSerif", Georgia, serif;
+  font-size: 9.8px;
+  font-weight: 900;
+  letter-spacing: 0.25px;
+  text-align: center;
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.smb-recipe-row {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  gap: 6px;
+}
+.smb-mat {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  -webkit-flex: 1 1 0;
+  flex: 1 1 0;
+}
+.smb-mat-nm {
+  font-family: "FCNarrow", sans-serif;
+  font-size: 8.6px;
+  font-weight: 800;
+  color: #dfd0b4;
+  text-shadow: 0 1px 2px #000;
+  line-height: 1.05;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.smb-qty {
+  font-family: "FCNarrow", sans-serif;
+  font-size: 9.5px;
+  font-weight: 900;
+  line-height: 1;
+}
+.smb-qty.is-ok { color: #ffe384; }
+.smb-qty.is-low { color: #ff7e88; }
+.smb-qty.is-out-qty { color: #fff2c4; }
+.smb-arrow {
+  color: #ff9c38;
+  font-size: 13px;
+  font-weight: 900;
+  text-shadow: 0 0 6px rgba(255, 130, 32, 0.75);
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+}
+.smb-cost-bar {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  padding-top: 2px;
+  border-top: 1px solid rgba(182, 132, 62, 0.34);
+  gap: 4px;
+}
+.smb-cost-tag {
+  display: -webkit-inline-flex;
+  display: inline-flex;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 3px;
+  font-family: "FCNarrow", sans-serif;
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #ffd866;
+}
+.smb-act-lbl {
+  font-family: "FCSerif", Georgia, serif;
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.35px;
+  color: #e6b862;
+}
+#view-base .smelt-btn.is-forged-crucible:disabled .smb-act-lbl {
+  color: #a68c74;
+}
+
+/* === FORGED CHEST OPENING / HAMMER STRIKE MODAL (ZERO GLOSSY PURPLE BUTTON!) === */
+#forge-strike-modal .fsm-card {
+  border-radius: 7px !important;
+  border: 2px solid #b8843a !important;
+  background: linear-gradient(180deg, rgba(28, 17, 12, 0.97), rgba(12, 7, 6, 0.99)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.95), 0 0 22px rgba(218, 148, 46, 0.26) !important;
+}
+#forge-strike-modal .fsm-card.is-perfect-glow {
+  border-color: #ffe27c !important;
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.96), 0 0 28px rgba(255, 206, 72, 0.62) !important;
+}
+#forge-strike-modal .fsm-kicker {
+  border-radius: 4px !important;
+  background: rgba(16, 10, 7, 0.92) !important;
+  border: 1px solid #8f6b39 !important;
+  color: #d9bc88 !important;
+  letter-spacing: 0.1em;
+}
+#forge-strike-modal .fsm-stage {
+  height: 196px !important;
+  border-radius: 6px !important;
+  border: 1.8px solid #8c622b !important;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85);
+}
+#forge-strike-modal .fsm-bonus {
+  color: #e9d1a4 !important;
+  font-family: "FCNarrow", sans-serif;
+  font-size: 11px !important;
+  letter-spacing: 0.2px;
+}
+#forge-strike-modal .fsm-hit-btn.is-art-gold-cta {
+  width: 268px !important;
+  max-width: 86% !important;
+  min-height: 46px !important;
+  height: 46px !important;
+  padding: 0 !important;
+  line-height: 1 !important;
+  display: -webkit-inline-flex !important;
+  display: inline-flex !important;
+}
+#forge-strike-modal .fsm-hit-btn.is-art-gold-cta.is-sweet {
+  -webkit-transform: scale(1.04) !important;
+  transform: scale(1.04) !important;
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 14px rgba(255, 212, 82, 0.85)) !important;
+}
+#forge-strike-modal .fsm-hit-btn.is-art-gold-cta.is-res-perfect:disabled {
+  opacity: 1 !important;
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 16px rgba(255, 216, 86, 0.88)) !important;
+}
+#forge-strike-modal .fsm-hit-btn.is-art-gold-cta.is-res-done:disabled {
+  opacity: 0.92 !important;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.90)) !important;
+}
+#forge-strike-modal .fsm-hit-btn.is-art-gold-cta .cta-art-inner {
+  font-size: 12.5px !important;
+  letter-spacing: 0.6px;
+}
+@media (max-width: 720px) {
+  #view-base .smelt-btn.is-forged-crucible { min-height: 82px; }
+  .smb-inner { padding: 10px 12px 8px; }
+  .smb-title { font-size: 9px; }
+  .smb-mat-nm { font-size: 8px; }
+}
+
+
+/* === v18.2.3 STAGE 2.3: FORGED BACK ART, ZERO CLIPPINGS, HUB OVERHAUL & UNIFIED CARDS === */
+
+/* 1. Fix 2.2 Audit Bug #2: Never show neon green rectangle around Forged Gold Button */
+#forge-strike-modal .fsm-hit-btn.is-art-gold-cta,
+#forge-strike-modal .fsm-hit-btn.is-art-gold-cta.is-sweet,
+#forge-strike-modal .fsm-hit-btn.is-art-gold-cta:disabled {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+
+/* 2. REAL Forged Iron & Bronze Back Button (assets/ui/forged_back_btn.webp — replaces red ↩!) */
+.btn-comic-back {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: url('../assets/ui/forged_back_btn.webp') center/contain no-repeat !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.88));
+  transition: transform 90ms ease, filter 120ms ease !important;
+}
+.btn-comic-back span {
+  font-size: 0 !important;
+  color: transparent !important;
+  opacity: 0 !important;
+}
+.btn-comic-back:active {
+  -webkit-transform: scale(0.92) !important;
+  transform: scale(0.92) !important;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.92)) brightness(1.15);
+}
+@media (min-width: 960px) {
+  .btn-comic-back { width: 42px !important; height: 42px !important; min-width: 42px !important; }
+}
+
+/* 3. Fix ЗАДАНИЯ notification badge clipping onto Settings button */
+#bottom-nav .bnav-btn {
+  overflow: visible !important;
+}
+#bottom-nav .bnav-btn .bnav-badge {
+  top: 2px !important;
+  right: 5px !important;
+  min-width: 17px !important;
+  height: 17px !important;
+  line-height: 15px !important;
+  font-size: 9.5px !important;
+  border: 1.5px solid #160904 !important;
+  background: linear-gradient(180deg, #ffe270, #c97c10) !important;
+  color: #160904 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85) !important;
+}
+
+/* 4. MODE HUB ("ВЫБЕРИТЕ БОЙ"): Full-Height Story Flagship + Clean Dual Bottom Strip */
+#view-modes .modes-wrap {
+  padding-bottom: 6px !important;
+  gap: 6px !important;
+}
+#view-modes #modes-grid {
+  gap: 7px !important;
+  padding: 4px !important;
+  -webkit-flex: 1 1 0 !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+}
+#view-modes #modes-grid > .poster-tall {
+  margin-left: 0 !important;
+  border-radius: 7px !important;
+  border: 1.6px solid #8a6434 !important;
+  background: linear-gradient(180deg, rgba(24, 15, 11, 0.95), rgba(11, 7, 6, 0.98)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.86) !important;
+  overflow: hidden !important;
+}
+#view-modes #modes-grid > .poster-story-hero {
+  -webkit-flex: 1.38 1 0 !important;
+  flex: 1.38 1 0 !important;
+  border-color: #d6a042 !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.90), 0 0 14px rgba(218, 158, 52, 0.24) !important;
+}
+#view-modes .poster-banner {
+  background: linear-gradient(180deg, rgba(34, 21, 14, 0.96), rgba(14, 9, 7, 0.98)) !important;
+  border-bottom: 1.4px solid #7d5b2e !important;
+  padding: 5px 8px !important;
+  position: relative;
+}
+#view-modes .poster-banner::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2.5px;
+  background: #d6a042;
+}
+#view-modes .poster-banner.red::before { background: #d64538; }
+#view-modes .poster-banner.cyan::before { background: #48a8d8; }
+#view-modes .poster-banner.orange::before { background: #e07b2c; }
+#view-modes .poster-banner span {
+  color: #f8e2ae !important;
+  text-shadow: 0 1px 3px #000 !important;
+  letter-spacing: 0.4px;
+}
+#view-modes .poster-timer-bar {
+  border-radius: 4px !important;
+  background: rgba(14, 9, 7, 0.92) !important;
+  border: 1.2px solid #9e7538 !important;
+  color: #f4dfae !important;
+  font-style: normal !important;
+}
+#view-modes .poster-timer-bar.gold {
+  border-color: #e6b248 !important;
+  color: #ffe89e !important;
+}
+.modes-bottom-row {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: stretch;
+  align-items: stretch;
+  gap: 7px;
+  width: 100%;
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+}
+.daily-hub-banner,
+#view-modes .rift-hub-banner {
+  margin: 0 !important;
+  padding: 7px 12px !important;
+  border-radius: 7px !important;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  color: #f5e6c8;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.85) !important;
+  transition: transform 90ms ease;
+}
+.daily-hub-banner {
+  -webkit-flex: 0.95 1 0;
+  flex: 0.95 1 0;
+  min-width: 0;
+  background-color: #16110b;
+  border: 1.6px solid #96723a;
+  border-left: 3.5px solid #59b86c;
+}
+#view-modes .rift-hub-banner {
+  -webkit-flex: 1.35 1 0 !important;
+  flex: 1.35 1 0 !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  border: 1.6px solid #8a56a8 !important;
+  border-left: 3.5px solid #b866e8 !important;
+}
+.daily-hub-banner:active { -webkit-transform: scale(0.99); transform: scale(0.99); }
+.dhb-left { min-width: 0; -webkit-flex: 1 1 0; flex: 1 1 0; }
+.dhb-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(14, 24, 16, 0.92);
+  border: 1px solid rgba(98, 196, 114, 0.55);
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  color: #9ae8aa;
+}
+.dhb-title {
+  margin-top: 2px;
+  font-family: "FCSerif", Georgia, serif;
+  font-size: 13px;
+  font-weight: 900;
+  color: #f9e4b2;
+  text-shadow: 0 1px 3px #000;
+}
+.dhb-desc {
+  font-size: 9.5px;
+  color: #d7c7aa;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dhb-right {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-align-items: flex-end;
+  align-items: flex-end;
+  gap: 3px;
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+}
+.dhb-stat {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(12, 8, 6, 0.90);
+  border: 1px solid #8a6b38;
+  font-size: 8.8px;
+  font-weight: 900;
+  color: #e6d4b0;
+  display: -webkit-inline-flex;
+  display: inline-flex;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 3px;
+}
+.dhb-go {
+  font-family: "FCSerif", Georgia, serif;
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #8ee89f;
+  text-shadow: 0 1px 2px #000;
+}
+@media (max-width: 720px) {
+  .modes-bottom-row { gap: 5px; }
+  .dhb-title, #view-modes .rhb-title { font-size: 11.5px !important; }
+  .dhb-desc, #view-modes .rhb-desc { font-size: 8.5px !important; }
+}
+#app-shell.is-portrait .modes-bottom-row {
+  -webkit-flex-direction: column;
+  flex-direction: column;
+}
+
+/* 5. IMPERIAL PACK MODAL (#pack-modal): Zero top/bottom clipping + Single CTA */
+#pack-modal .cm-card {
+  padding: 8px 12px 10px !important;
+  max-height: 92vh !important;
+  overflow-y: auto !important;
+  border-radius: 8px !important;
+  border: 2px solid #b5843c !important;
+}
+#pack-modal .pkm-head {
+  gap: 8px !important;
+  -webkit-flex-wrap: nowrap;
+  flex-wrap: nowrap;
+}
+#pack-modal #pkm-luck-pill {
+  padding: 3px 10px !important;
+  border-radius: 5px !important;
+  background: rgba(16, 10, 8, 0.92) !important;
+  border: 1.2px solid #8c6632 !important;
+  font-size: 9.8px !important;
+  letter-spacing: 0.25px !important;
+  white-space: nowrap;
+  display: -webkit-inline-flex;
+  display: inline-flex;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 5px;
+}
+#pack-modal .pkm-cards-stage {
+  overflow: visible !important;
+  padding: 4px 0 !important;
+  -webkit-flex: 1 1 auto !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+}
+#pack-modal .pkm-chests {
+  width: 100%;
+  gap: 10px !important;
+  -webkit-align-items: stretch !important;
+  align-items: stretch !important;
+}
+#pack-modal .pkm-chest-card {
+  padding: 10px 12px 10px !important;
+  border-radius: 8px !important;
+  border: 1.8px solid #8f6b39 !important;
+  background: linear-gradient(180deg, rgba(30, 19, 13, 0.95), rgba(12, 8, 6, 0.98)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  display: -webkit-flex !important;
+  display: flex !important;
+  -webkit-flex-direction: column !important;
+  flex-direction: column !important;
+  -webkit-align-items: center !important;
+  align-items: center !important;
+  -webkit-justify-content: space-between !important;
+  justify-content: space-between !important;
+  overflow: visible !important;
+}
+#pack-modal .pkm-chest-card.is-grand {
+  border-color: #d9a446 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.90), 0 0 14px rgba(226, 168, 56, 0.22) !important;
+}
+#pack-modal .pkm-ch-hot {
+  top: 6px !important;
+  right: 8px !important;
+  padding: 2px 8px !important;
+  border-radius: 4px !important;
+  font-size: 9.5px !important;
+  z-index: 6 !important;
+}
+#pack-modal .pkm-ch-img {
+  height: 76px !important;
+  max-height: 76px !important;
+  width: auto !important;
+  margin: 2px auto 4px !important;
+  object-fit: contain;
+}
+#pack-modal .pkm-ch-meta {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+.pkm-ch-cta {
+  margin-top: 5px;
+  display: -webkit-inline-flex;
+  display: inline-flex;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 16px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, rgba(44, 28, 16, 0.98), rgba(18, 11, 7, 0.99));
+  border: 1.5px solid #b5843c;
+  color: #f9e3ad;
+  font-family: "FCSerif", Georgia, serif;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.85);
+}
+.pkm-ch-cta.is-gold {
+  background: linear-gradient(180deg, #b57718 0%, #6b3c08 100%);
+  border-color: #f8d068;
+  color: #fff8de;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.88), 0 0 10px rgba(242, 184, 56, 0.34);
+}
+#pack-modal .pkm-foot.is-chest-select {
+  display: none !important;
+}
+
+/* 6. ZERO BOTTOM/TOP CLIPPINGS: Arena Ladder, Adventures, Challenges, Daily, Quests, Find Modal */
+#view-arena {
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 16px !important;
+}
+#view-arena #arena-list {
+  overflow: visible !important;
+  -webkit-flex: 0 0 auto !important;
+  flex: 0 0 auto !important;
+}
+#view-arena .ar-ladder {
+  margin: 4px 10px 14px !important;
+  padding: 7px 9px 9px !important;
+  border-radius: 6px !important;
+  border: 1.5px solid #8a6434 !important;
+  -webkit-flex: 0 0 auto !important;
+  flex: 0 0 auto !important;
+}
+#view-arena .ar-lad-item {
+  padding: 4px 4px !important;
+  min-height: 36px !important;
+}
+#view-adventures .mode-list-wrap,
+#view-challenges .mode-list-wrap,
+#view-daily .mode-list-wrap,
+#view-quests #quests-list,
+#view-quests .mode-list-wrap {
+  padding-bottom: 24px !important;
+}
+#find-modal {
+  padding-top: max(14px, env(safe-area-inset-top)) !important;
+  padding-bottom: max(14px, env(safe-area-inset-bottom)) !important;
+  -webkit-align-items: center !important;
+  align-items: center !important;
+}
+#find-modal .cm-card {
+  max-height: 82vh !important;
+  margin: auto !important;
+  border-radius: 8px !important;
+  border: 1.8px solid #b5843c !important;
+  background: linear-gradient(180deg, rgba(28, 17, 12, 0.97), rgba(12, 7, 6, 0.99)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+}
+#find-modal #fm-list {
+  padding: 6px 4px 10px 0 !important;
+}
+
+/* 7. DIABLO IV / DARKEST DUNGEON UNIFIED MODE ROW CARDS (Kill neon borders & rainbow pills!) */
+#view-daily .comic-row-v3,
+#view-arena .comic-row-v3,
+#view-challenges .comic-row-v3,
+#view-adventures .comic-row-v3,
+#view-quests .comic-row-v3 {
+  border-radius: 6px !important;
+  border: 1.5px solid #7d5b30 !important;
+  border-left: 3.5px solid var(--row-accent, #c9943e) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.84), inset 0 1px 0 rgba(255, 224, 152, 0.14) !important;
+}
+#view-arena .comic-row-v3.arena-card {
+  --row-accent: #52a4cc;
+  background: linear-gradient(92deg, rgba(22, 15, 11, 0.94), rgba(12, 8, 7, 0.97)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+}
+#view-challenges .comic-row-v3.chal-row {
+  --row-accent: #c9562e;
+}
+#view-quests .comic-row-v3.q-ready {
+  --row-accent: #e6b848;
+  border-color: #c99a3e !important;
+  background: linear-gradient(92deg, rgba(44, 30, 14, 0.95), rgba(16, 11, 7, 0.98)) !important;
+}
+#view-daily .art-row-tile,
+#view-challenges .art-row-tile,
+#view-adventures .art-row-port {
+  border-radius: 5px !important;
+  border: 1.5px solid #967038 !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.88), 0 0 10px color-mix(in srgb, var(--tile-glow, #c9943e) 28%, transparent) !important;
+}
+#view-daily .rew-chip,
+#view-arena .rew-chip,
+#view-challenges .rew-chip,
+#view-adventures .rew-chip,
+#view-quests .rew-chip {
+  border-radius: 4px !important;
+  background: rgba(14, 9, 7, 0.92) !important;
+  border: 1.2px solid #785a32 !important;
+  color: #f3e2be !important;
+  box-shadow: none !important;
+}
+#view-arena .ar-pill {
+  border-radius: 5px !important;
+  background: rgba(16, 10, 8, 0.92) !important;
+  border: 1.3px solid #8a6434 !important;
+  color: #f0dcb4 !important;
+}
+
+
+/* === v18.2.4 STAGE 2.4: FORGED 7-DAY CALENDAR (ZERO SCROLL!) & IMPERIAL HALL OF FAME === */
+
+/* 1. 7-DAY LOGIN CALENDAR (#login-modal): 3x2 + Full-Height Day 7 Jackpot on ONE screen */
+#login-modal .lg-card {
+  width: 96% !important;
+  max-width: 820px !important;
+  max-height: 94vh !important;
+  padding: 10px 14px 10px !important;
+  border-radius: 8px !important;
+  border: 2px solid #b8843a !important;
+  background: linear-gradient(180deg, rgba(28, 17, 12, 0.97), rgba(11, 7, 5, 0.99)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.95), 0 0 24px rgba(212, 152, 48, 0.22) !important;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+}
+#login-modal .lg-sub {
+  font-size: 10px !important;
+  color: #dbc6a2 !important;
+  margin: 2px 0 7px !important;
+  text-align: center;
+}
+#login-modal .lg-grid {
+  display: -webkit-flex !important;
+  display: flex !important;
+  -webkit-flex-direction: row !important;
+  flex-direction: row !important;
+  -webkit-flex-wrap: nowrap !important;
+  flex-wrap: nowrap !important;
+  -webkit-align-items: stretch !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  width: 100%;
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.lg-six-col {
+  -webkit-flex: 1.55 1 0;
+  flex: 1.55 1 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 6px;
+}
+.lg-seven-col {
+  -webkit-flex: 0.95 1 0;
+  flex: 0.95 1 0;
+  min-width: 0;
+  display: -webkit-flex;
+  display: flex;
+}
+#login-modal .lg-day.is-forged-day {
+  max-width: none !important;
+  -webkit-flex: none !important;
+  flex: none !important;
+  padding: 5px 6px 5px !important;
+  border-radius: 6px !important;
+  border: 1.5px solid #785830 !important;
+  background: linear-gradient(180deg, rgba(34, 21, 14, 0.96), rgba(14, 9, 7, 0.98)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 224, 152, 0.16) !important;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  gap: 3px;
+}
+#login-modal .lg-day.is-forged-day.is-now {
+  border-color: #f4c65c !important;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.92), 0 0 16px rgba(244, 198, 92, 0.48), inset 0 1px 0 rgba(255, 246, 200, 0.42) !important;
+  -webkit-transform: none !important;
+  transform: none !important;
+}
+#login-modal .lg-day.is-forged-day.is-done {
+  opacity: 0.56 !important;
+  filter: grayscale(0.45) !important;
+}
+.lg-day-top {
+  width: 100%;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+}
+#login-modal .lg-badge {
+  font-family: "FCSerif", Georgia, serif !important;
+  font-size: 9px !important;
+  color: #e6c278 !important;
+  letter-spacing: 0.4px;
+}
+.lg-st-dot {
+  font-size: 10px;
+  font-weight: 900;
+  color: #ffe27c;
+}
+.lg-ico-medal,
+.lg-art-box {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 6px;
+  background: radial-gradient(circle at 50% 35%, #3d2415, #120906);
+  border: 1.5px solid #a87b3b;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.85), 0 2px 6px rgba(0, 0, 0, 0.8);
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  overflow: visible;
+}
+.lg-art-box img {
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.lg-art-box.is-port img {
+  object-position: 50% 10%;
+}
+.lg-qty-tag {
+  position: absolute;
+  bottom: -4px;
+  right: -5px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: rgba(14, 8, 5, 0.96);
+  border: 1px solid #d69c3c;
+  font-style: normal;
+  font-family: "FCNarrow", sans-serif;
+  font-size: 8.5px;
+  font-weight: 900;
+  color: #fff2c4;
+  line-height: 1.25;
+}
+.lg-chips-row {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  -webkit-justify-content: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+}
+.lg-chip {
+  display: -webkit-inline-flex;
+  display: inline-flex;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(14, 9, 7, 0.92);
+  border: 1px solid rgba(154, 114, 58, 0.55);
+  font-family: "FCNarrow", sans-serif;
+  font-size: 8.4px;
+  font-weight: 800;
+  color: #f0dfb8;
+  white-space: nowrap;
+}
+.lg-chip.is-gold {
+  border-color: #d9a03c;
+  color: #ffe896;
+}
+#login-modal .lg-st {
+  font-family: "FCSerif", Georgia, serif !important;
+  font-size: 8.2px !important;
+  letter-spacing: 0.4px;
+  color: #b49a74 !important;
+}
+#login-modal .lg-day.is-now .lg-st {
+  color: #ffe278 !important;
+  text-shadow: 0 0 6px rgba(255, 212, 72, 0.65);
+}
+
+/* Day 7 Full-Height Imperial Jackpot Card with Gothic Crown Plaque */
+#login-modal .lg-day.is-forged-day7 {
+  position: relative !important;
+  width: 100% !important;
+  max-width: none !important;
+  -webkit-flex: 1 1 auto !important;
+  flex: 1 1 auto !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: stretch;
+  align-items: stretch;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.92));
+}
+#login-modal .lg-day.is-forged-day7.is-now {
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.94)) drop-shadow(0 0 14px rgba(255, 206, 72, 0.72)) !important;
+}
+.lg-d7-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 1;
+}
+.lg-d7-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 26% 14% 12%;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  gap: 4px;
+  text-align: center;
+}
+.lg-d7-kicker {
+  font-family: "FCNarrow", sans-serif;
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #e6ba64;
+}
+.lg-d7-showcase {
+  position: relative;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  gap: 6px;
+}
+.lg-d7-chest {
+  height: 54px;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 10px rgba(255, 198, 72, 0.45));
+}
+.lg-d7-hero {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1.6px solid #e6b248;
+  background: radial-gradient(circle, #461b0e, #120706);
+  overflow: visible;
+}
+.lg-d7-hero img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 10%;
+}
+.lg-d7-hero em {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #140906;
+  border: 1px solid #f0be52;
+  font-style: normal;
+  font-size: 8.5px;
+  font-weight: 900;
+  color: #ffe896;
+}
+.lg-d7-title {
+  font-family: "FCSerif", Georgia, serif;
+  font-size: 12px;
+  font-weight: 900;
+  color: #fff0b8;
+  text-shadow: 0 1px 3px #000;
+}
+#login-modal .lg-foot {
+  margin-top: 8px !important;
+}
+#login-modal .lg-claim-btn.is-art-gold-cta {
+  min-width: 236px !important;
+  height: 42px !important;
+  min-height: 42px !important;
+}
+@media (max-width: 720px) {
+  #login-modal .lg-card { padding: 7px 10px 8px !important; }
+  .lg-ico-medal, .lg-art-box { width: 32px; height: 32px; }
+  .lg-art-box img { width: 28px; height: 28px; }
+  .lg-d7-chest { height: 42px; }
+  .lg-d7-inner { padding: 24% 12% 11%; }
+  .lg-d7-title { font-size: 10.5px; }
+}
+#app-shell.is-portrait #login-modal .lg-grid {
+  -webkit-flex-direction: column !important;
+  flex-direction: column !important;
+}
+#app-shell.is-portrait .lg-d7-inner { padding: 14% 12% 10%; }
+
+/* 2. HALL OF FAME ("ЗАЛ СЛАВЫ"): Kill Excel Table -> Gothic Crown Plaque & Heraldic Cards! */
+#view-hall .ar-pill.is-forged-hl {
+  border-radius: 5px !important;
+  background: rgba(16, 10, 8, 0.92) !important;
+  border: 1.3px solid #8a6434 !important;
+  color: #e6d2ae !important;
+  font-size: 9.8px !important;
+  padding: 3px 8px !important;
+}
+#view-hall .ar-pill.is-forged-hl b { color: #ffe396; }
+#view-hall .ar-pill.is-forged-hl em { font-style: normal; color: #c7ab7c; }
+#view-hall .hl-bst-btn.is-forged-bst {
+  margin-left: auto;
+  min-height: 26px !important;
+  height: 26px !important;
+  padding: 0 10px !important;
+  border-radius: 5px !important;
+  border: 1.5px solid #b5843c !important;
+  background: linear-gradient(180deg, rgba(40, 25, 16, 0.96), rgba(16, 10, 8, 0.98)) !important;
+  color: #f8e2ae !important;
+  display: -webkit-inline-flex !important;
+  display: inline-flex !important;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Active War Banner seated inside Gothic Crown Plaque (assets/ui/hall_plaque_frame.webp) */
+#view-hall .hl-banner-box.is-crown-plaque {
+  position: relative !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  width: 100%;
+  min-height: 112px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: stretch;
+  align-items: stretch;
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.92));
+}
+#view-hall .hl-banner-box.is-crown-plaque.has-active {
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.94)) drop-shadow(0 0 10px rgba(236, 180, 62, 0.32));
+}
+.hl-plaque-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 1;
+}
+.hl-plaque-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 26px 22px 16px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-justify-content: center;
+  justify-content: center;
+}
+#view-hall .hl-b-ico {
+  border-radius: 6px !important;
+  border-color: #d9a03c !important;
+  margin-right: 8px;
+}
+#view-hall .hl-b-desc {
+  margin-top: 4px !important;
+  color: #e9d7b6 !important;
+  font-size: 9.2px !important;
+}
+
+/* Warrior's Chronicle Medallions (Replaces Excel table!) */
+#view-hall .hl-rec-box {
+  margin-top: 6px !important;
+  padding: 7px 9px !important;
+  border-radius: 6px !important;
+  border: 1.5px solid #8a6434 !important;
+  background: linear-gradient(180deg, rgba(24, 15, 11, 0.95), rgba(11, 7, 6, 0.98)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.86) !important;
+}
+#view-hall .hl-rec-head {
+  letter-spacing: 0.5px;
+  color: #f6dc9e !important;
+  border-bottom: 1px solid rgba(182, 134, 62, 0.34);
+  padding-bottom: 3px;
+  margin-bottom: 5px !important;
+}
+#view-hall .hl-rec-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px !important;
+}
+#view-hall .hl-stat.is-chronicle {
+  width: auto !important;
+  margin: 0 !important;
+  padding: 4px 6px !important;
+  border-radius: 5px !important;
+  background: linear-gradient(180deg, rgba(34, 22, 15, 0.92), rgba(14, 9, 7, 0.96)) !important;
+  border: 1.2px solid #75552d !important;
+  display: -webkit-flex !important;
+  display: flex !important;
+  -webkit-align-items: center !important;
+  align-items: center !important;
+  -webkit-justify-content: flex-start !important;
+  justify-content: flex-start !important;
+  gap: 6px !important;
+}
+.hl-st-ico {
+  width: 22px;
+  height: 22px;
+  -webkit-flex: 0 0 22px;
+  flex: 0 0 22px;
+  border-radius: 4px;
+  background: rgba(14, 8, 5, 0.95);
+  border: 1px solid #a67a3a;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+}
+.hl-st-txt {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.1;
+}
+.hl-st-txt span {
+  font-size: 8.4px !important;
+  color: #bda682 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hl-st-txt b {
+  font-family: "FCSerif", Georgia, serif !important;
+  font-size: 11.5px !important;
+  color: #ffe494 !important;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* Heraldic Seals of Glory Cards (Right Panel) */
+#view-hall .hl-right {
+  border-radius: 6px !important;
+  border: 1.6px solid #8a6434 !important;
+  background: linear-gradient(180deg, rgba(22, 14, 10, 0.92), rgba(10, 6, 5, 0.96)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  padding: 6px 8px !important;
+}
+#view-hall .hl-tr-list {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px !important;
+  padding-bottom: 14px !important;
+  -webkit-align-content: start !important;
+  align-content: start !important;
+}
+#view-hall .hl-tr-card.is-heraldic {
+  width: auto !important;
+  margin: 0 !important;
+  padding: 7px 8px !important;
+  border-radius: 6px !important;
+  border: 1.4px solid #75552d !important;
+  border-left: 3px solid #a87b3b !important;
+  background: linear-gradient(180deg, rgba(32, 20, 14, 0.96), rgba(14, 9, 7, 0.98)) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 224, 152, 0.14) !important;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  gap: 4px;
+}
+#view-hall .hl-tr-card.is-heraldic.is-ready {
+  border-color: #f0be52 !important;
+  border-left-color: #ffe478 !important;
+  background: linear-gradient(180deg, rgba(56, 36, 15, 0.96), rgba(20, 12, 7, 0.98)) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.88), 0 0 12px rgba(242, 184, 56, 0.36) !important;
+}
+#view-hall .hl-tr-card.is-heraldic.is-eq {
+  border-color: #e6b248 !important;
+  border-left-color: #fff0a8 !important;
+  background: linear-gradient(180deg, rgba(46, 30, 14, 0.96), rgba(16, 10, 7, 0.98)) !important;
+}
+#view-hall .hl-tr-card.is-heraldic .hlt-ico {
+  width: 28px;
+  height: 28px;
+  -webkit-flex: 0 0 28px;
+  flex: 0 0 28px;
+  border-radius: 5px;
+  background: radial-gradient(circle, #382114, #120906);
+  border: 1.4px solid #b5843c;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  margin-right: 6px;
+}
+.hlt-eq-tag {
+  font-style: normal;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: rgba(232, 178, 56, 0.22);
+  border: 1px solid #e6b248;
+  font-size: 7.5px;
+  color: #ffe896;
+  vertical-align: middle;
+}
+.hlt-rews {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.hlt-rchip {
+  display: -webkit-inline-flex;
+  display: inline-flex;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(14, 9, 7, 0.92);
+  border: 1px solid #6e522d;
+  font-size: 8.4px;
+  font-weight: 800;
+  color: #ead6b0;
+}
+.hlt-rchip.is-sh { border-color: #a87b3b; color: #ffe494; }
+#view-hall .hlt-btn.is-gold-claim {
+  min-width: 82px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+}
+#view-hall .hlt-btn.is-gold-claim .cta-art-inner {
+  font-size: 9.5px !important;
+  padding: 0 10px !important;
+}
+#view-hall .hlt-btn.is-equip-btn,
+#view-hall .hlt-btn.is-eq-btn {
+  min-height: 24px !important;
+  height: 24px !important;
+  padding: 0 8px !important;
+  border-radius: 4px !important;
+  font-size: 8.8px !important;
+  font-family: "FCSerif", Georgia, serif !important;
+  background: linear-gradient(180deg, rgba(40, 26, 16, 0.96), rgba(16, 10, 8, 0.98)) !important;
+  border: 1.3px solid #a87b3b !important;
+  color: #f6e0ae !important;
+}
+#view-hall .hlt-btn.is-eq-btn {
+  border-color: #f0c254 !important;
+  color: #fff2b8 !important;
+  box-shadow: 0 0 8px rgba(242, 184, 56, 0.34) !important;
+}
+.hlt-pct-pill {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(14, 9, 7, 0.92);
+  border: 1px solid #6b4e2b;
+  font-family: "FCNarrow", sans-serif;
+  font-size: 9px;
+  font-weight: 900;
+  color: #c8b28c;
+}
+@media (max-width: 720px) {
+  #view-hall .hl-tr-list { grid-template-columns: 1fr; }
+}
+
+
+/* === v18.3.1 STAGE 3.1: THRILLER INTRO & LIVING FORGED PROLOGUE (ZERO DOS CURSOR!) === */
+
+/* 1. Kill fat yellow DOS block cursor everywhere -> thin subtle warm ink caret */
+.tw-cur {
+  width: 2px !important;
+  height: 13px !important;
+  margin-left: 3px !important;
+  vertical-align: -2px !important;
+  border-radius: 1px !important;
+  background: rgba(246, 206, 118, 0.85) !important;
+  box-shadow: 0 0 4px rgba(246, 198, 92, 0.55) !important;
+}
+
+/* 2. Forged Intro Cinema Controls (Zero bright yellow/cyan CSS pills over progress bar!) */
+#intro-video-modal .ivm-skip-btn,
+#intro-video-modal .ivm-snd-btn {
+  top: 4px !important;
+  border-radius: 4px !important;
+  border-image: none !important;
+  border: 1.2px solid rgba(196, 152, 76, 0.72) !important;
+  background: linear-gradient(180deg, rgba(28, 17, 12, 0.90), rgba(12, 8, 6, 0.94)) !important;
+  color: #f4dfb0 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.85) !important;
+  font-family: "FCSerif", Georgia, serif !important;
+  font-size: 9.5px !important;
+  letter-spacing: 0.5px;
+  min-height: 22px !important;
+  height: 22px !important;
+  padding: 0 10px !important;
+  line-height: 20px !important;
+}
+
+/* 3. FULL-BLEED LIVING VN PROLOGUE (#prologue-modal) WITH FORGED DIALOGUE FRAME */
+@keyframes prBgDrift {
+  0%   { -webkit-transform: scale(1.02) translate3d(-1%, 0, 0); transform: scale(1.02) translate3d(-1%, 0, 0); }
+  100% { -webkit-transform: scale(1.10) translate3d(1%, -1%, 0); transform: scale(1.10) translate3d(1%, -1%, 0); }
+}
+@keyframes prPortPop {
+  0%   { opacity: 0; -webkit-transform: translateY(10px) scale(0.96); transform: translateY(10px) scale(0.96); }
+  100% { opacity: 1; -webkit-transform: translateY(0) scale(1); transform: translateY(0) scale(1); }
+}
+#prologue-modal {
+  padding: 0 !important;
+  background: #060304 !important;
+  z-index: 125 !important;
+}
+#prologue-modal .pr-card.is-living-vn {
+  position: relative !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)) !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: #0a0605 !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  display: -webkit-flex !important;
+  display: flex !important;
+  -webkit-flex-direction: column !important;
+  flex-direction: column !important;
+  -webkit-justify-content: space-between !important;
+  justify-content: space-between !important;
+}
+.pr-bg-layer {
+  position: absolute;
+  inset: -4%;
+  background-size: cover;
+  background-position: center 35%;
+  z-index: 0;
+  opacity: 0.88;
+  transition: background-image 0.35s ease;
+}
+.pr-bg-layer.is-drift {
+  -webkit-animation: prBgDrift 12s ease-out forwards;
+  animation: prBgDrift 12s ease-out forwards;
+}
+.pr-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(6, 3, 4, 0.72) 0%, rgba(6, 3, 4, 0.14) 32%, rgba(6, 3, 4, 0.48) 68%, rgba(5, 3, 3, 0.94) 100%),
+    radial-gradient(ellipse at 50% 42%, transparent 38%, rgba(4, 2, 3, 0.72) 100%);
+}
+#prologue-modal .pr-top-strip {
+  position: relative;
+  z-index: 4;
+  border-bottom: 1px solid rgba(196, 148, 68, 0.34) !important;
+  padding-bottom: 5px !important;
+  margin-bottom: 0 !important;
+}
+#prologue-modal .pr-kicker {
+  font-size: 13px !important;
+  letter-spacing: 0.8px !important;
+  text-shadow: 0 2px 6px #000 !important;
+}
+.pr-top-r {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 10px;
+}
+.pr-skip-pill {
+  min-height: 24px !important;
+  height: 24px !important;
+  padding: 0 10px !important;
+  border-radius: 4px !important;
+  border-image: none !important;
+  border: 1.2px solid #8a6434 !important;
+  background: rgba(16, 10, 8, 0.88) !important;
+  color: #dcc6a0 !important;
+  font-family: "FCSerif", Georgia, serif !important;
+  font-size: 9.5px !important;
+  letter-spacing: 0.4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.8) !important;
+}
+#prologue-modal .pr-stage {
+  position: relative;
+  z-index: 4;
+  -webkit-flex: 1 1 auto !important;
+  flex: 1 1 auto !important;
+  display: -webkit-flex !important;
+  display: flex !important;
+  -webkit-align-items: flex-end !important;
+  align-items: flex-end !important;
+  -webkit-justify-content: center !important;
+  justify-content: center !important;
+  gap: 12px !important;
+  padding: 4px 0 2px !important;
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+}
+.pr-port-slot {
+  -webkit-flex: 0 0 144px;
+  flex: 0 0 144px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: flex-end;
+  align-items: flex-end;
+  -webkit-justify-content: center;
+  justify-content: center;
+}
+.pr-port-slot.is-pop {
+  -webkit-animation: prPortPop 0.24s ease-out;
+  animation: prPortPop 0.24s ease-out;
+}
+.pr-emo-sheet-wrap,
+.pr-bust-wrap {
+  width: 142px;
+  height: 158px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid var(--pr-acc, #c9943e);
+  background: radial-gradient(circle at 50% 34%, rgba(56, 32, 18, 0.94), rgba(14, 8, 6, 0.98));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.92), 0 0 16px rgba(218, 152, 48, 0.28);
+}
+.pr-bust-wrap .pr-portrait {
+  width: 100% !important;
+  height: 100% !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  object-fit: cover !important;
+  object-position: 50% 10% !important;
+  background: transparent !important;
+}
+#prologue-modal .pr-dialog.is-forged-dlg {
+  position: relative !important;
+  -webkit-flex: 1 1 0 !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  min-height: 158px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: stretch;
+  align-items: stretch;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.94));
+}
+.pr-dlg-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 1;
+}
+.pr-dlg-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 26px 38px 20px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  gap: 6px;
+}
+.pr-dlg-head {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 8px;
+}
+#prologue-modal .pr-speaker {
+  font-size: 13.5px !important;
+  margin-bottom: 0 !important;
+  letter-spacing: 0.5px;
+  text-shadow: 0 2px 4px #000 !important;
+}
+.pr-emo-tag {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(14, 9, 7, 0.92);
+  border: 1px solid #b5843c;
+  font-family: "FCNarrow", sans-serif;
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+}
+#prologue-modal .pr-text {
+  font-size: 13px !important;
+  line-height: 1.42 !important;
+  color: #f6ead4 !important;
+  text-shadow: 0 1px 2px #000;
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+}
+.pr-dlg-foot {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+}
+.pr-tap-hint {
+  font-size: 9px;
+  font-weight: 700;
+  color: rgba(214, 192, 156, 0.72);
+}
+.pr-next-btn.is-art-gold-cta {
+  min-width: 158px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+}
+.pr-next-btn.is-art-gold-cta .cta-art-inner {
+  font-size: 11px !important;
+  padding: 0 18px !important;
+}
+@media (max-width: 720px) {
+  .pr-port-slot { -webkit-flex: 0 0 112px; flex: 0 0 112px; }
+  .pr-emo-sheet-wrap, .pr-bust-wrap { width: 110px; height: 126px; }
+  #prologue-modal .pr-dialog.is-forged-dlg { min-height: 134px; }
+  .pr-dlg-inner { padding: 20px 26px 16px; }
+  #prologue-modal .pr-text { font-size: 11.5px !important; line-height: 1.35 !important; }
+  .pr-tap-hint { display: none; }
+}
+#app-shell.is-portrait #prologue-modal .pr-stage {
+  -webkit-flex-direction: column !important;
+  flex-direction: column !important;
+  -webkit-align-items: center !important;
+  align-items: center !important;
+  -webkit-justify-content: flex-end !important;
+  justify-content: flex-end !important;
+}
+#app-shell.is-portrait #prologue-modal .pr-dialog.is-forged-dlg {
+  width: 100%;
+  -webkit-flex: 0 0 auto !important;
+  flex: 0 0 auto !important;
+}
+
+
+/* === v18.3.2 STAGE 3.2: FORGED ART BOSS CUTSCENES (UNIFIED WITH PROLOGUE VN!) === */
+#cutscene-modal .cs-card {
+  max-width: 660px !important;
+  width: 95% !important;
+  border-radius: 8px !important;
+  border: 2px solid #b5843c !important;
+  box-shadow: 0 16px 46px rgba(0, 0, 0, 0.96), 0 0 24px rgba(212, 148, 46, 0.24) !important;
+  padding: 10px 14px 10px !important;
+}
+#cutscene-modal .cs-portraits {
+  gap: 12px !important;
+  padding: 4px 0 6px !important;
+}
+.cs-p-frame {
+  width: 96px;
+  height: 104px;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1.8px solid #b5843c;
+  background: radial-gradient(circle at 50% 34%, rgba(46, 26, 16, 0.92), rgba(12, 7, 5, 0.98));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.90);
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: flex-end;
+  align-items: flex-end;
+  -webkit-justify-content: center;
+  justify-content: center;
+}
+.cs-p-frame.is-right {
+  border-color: #c94836;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.92), 0 0 12px rgba(212, 62, 42, 0.30);
+}
+.cs-p-frame .cs-p {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: 50% 10% !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.cs-forged-dlg {
+  position: relative;
+  width: 100%;
+  min-height: 118px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: stretch;
+  align-items: stretch;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.92));
+}
+.cs-dlg-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 1;
+}
+#cutscene-modal .cs-forged-dlg .cs-bubbles {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 20px 30px 18px !important;
+  gap: 5px !important;
+  max-height: 148px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+#cutscene-modal .cs-forged-dlg .cs-bub {
+  margin-top: 0 !important;
+  padding: 4px 8px !important;
+  border-radius: 4px !important;
+  border: none !important;
+  border-left: 2.5px solid #c9943e !important;
+  background: rgba(14, 9, 7, 0.72) !important;
+  color: #f4e6cc !important;
+  font-size: 10.8px !important;
+  line-height: 1.32 !important;
+}
+#cutscene-modal .cs-forged-dlg .cs-bub.ally {
+  border-left-color: #5cc4e8 !important;
+}
+#cutscene-modal .cs-forged-dlg .cs-bub.foe {
+  border-left-color: #e0523c !important;
+}
+#cutscene-modal .cs-forged-dlg .cs-bub b {
+  font-family: "FCSerif", Georgia, serif;
+  color: #f9df9e;
+  letter-spacing: 0.25px;
+}
+#cutscene-modal .cs-foot {
+  margin-top: 6px !important;
+  gap: 8px !important;
+}
+#cutscene-modal .cs-go-art.is-art-gold-cta {
+  min-width: 158px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+}
+@media (max-width: 720px) {
+  .cs-p-frame { width: 76px; height: 82px; }
+  #cutscene-modal .cs-forged-dlg .cs-bubbles { padding: 16px 22px 14px !important; max-height: 118px; }
+  #cutscene-modal .cs-forged-dlg .cs-bub { font-size: 9.8px !important; }
+}
+
+
+/* === v18.3.3 STAGE 3.3: ZERO BLANK FLASHES, HONEST BADGES, FORGED HERO SLOTS & CLEAN DECK GRID === */
+
+/* 1. Kill opacity:0 card-hiding stagger trap that caused 1-2s blank screens on Android WebView */
+.screen-view.active.view-enter {
+  -webkit-animation: none !important;
+  animation: none !important;
+}
+.screen-view.active.view-enter .poster-card,
+.screen-view.active.view-enter .roster-card,
+.screen-view.active.view-enter .mode-row-card,
+.screen-view.active.view-enter .comic-shop-v3,
+.screen-view.active.view-enter .chapter-cover,
+.screen-view.active.view-enter .base-pin {
+  -webkit-animation: none !important;
+  animation: none !important;
+  opacity: 1 !important;
+}
+
+/* 2. Sub-tab live gold notification badges (ЗАДАНИЯ / ЗАЛ СЛАВЫ) */
+.diff-switch .diff-btn {
+  position: relative !important;
+  overflow: visible !important;
+}
+.diff-switch .subtab-dot {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #ffe678, #c97c10);
+  border: 1.5px solid #160904;
+  color: #160904;
+  font-style: normal;
+  font-family: "FCNarrow", sans-serif;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 13px;
+  text-align: center;
+  box-shadow: 0 0 8px rgba(255, 206, 68, 0.85), 0 2px 4px rgba(0, 0, 0, 0.85);
+  z-index: 6;
+  pointer-events: none;
+}
+
+/* 3. Quests Forged Gold ЗАБРАТЬ CTA */
+#view-quests .q-claim-art.is-art-gold-cta {
+  min-width: 112px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+}
+
+/* 4. Hero Detail: Always-Visible Larger Stat Strip, Forged Skill Slots & Module Scroll Cue */
+#view-hero #hd-right {
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  -webkit-justify-content: flex-start !important;
+  justify-content: flex-start !important;
+  gap: 5px !important;
+  padding-bottom: 14px !important;
+}
+#view-hero .hd-stat-strip.is-always-vis {
+  display: block !important;
+  padding: 5px 8px !important;
+  border-radius: 6px !important;
+  border: 1.4px solid #8a6434 !important;
+  background: linear-gradient(180deg, rgba(28, 18, 12, 0.96), rgba(12, 8, 6, 0.98)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 224, 152, 0.16) !important;
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+}
+#view-hero .hd-stat-strip.is-always-vis .hds-grid {
+  gap: 5px !important;
+}
+#view-hero .hd-stat-strip.is-always-vis .hds-cell {
+  padding: 2px 6px !important;
+  border-radius: 4px !important;
+  background: rgba(12, 7, 5, 0.88) !important;
+  border: 1px solid rgba(154, 114, 58, 0.45) !important;
+}
+#view-hero .hd-stat-strip.is-always-vis .hds-cell span {
+  font-size: 8.8px !important;
+  color: #ccb58e !important;
+}
+#view-hero .hd-stat-strip.is-always-vis .hds-cell b {
+  font-family: "FCSerif", Georgia, serif !important;
+  font-size: 13px !important;
+  text-shadow: 0 1px 2px #000;
+}
+#view-hero .hd-stat-strip.is-always-vis .hds-meta-row {
+  margin-top: 4px !important;
+}
+
+/* 5 Forged Bronze Skill Slots on Hero Detail (assets/ui/skill_slot_frame.webp!) */
+#view-hero .sk-slots-row {
+  gap: 7px !important;
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+  padding: 2px 0;
+}
+#view-hero .sk-slot-btn.is-forged-slot {
+  position: relative !important;
+  width: 52px !important;
+  height: 52px !important;
+  -webkit-flex: 0 0 52px !important;
+  flex: 0 0 52px !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 5px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  display: -webkit-flex !important;
+  display: flex !important;
+  -webkit-align-items: center !important;
+  align-items: center !important;
+  -webkit-justify-content: center !important;
+  justify-content: center !important;
+}
+#view-hero .sk-slot-btn.is-forged-slot .sks-tile-in {
+  width: 37px;
+  height: 37px;
+  border-radius: 4px;
+  overflow: hidden;
+  display: block;
+  position: relative;
+  z-index: 1;
+}
+#view-hero .sk-slot-btn.is-forged-slot .fcl-sk-atl {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 3px !important;
+}
+#view-hero .sk-slot-btn.is-forged-slot .sks-art-frame {
+  position: absolute;
+  inset: -3px;
+  width: calc(100% + 6px);
+  height: calc(100% + 6px);
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.88));
+}
+#view-hero .sk-slot-btn.is-forged-slot.active .sks-art-frame {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 8px rgba(255, 212, 76, 0.85));
+}
+#view-hero .sk-slot-btn.is-forged-slot.can-upg:not(.active) .sks-art-frame {
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.90)) drop-shadow(0 0 6px rgba(108, 240, 140, 0.62));
+}
+#view-hero .sk-slot-btn.is-forged-slot .sks-lv,
+#view-hero .sk-slot-btn.is-forged-slot .sks-lk {
+  z-index: 4 !important;
+}
+.sks-upg-pip {
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffe878, #c97b10);
+  border: 1.4px solid #160904;
+  color: #160904;
+  font-style: normal;
+  font-size: 8.5px;
+  font-weight: 900;
+  line-height: 12px;
+  text-align: center;
+  z-index: 5;
+  box-shadow: 0 0 8px rgba(255, 206, 68, 0.9);
+}
+#view-hero .hd-mod-strip {
+  margin-top: 5px !important;
+  padding: 5px 8px !important;
+  border-radius: 5px !important;
+  border: 1px solid rgba(182, 134, 62, 0.45) !important;
+  border-left: 3px solid #e6b248 !important;
+  background: rgba(18, 11, 8, 0.94) !important;
+  font-size: 9.8px !important;
+  line-height: 1.28 !important;
+  color: #f0e2c6 !important;
+}
+.hd-scroll-cue {
+  position: sticky;
+  bottom: 0;
+  margin-top: 2px;
+  padding: 3px 10px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(36, 22, 13, 0.96), rgba(14, 9, 7, 0.98));
+  border: 1.2px solid #c9943e;
+  color: #ffe394;
+  font-family: "FCSerif", Georgia, serif;
+  font-size: 8.8px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  text-align: center;
+  cursor: pointer;
+  z-index: 8;
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.85);
+}
+.hd-scroll-cue.hidden { display: none !important; }
+@media (min-width: 960px) {
+  #view-hero .sk-slot-btn.is-forged-slot {
+    width: 64px !important;
+    height: 64px !important;
+    -webkit-flex: 0 0 64px !important;
+    flex: 0 0 64px !important;
+  }
+  #view-hero .sk-slot-btn.is-forged-slot .sks-tile-in { width: 46px; height: 46px; }
+}
+
+/* 5. Fix Cards Deck Modal (#cards-modal) empty black bottom void */
+#cards-modal .cards-modal-card {
+  height: auto !important;
+  max-height: 92vh !important;
+  border-radius: 8px !important;
+  border: 2px solid #b5843c !important;
+}
+#cards-modal .cdm-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, 1fr) !important;
+  gap: 7px !important;
+  -webkit-align-content: start !important;
+  align-content: start !important;
+  -webkit-align-items: stretch !important;
+  align-items: stretch !important;
+  padding: 2px 4px 10px 0 !important;
+}
+#cards-modal .cdm-card {
+  width: auto !important;
+  margin: 0 !important;
+  height: auto !important;
+  border-radius: 6px !important;
+}
+@media (max-width: 760px) {
+  #cards-modal .cdm-grid { grid-template-columns: repeat(3, 1fr) !important; }
+}
+@media (max-width: 520px) {
+  #cards-modal .cdm-grid { grid-template-columns: repeat(2, 1fr) !important; }
+}
+
+
+/* === v18.3.4 STAGE 3.4: HD HERO ARENA SLOTS & FORGED RELEASE SETTINGS === */
+
+/* 1. Arena Rival Hero Portraits */
+#view-arena .ar-foe-slot.is-hero-port {
+  overflow: hidden !important;
+  border-radius: 6px !important;
+  border: 1.5px solid #b5843c !important;
+  background: radial-gradient(circle at 50% 30%, #3b2214, #120906) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85) !important;
+}
+#view-arena .ar-foe-slot.is-hero-port .ar-foe-img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: 50% 10% !important;
+}
+
+/* 2. Forged Release Settings Modal (#settings-modal) */
+#settings-modal .set-card-forged {
+  max-width: 520px !important;
+  width: 94% !important;
+  border-radius: 8px !important;
+  border: 2px solid #b5843c !important;
+  background: linear-gradient(180deg, rgba(28, 17, 12, 0.98), rgba(11, 7, 5, 0.99)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  box-shadow: 0 16px 46px rgba(0, 0, 0, 0.96), 0 0 22px rgba(212, 148, 46, 0.22) !important;
+  padding: 12px 14px 10px !important;
+}
+.set-sliders-box {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  gap: 7px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(12, 7, 5, 0.84);
+  border: 1.3px solid rgba(168, 122, 58, 0.48);
+  margin-bottom: 8px;
+}
+.set-vol-row {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 10px;
+}
+.set-vol-row .set-aud-btn {
+  min-width: 126px !important;
+  -webkit-flex: 0 0 126px !important;
+  flex: 0 0 126px !important;
+  border-radius: 5px !important;
+  background: linear-gradient(180deg, rgba(38, 24, 16, 0.96), rgba(16, 10, 8, 0.98)) !important;
+  border: 1.4px solid #9e7438 !important;
+  color: #f4e0b4 !important;
+  padding: 5px 8px !important;
+  font-size: 10px !important;
+}
+.set-vol-row .set-aud-btn.off {
+  opacity: 0.60;
+  border-color: #61482c !important;
+}
+.set-range {
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-flex: 1 1 0;
+  flex: 1 1 0;
+  height: 7px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #4f3116 0%, #c98f32 100%);
+  border: 1px solid #8a6434;
+  outline: none;
+  cursor: pointer;
+}
+.set-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff4b8, #d49022 65%, #6e3f08 100%);
+  border: 1.8px solid #160904;
+  box-shadow: 0 0 8px rgba(255, 206, 72, 0.72), 0 2px 4px rgba(0, 0, 0, 0.85);
+}
+.set-vol-pct {
+  width: 38px;
+  text-align: right;
+  font-family: "FCNarrow", sans-serif;
+  font-size: 11px;
+  font-weight: 900;
+  color: #ffe394;
+}
+.set-toggles-row {
+  display: -webkit-flex;
+  display: flex;
+  gap: 6px;
+  padding-top: 2px;
+}
+.set-toggles-row .set-aud-btn {
+  -webkit-flex: 1 1 0;
+  flex: 1 1 0;
+  border-radius: 5px !important;
+  background: linear-gradient(180deg, rgba(34, 21, 14, 0.96), rgba(14, 9, 7, 0.98)) !important;
+  border: 1.3px solid #8a6434 !important;
+  color: #ebd8b4 !important;
+  font-size: 10px !important;
+  padding: 5px 8px !important;
+}
+.set-story-row {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.set-forged-act {
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  min-height: 32px !important;
+  height: 32px !important;
+  padding: 0 10px !important;
+  border-radius: 5px !important;
+  border-image: none !important;
+  border: 1.4px solid #8f6b39 !important;
+  background: linear-gradient(180deg, rgba(38, 24, 16, 0.96), rgba(16, 10, 8, 0.98)) !important;
+  color: #f4e0b4 !important;
+  font-family: "FCSerif", Georgia, serif !important;
+  font-size: 10.2px !important;
+  letter-spacing: 0.35px;
+}
+.set-forged-act.is-save-toggle {
+  border-color: #c9943e !important;
+  color: #ffe494 !important;
+}
+.set-save-drawer {
+  padding: 7px 9px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  background: rgba(10, 6, 5, 0.92);
+  border: 1.3px solid #7d5b30;
+}
+.set-save-drawer.hidden { display: none !important; }
+.set-save-drawer .set-ta {
+  border-radius: 4px !important;
+  border: 1.2px solid #785830 !important;
+  background: #0c0705 !important;
+  color: #d9c5a0 !important;
+  font-size: 9.5px !important;
+  margin: 4px 0 6px !important;
+}
+.set-foot-row {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(168, 122, 58, 0.32);
+}
+.set-ver-tap {
+  background: transparent;
+  border: none;
+  padding: 4px 2px;
+  color: #9e8a6c;
+  font-family: "FCNarrow", sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+}
+.set-foot-acts {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 6px;
+}
+.set-foot-acts .hidden { display: none !important; }
+.set-reset-btn {
+  min-height: 28px !important;
+  height: 28px !important;
+  padding: 0 10px !important;
+  font-size: 9.5px !important;
+  border-radius: 5px !important;
+}
+
+
+/* === v18.4.2 STAGE 4.2: FORGED RESULT MODAL FINISHING TOUCH === */
+#result-modal .res-card {
+  border-radius: 8px !important;
+  border: 2px solid #b5843c !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.96), 0 0 28px rgba(212, 148, 46, 0.26) !important;
+}
+#result-modal .res-next-art.is-art-gold-cta {
+  min-width: 148px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+}
+#result-modal .res-btns {
+  -webkit-align-items: center !important;
+  align-items: center !important;
+}
+
+
+/* === v18.5.1 STAGE 5.1: FORGED ART SHELL (#top-bar & #bottom-nav), STORY BOOK & HERO GLINT === */
+
+/* 1. FORGED TOP BAR RESOURCE SLOTS (assets/ui/res_slot_frame.webp — kills plastic capsules!) */
+#top-bar {
+  background: linear-gradient(180deg, rgba(22, 14, 10, 0.97) 0%, rgba(10, 6, 5, 0.98) 100%), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  border-bottom: 1.8px solid #8a6434 !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.90) !important;
+}
+#top-bar .res-pill {
+  position: relative !important;
+  background: url('../assets/ui/res_slot_frame.webp') center/100% 100% no-repeat !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.88));
+  padding: 0 7px 0 11px !important;
+  height: 28px !important;
+}
+#top-bar .res-pill > span {
+  text-shadow: 0 1px 3px #000 !important;
+}
+#top-bar .res-pill.gold > span b { color: #ffe68c !important; }
+#top-bar .res-pill.sparks > span b { color: #9cf5a4 !important; }
+#top-bar .res-pill.seals > span b { color: #8eeeff !important; }
+#top-bar .res-plus {
+  width: 17px !important;
+  height: 17px !important;
+  border-radius: 4px !important;
+  background: linear-gradient(180deg, #b87e22, #5e3408) !important;
+  border: 1px solid #f4cc6c !important;
+  color: #fff6d6 !important;
+  font-size: 11px !important;
+  line-height: 14px !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.85) !important;
+}
+#top-bar .tb-ico-btn {
+  border-radius: 5px !important;
+  border: 1.3px solid #8a6434 !important;
+  background: linear-gradient(180deg, rgba(34, 21, 14, 0.95), rgba(14, 9, 7, 0.98)) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 224, 152, 0.14) !important;
+}
+#top-bar .tb-hex {
+  border-color: #d69c3c !important;
+  background: linear-gradient(180deg, #3c2212, #140906) !important;
+  color: #ffe896 !important;
+}
+@media (min-width: 960px) {
+  #top-bar .res-pill {
+    height: 36px !important;
+    padding: 0 10px 0 14px !important;
+  }
+}
+
+/* 2. FORGED BOTTOM NAVIGATION BEAM (assets/ui/nav_bar_beam.webp) + PROTRUDING BATTLE SHIELD (battle_shield_btn.webp) */
+#bottom-nav {
+  background: url('../assets/ui/nav_bar_beam.webp') center top/100% 100% no-repeat, #0b0605 !important;
+  border-top: none !important;
+  box-shadow: 0 -6px 22px rgba(0, 0, 0, 0.92) !important;
+  overflow: visible !important;
+  padding-top: 6px !important;
+}
+#bottom-nav .bnav-btn {
+  background: linear-gradient(180deg, rgba(28, 18, 12, 0.84), rgba(12, 8, 6, 0.92)) !important;
+  border: 1.3px solid rgba(154, 114, 58, 0.62) !important;
+  border-radius: 5px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 224, 152, 0.14), 0 2px 6px rgba(0, 0, 0, 0.8) !important;
+  transition: transform 90ms ease, filter 120ms ease !important;
+}
+#bottom-nav .bnav-btn.active {
+  background: linear-gradient(180deg, rgba(164, 98, 24, 0.95) 0%, rgba(76, 36, 10, 0.98) 100%) !important;
+  border-color: #f4c85a !important;
+  box-shadow: 0 0 14px rgba(244, 184, 52, 0.45), inset 0 1px 0 rgba(255, 244, 198, 0.45) !important;
+}
+
+/* Central Protruding Octagonal Battle Shield Button ("БОЙ") — AFK Journey / Diablo Immortal signature! */
+#bottom-nav .bnav-btn[data-nav="modes"] {
+  position: relative !important;
+  -webkit-flex: 0 0 64px !important;
+  flex: 0 0 64px !important;
+  width: 64px !important;
+  height: 56px !important;
+  -webkit-align-self: flex-end !important;
+  align-self: flex-end !important;
+  margin-top: -18px !important;
+  margin-bottom: -1px !important;
+  margin-left: 4px !important;
+  margin-right: 4px !important;
+  padding: 4px 2px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: url('../assets/ui/battle_shield_btn.webp') center/contain no-repeat !important;
+  box-shadow: none !important;
+  -webkit-flex-direction: column !important;
+  flex-direction: column !important;
+  -webkit-align-items: center !important;
+  align-items: center !important;
+  -webkit-justify-content: center !important;
+  justify-content: center !important;
+  gap: 1px !important;
+  z-index: 28 !important;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.94));
+}
+#bottom-nav .bnav-btn[data-nav="modes"].active {
+  background: url('../assets/ui/battle_shield_btn.webp') center/contain no-repeat !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 12px rgba(255, 168, 42, 0.72));
+}
+#bottom-nav .bnav-btn[data-nav="modes"]:active {
+  -webkit-transform: scale(0.93) !important;
+  transform: scale(0.93) !important;
+}
+#bottom-nav .bnav-btn[data-nav="modes"] .bnav-bg-ico {
+  width: 18px !important;
+  height: 18px !important;
+  opacity: 0.96 !important;
+}
+#bottom-nav .bnav-btn[data-nav="modes"] > span:not(.bnav-badge) {
+  font-family: "FCSerif", Georgia, serif !important;
+  font-size: 10px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.6px !important;
+  color: #ffea9c !important;
+  text-shadow: 0 1.5px 3px #000, 0 0 6px rgba(255, 150, 32, 0.65) !important;
+}
+#bottom-nav .bnav-mascot-btn {
+  border-radius: 5px !important;
+  border: 1.3px solid #8a6434 !important;
+  background: linear-gradient(180deg, rgba(32, 20, 14, 0.92), rgba(12, 8, 6, 0.96)) !important;
+}
+@media (min-width: 960px) {
+  #bottom-nav .bnav-btn[data-nav="modes"] {
+    -webkit-flex: 0 0 76px !important;
+    flex: 0 0 76px !important;
+    width: 76px !important;
+    height: 68px !important;
+    margin-top: -20px !important;
+    margin-bottom: -1px !important;
+  }
+  #bottom-nav .bnav-btn[data-nav="modes"] .bnav-bg-ico { width: 22px !important; height: 22px !important; }
+  #bottom-nav .bnav-btn[data-nav="modes"] > span:not(.bnav-badge) { font-size: 11.5px !important; }
+}
+
+/* 3. FORGED STORY BOOK MODAL (#story-book-modal) WITH dialogue_box_frame.webp & forged_btn_gold.webp */
+#story-book-modal .sb-card {
+  border-radius: 8px !important;
+  border: 2px solid #b5843c !important;
+  background: linear-gradient(180deg, rgba(24, 15, 11, 0.98), rgba(10, 6, 5, 0.99)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+}
+#story-book-modal .sb-dialog-row.is-forged-sb {
+  position: relative !important;
+  padding: 18px 26px 16px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  max-height: none !important;
+  min-height: 98px !important;
+  filter: drop-shadow(0 5px 14px rgba(0, 0, 0, 0.90));
+}
+.sb-dlg-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 1;
+}
+#story-book-modal .sb-dialog-row.is-forged-sb .sb-port-slot,
+#story-book-modal .sb-dialog-row.is-forged-sb .sb-text-box {
+  position: relative;
+  z-index: 2;
+}
+#story-book-modal .sb-dialog-row.is-forged-sb .sb-text-box {
+  max-height: 118px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+#story-book-modal .sb-next-art.is-art-gold-cta {
+  min-width: 138px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+}
+@media (max-width: 720px) {
+  #story-book-modal .sb-dialog-row.is-forged-sb { padding: 14px 18px 13px !important; min-height: 82px !important; }
+}
+
+/* 4. LIVING METALLIC ARMOR GLINT ON MYTHIC & 4★/5★ ROSTER CARDS (Pure GPU Transform, 60 FPS!) + DARK HERO PODIUM */
+@keyframes fclArmorGlint {
+  0%, 72% { -webkit-transform: translateX(-160%) skewX(-24deg); transform: translateX(-160%) skewX(-24deg); opacity: 0; }
+  80%     { opacity: 0.42; }
+  94%     { -webkit-transform: translateX(260%) skewX(-24deg); transform: translateX(260%) skewX(-24deg); opacity: 0; }
+  100%    { -webkit-transform: translateX(260%) skewX(-24deg); transform: translateX(260%) skewX(-24deg); opacity: 0; }
+}
+.roster-card.is-mythic.unlocked .rc-art-box::after,
+.roster-card.is-star4.unlocked .rc-art-box::after,
+.roster-card.is-star5.unlocked .rc-art-box::after {
+  content: '';
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 0;
+  width: 38%;
+  pointer-events: none;
+  z-index: 4;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 240, 186, 0.36) 50%, rgba(255, 255, 255, 0) 100%);
+  -webkit-animation: fclArmorGlint 5.6s ease-in-out infinite;
+  animation: fclArmorGlint 5.6s ease-in-out infinite;
+}
+.roster-card.is-mythic.unlocked .rc-art-box::after {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(154, 244, 255, 0.44) 48%, rgba(212, 138, 255, 0.30) 64%, rgba(255, 255, 255, 0) 100%);
+  -webkit-animation-duration: 4.4s;
+  animation-duration: 4.4s;
+}
+#view-hero .hd-comic-burst {
+  opacity: 0.12 !important;
+}
+#view-hero .hd-stage {
+  box-shadow: inset 0 0 42px rgba(6, 3, 4, 0.82), 0 8px 24px rgba(0, 0, 0, 0.90) !important;
+  border-color: #9e7538 !important;
+}
+
+
+/* === v18.5.2 STAGE 5.2: FORGED BOOT BAR, OCTAGONAL SQUAD PEDESTALS & EQUALIZED RESOURCE SLOTS === */
+
+/* 1. Fix Stage 5.1 risk: keep all 3 top resource frames balanced regardless of digit length */
+#top-bar .res-pill {
+  min-width: 78px !important;
+  -webkit-justify-content: space-between !important;
+  justify-content: space-between !important;
+}
+@media (min-width: 960px) {
+  #top-bar .res-pill {
+    min-width: 106px !important;
+  }
+}
+
+/* 2. FORGED BOOT SCREEN PROGRESS BAR (assets/ui/boot_bar_frame.webp — kills 8px CSS pill!) */
+#boot-screen .boot-card {
+  border-radius: 8px !important;
+  border: 2px solid #b5843c !important;
+  background: linear-gradient(180deg, rgba(24, 15, 11, 0.95), rgba(10, 6, 5, 0.98)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.95), 0 0 26px rgba(212, 148, 46, 0.24) !important;
+  padding: 14px 24px 12px !important;
+}
+#boot-screen .boot-bar.is-forged-boot-bar {
+  position: relative !important;
+  width: 336px !important;
+  max-width: 84vw !important;
+  height: 46px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  overflow: visible !important;
+  margin-top: 4px !important;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.92));
+}
+.boot-bar-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 1;
+}
+.boot-bar-trench {
+  position: absolute;
+  left: 8.2%;
+  right: 8.2%;
+  top: 38.5%;
+  bottom: 38.5%;
+  z-index: 2;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgba(8, 4, 4, 0.45);
+}
+#boot-screen .boot-bar.is-forged-boot-bar .boot-bar-fill {
+  height: 100% !important;
+  border-radius: 2px !important;
+  background: linear-gradient(90deg, #b8320c 0%, #f08a18 52%, #ffe478 92%, #fffbe0 100%) !important;
+  box-shadow: 0 0 12px rgba(255, 178, 44, 0.85), inset 0 1px 0 rgba(255, 250, 210, 0.65) !important;
+}
+
+/* 3. FORGED SQUAD PICKER (#squad-modal) WITH REAL OCTAGONAL PEDESTAL ART (assets/ui/squad_slot_frame.webp!) */
+@keyframes sqmSlotAnvilSnap {
+  0%   { -webkit-transform: scale(1.18); transform: scale(1.18); filter: drop-shadow(0 0 16px rgba(255, 214, 78, 0.95)); }
+  55%  { -webkit-transform: scale(0.95); transform: scale(0.95); }
+  100% { -webkit-transform: scale(1); transform: scale(1); }
+}
+#squad-modal .sqm-card {
+  border-radius: 8px !important;
+  border: 2px solid #b5843c !important;
+  background: linear-gradient(180deg, rgba(24, 15, 11, 0.98), rgba(10, 6, 5, 0.99)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.96), 0 0 26px rgba(212, 148, 46, 0.22) !important;
+}
+#squad-modal .sqm-slot.is-pedestal {
+  position: relative !important;
+  width: 56px !important;
+  height: 56px !important;
+  -webkit-flex: 0 0 56px !important;
+  flex: 0 0 56px !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: url('../assets/ui/squad_slot_frame.webp') center/100% 100% no-repeat !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  display: -webkit-flex !important;
+  display: flex !important;
+  -webkit-align-items: center !important;
+  align-items: center !important;
+  -webkit-justify-content: center !important;
+  justify-content: center !important;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.88));
+}
+#squad-modal .sqm-slot.is-pedestal.is-empty {
+  opacity: 0.78 !important;
+}
+#squad-modal .sqm-slot.is-pedestal.is-empty .sqms-plus {
+  color: #c99a4a !important;
+  font-family: "FCSerif", Georgia, serif !important;
+  font-size: 18px !important;
+  text-shadow: 0 1px 3px #000;
+}
+#squad-modal .sqm-slot.is-pedestal.is-filled.is-adv {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.90)) drop-shadow(0 0 8px rgba(108, 232, 92, 0.62)) !important;
+}
+#squad-modal .sqm-slot.is-pedestal.is-filled.is-dis {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.90)) drop-shadow(0 0 8px rgba(240, 86, 56, 0.62)) !important;
+}
+#squad-modal .sqm-slot.is-pedestal .sqms-img {
+  width: 64% !important;
+  height: 64% !important;
+  border-radius: 6px !important;
+  clip-path: polygon(22% 0%, 78% 0%, 100% 22%, 100% 78%, 78% 100%, 22% 100%, 0% 78%, 0% 22%);
+  -webkit-clip-path: polygon(22% 0%, 78% 0%, 100% 22%, 100% 78%, 78% 100%, 22% 100%, 0% 78%, 0% 22%);
+  box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.85);
+}
+#squad-modal .sqm-slot.is-pedestal.is-snap-in {
+  -webkit-animation: sqmSlotAnvilSnap 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sqmSlotAnvilSnap 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (min-height: 540px) and (min-width: 900px) {
+  #squad-modal .sqm-slot.is-pedestal {
+    width: 66px !important;
+    height: 66px !important;
+    -webkit-flex: 0 0 66px !important;
+    flex: 0 0 66px !important;
+  }
+}
+#squad-modal .sqm-auto-btn {
+  border-radius: 5px !important;
+  border: 1.4px solid #8f6b39 !important;
+  background: linear-gradient(180deg, rgba(38, 24, 16, 0.96), rgba(14, 9, 7, 0.98)) !important;
+  color: #f4e0b4 !important;
+  font-family: "FCSerif", Georgia, serif !important;
+}
+#squad-modal .sqm-go-art.is-art-gold-cta {
+  min-width: 136px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+}
+#squad-modal .sqm-go-art.is-art-gold-cta.is-boss-go {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 12px rgba(255, 92, 42, 0.65)) !important;
+}
+
+
+/* === v18.5.3 STAGE 5.3: FORGED COLLECTIBLE HERO & GACHA CARD FRAMES (hero_card_gold / hero_card_bronze) === */
+
+/* 1. HERO ROSTER CARDS (#view-roster .roster-card) — Real Hollow Forged Frames with Gothic Silhouette! */
+#view-roster .roster-card {
+  background-color: transparent !important;
+  background-image: url('../assets/ui/hero_card_bronze.webp') !important;
+  background-position: center !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 13px 12px 13px !important;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.90));
+  overflow: visible !important;
+}
+#view-roster .roster-card::after {
+  display: none !important;
+}
+#view-roster .roster-card.rarity-gold,
+#view-roster .roster-card.is-star4,
+#view-roster .roster-card.is-star5,
+#view-roster .roster-card.is-mythic {
+  background-image: url('../assets/ui/hero_card_gold.webp') !important;
+  padding: 15px 14px 15px !important;
+  box-shadow: none !important;
+}
+#view-roster .roster-card.rarity-gold {
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 8px rgba(242, 178, 52, 0.34));
+}
+#view-roster .roster-card.is-star4 {
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 11px rgba(255, 206, 62, 0.52));
+}
+#view-roster .roster-card.is-star5 {
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.94)) drop-shadow(0 0 13px rgba(212, 118, 255, 0.56));
+}
+#view-roster .roster-card.is-mythic {
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 14px rgba(102, 236, 255, 0.54));
+}
+#view-roster .roster-card.ready-up {
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 12px rgba(132, 232, 68, 0.65));
+}
+#view-roster .roster-card.sel-card {
+  box-shadow: none !important;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 16px rgba(255, 224, 92, 0.85)) !important;
+  z-index: 8;
+}
+#view-roster .roster-card .rc-inner {
+  border: 1px solid rgba(18, 10, 7, 0.92) !important;
+  border-radius: 3px !important;
+  background: #120907 !important;
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.82) !important;
+}
+#view-roster .roster-card .rc-top {
+  height: 21px !important;
+  -webkit-flex: 0 0 21px !important;
+  flex: 0 0 21px !important;
+  padding: 1px 4px !important;
+  background: linear-gradient(180deg, rgba(22, 14, 10, 0.96), rgba(11, 7, 5, 0.98)) !important;
+}
+#view-roster .roster-card .rc-shard-bar {
+  height: 21px !important;
+  -webkit-flex: 0 0 21px !important;
+  flex: 0 0 21px !important;
+  background: linear-gradient(180deg, rgba(16, 10, 8, 0.96), rgba(9, 5, 4, 0.98)) !important;
+}
+#view-roster .roster-card .rc-name {
+  font-size: 9.8px !important;
+}
+
+/* 2. IMPERIAL PACK REVEAL CARDS (#pack-modal .pkm-face-front.pkm-card) — True Hearthstone/Gwent Forged Frames! */
+#pack-modal .pkm-face-front.pkm-card {
+  background-color: #120907 !important;
+  background-image: url('../assets/ui/hero_card_bronze.webp') !important;
+  background-position: center !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 13px 12px 13px !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.92));
+  overflow: hidden !important;
+}
+#pack-modal .pkm-face-front.pkm-card.rar-legendary,
+#pack-modal .pkm-face-front.pkm-card.rar-mythic {
+  background-image: url('../assets/ui/hero_card_gold.webp') !important;
+  padding: 15px 14px 15px !important;
+}
+#pack-modal .pkm-face-front.pkm-card.rar-legendary {
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.94)) drop-shadow(0 0 14px rgba(255, 204, 62, 0.62));
+}
+#pack-modal .pkm-face-front.pkm-card.rar-mythic {
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 16px rgba(132, 236, 255, 0.72));
+}
+#pack-modal .pkm-face-front.pkm-card .pkm-art-box {
+  border-radius: 3px 3px 0 0 !important;
+  height: 98px !important;
+}
+#pack-modal .pkm-face-front.pkm-card .pkm-body {
+  background: rgba(14, 8, 6, 0.95) !important;
+  border-radius: 0 0 3px 3px !important;
+  padding: 4px 5px 5px !important;
+}
+@media (max-width: 780px) {
+  #pack-modal .pkm-face-front.pkm-card { padding: 11px 10px 11px !important; }
+  #pack-modal .pkm-face-front.pkm-card.rar-legendary,
+  #pack-modal .pkm-face-front.pkm-card.rar-mythic { padding: 12px 11px 12px !important; }
+  #pack-modal .pkm-face-front.pkm-card .pkm-art-box { height: 78px !important; }
+}
+
+
+/* === v18.5.4 STAGE 5.4: FORGED SHOP SHOWCASE, GOTHIC CHAPTER COVERS, CARDS DECK & RELIC WORKSHOP === */
+
+/* 1. FORGED SHOP ("КУЗНЯ" #view-shop): Kill neon cyan/yellow/steel CSS boxes -> Real Forged Card Frames! */
+#view-shop .comic-shop-v3 {
+  background-color: transparent !important;
+  background-image: url('../assets/ui/hero_card_bronze.webp') !important;
+  background-position: center !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 13px 12px 13px !important;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.90));
+  overflow: visible !important;
+}
+#view-shop .comic-shop-v3::after {
+  display: none !important;
+}
+#view-shop .comic-shop-v3.shop-gold,
+#view-shop .comic-shop-v3.is-shop-flagship {
+  background-image: url('../assets/ui/hero_card_gold.webp') !important;
+  padding: 15px 14px 15px !important;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 10px rgba(242, 178, 52, 0.34));
+}
+#view-shop .comic-shop-v3.is-shop-flagship {
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.94)) drop-shadow(0 0 14px rgba(255, 198, 64, 0.48));
+}
+#view-shop .comic-shop-v3.shop-cyan {
+  background-image: url('../assets/ui/hero_card_bronze.webp') !important;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.90)) drop-shadow(0 0 8px rgba(72, 198, 240, 0.32));
+}
+#view-shop .comic-shop-v3.bought {
+  opacity: 0.68 !important;
+  filter: grayscale(0.45) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.85)) !important;
+}
+#view-shop .comic-shop-v3 .sh-inner {
+  border-radius: 3px !important;
+  border: 1px solid rgba(20, 11, 7, 0.92) !important;
+  background: linear-gradient(180deg, rgba(24, 15, 11, 0.96), rgba(11, 7, 5, 0.98)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  padding: 6px !important;
+}
+#view-shop .sh-ribbon {
+  top: 2px !important;
+  right: 12px !important;
+  padding: 2px 8px !important;
+  border-radius: 3px !important;
+  background: linear-gradient(180deg, #4e2212, #1c0b07) !important;
+  border: 1.2px solid #d69c3c !important;
+  color: #ffe698 !important;
+  font-family: "FCSerif", Georgia, serif !important;
+  font-size: 8.5px !important;
+  letter-spacing: 0.45px !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.9) !important;
+}
+#view-shop .comic-shop-v3.is-shop-flagship .sh-ribbon {
+  background: linear-gradient(180deg, #b87616, #5e3206) !important;
+  border-color: #ffea96 !important;
+  color: #fff9df !important;
+}
+#view-shop .sh-art-stage {
+  border-radius: 3px !important;
+  border: 1px solid rgba(168, 122, 58, 0.52) !important;
+}
+#view-shop .sh-art-cta.is-art-gold-cta {
+  width: 100% !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  margin-top: 5px !important;
+}
+#view-shop .sh-art-cta.is-art-gold-cta .cta-art-inner {
+  font-size: 10px !important;
+  padding: 0 8px !important;
+}
+
+/* 2. FORGED STORY CHAPTER COVERS (#view-chapters .chapter-cover) — Gothic Gold/Bronze Frames! */
+#view-chapters .chapter-cover {
+  background-color: transparent !important;
+  background-image: url('../assets/ui/hero_card_gold.webp') !important;
+  background-position: center !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 15px 14px 15px !important;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.92));
+}
+#view-chapters .chapter-cover.locked {
+  background-image: url('../assets/ui/hero_card_bronze.webp') !important;
+  padding: 13px 12px 13px !important;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.88)) saturate(0.65);
+}
+
+/* 3. FORGED CARDS DECK (#cards-modal .cdm-card) — Kill plastic borders, add Diablo IV Bronze/Gold finish! */
+#cards-modal .cdm-card {
+  border-radius: 5px !important;
+  border: 1.5px solid #8a6434 !important;
+  background: linear-gradient(180deg, rgba(28, 17, 12, 0.96), rgba(12, 7, 5, 0.98)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.86), inset 0 1px 0 rgba(255, 224, 152, 0.14) !important;
+}
+#cards-modal .cdm-card.is-eq {
+  border-color: #f0be52 !important;
+  background: linear-gradient(180deg, rgba(52, 34, 15, 0.96), rgba(18, 11, 7, 0.98)) !important;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.90), 0 0 12px rgba(242, 184, 56, 0.36) !important;
+}
+#cards-modal .cdm-slot {
+  border-radius: 5px !important;
+  border: 1.4px solid #8a6434 !important;
+  background: linear-gradient(180deg, rgba(28, 17, 12, 0.94), rgba(12, 7, 5, 0.98)) !important;
+}
+
+/* 4. FORGED RELIC WORKSHOP (#relic-modal .rm-row) — Kill neon green rectangles, unify Obsidian-Bronze! */
+#relic-modal .cm-card.rm-wide {
+  border-radius: 8px !important;
+  border: 2px solid #b5843c !important;
+  background: linear-gradient(180deg, rgba(24, 15, 11, 0.98), rgba(10, 6, 5, 0.99)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+}
+#relic-modal .rm-row {
+  border-radius: 6px !important;
+  border: 1.4px solid #7d5b30 !important;
+  border-left: 3.5px solid #a87b3b !important;
+  background: linear-gradient(92deg, rgba(26, 16, 11, 0.95), rgba(12, 8, 6, 0.98)) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.84), inset 0 1px 0 rgba(255, 224, 152, 0.12) !important;
+}
+#relic-modal .rm-row.eq {
+  border-color: #d9a446 !important;
+  border-left-color: #ffe478 !important;
+  background: linear-gradient(92deg, rgba(48, 32, 14, 0.96), rgba(16, 10, 7, 0.98)) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.88), 0 0 10px rgba(242, 184, 56, 0.28) !important;
+}
+#relic-modal .rm-row.can-forge {
+  border-left-color: #f4c85a !important;
+}
+
+
+/* === v18.5.5 STAGE 5.5: STORY CHAPTER COVER INTERNAL FIT INSIDE GOTHIC CARD FRAME === */
+#view-chapters .chapter-cover .cc-head {
+  border-radius: 3px 3px 0 0 !important;
+  height: 22px !important;
+  -webkit-flex: 0 0 22px !important;
+  flex: 0 0 22px !important;
+  padding: 2px 6px !important;
+  font-size: 11.5px !important;
+}
+#view-chapters .chapter-cover .cc-art {
+  overflow: hidden !important;
+}
+#view-chapters .chapter-cover .cc-boss-bleed {
+  width: 88% !important;
+  height: 88% !important;
+}
+#view-chapters .chapter-cover .cc-foot {
+  border-radius: 0 0 3px 3px !important;
+  padding: 4px 6px !important;
+}
+
+
+/* === v18.5.6 STAGE 5.6: CARVED STONE HERO PEDESTAL & FORGED VS CREST EMBLEM === */
+
+/* 1. Carved Octagonal Stone Pedestal in Hero Showcase (#view-hero) */
+#view-hero .hd-pedestal-art {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 78%;
+  max-width: 270px;
+  height: auto;
+  -webkit-transform: translateX(-50%);
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.92));
+}
+#view-hero .hd-foot-shadow {
+  display: none !important;
+}
+#view-hero .hd-big-img:not(.is-canvas-driven) {
+  bottom: 36px !important;
+}
+@media (min-width: 960px) {
+  #view-hero .hd-pedestal-art {
+    bottom: 4px;
+    width: 74%;
+    max-width: 310px;
+  }
+  #view-hero .hd-big-img:not(.is-canvas-driven) {
+    bottom: 44px !important;
+  }
+}
+
+/* 2. Forged Crossed-Swords Shield VS Crest in Squad Picker & Boss Cutscenes */
+#squad-modal .sqm-vs-badge,
+#cutscene-modal .cs-vs {
+  position: relative !important;
+  display: -webkit-inline-flex !important;
+  display: inline-flex !important;
+  -webkit-align-items: center !important;
+  align-items: center !important;
+  -webkit-justify-content: center !important;
+  justify-content: center !important;
+  width: 56px !important;
+  height: 56px !important;
+  background: url('../assets/ui/battle_vs_crest.webp') center/contain no-repeat !important;
+  font-family: "FCSerif", Georgia, serif !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  color: #fff0b4 !important;
+  text-shadow: 0 2px 4px #000, 0 0 8px rgba(255, 168, 42, 0.72) !important;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.92));
+  margin: 0 auto 2px !important;
+}
+#cutscene-modal .cs-vs {
+  width: 68px !important;
+  height: 68px !important;
+  font-size: 16px !important;
+}
+@media (max-width: 720px) {
+  #squad-modal .sqm-vs-badge { width: 44px !important; height: 44px !important; font-size: 12px !important; }
+  #cutscene-modal .cs-vs { width: 54px !important; height: 54px !important; font-size: 14px !important; }
+}
+
+
+/* === v18.5.7 STAGE 5.7: FORGED CAMPAIGN MAP MEDALLIONS (map_node_stage / map_node_boss) & ARENA VS === */
+
+@keyframes epNodePulse {
+  0%, 100% { filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 10px rgba(255, 206, 72, 0.65)); }
+  50%      { filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 18px rgba(255, 224, 108, 0.92)); }
+}
+
+/* 1. Forged Bronze & Obsidian Campaign Stage Medallions (#view-episodes .ep-medallion) */
+#view-episodes .ep-medallion {
+  position: relative !important;
+  width: 70px !important;
+  height: 70px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: url('../assets/ui/map_node_stage.webp') center/contain no-repeat !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  display: -webkit-flex !important;
+  display: flex !important;
+  -webkit-align-items: center !important;
+  align-items: center !important;
+  -webkit-justify-content: center !important;
+  justify-content: center !important;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.90));
+}
+#view-episodes .ep-medallion.is-boss {
+  width: 86px !important;
+  height: 86px !important;
+  background: url('../assets/ui/map_node_boss.webp') center/contain no-repeat !important;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.94)) drop-shadow(0 0 10px rgba(255, 92, 32, 0.45));
+}
+#view-episodes .ep-node.is-hard .ep-medallion:not(.is-boss) {
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 8px rgba(232, 56, 44, 0.50));
+}
+#view-episodes .ep-node.selected .ep-medallion {
+  box-shadow: none !important;
+  -webkit-animation: epNodePulse 1.9s ease-in-out infinite;
+  animation: epNodePulse 1.9s ease-in-out infinite;
+}
+#view-episodes .ep-medallion.is-lk {
+  filter: grayscale(0.75) brightness(0.76) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.88)) !important;
+}
+#view-episodes .ep-medallion .ep-med-img {
+  width: 58% !important;
+  height: 58% !important;
+  border-radius: 50% !important;
+  object-fit: contain !important;
+  object-position: center center !important;
+  background: radial-gradient(circle, rgba(46, 26, 16, 0.65), rgba(10, 6, 5, 0.85));
+  padding: 2px;
+  position: relative;
+  z-index: 2;
+}
+#view-episodes .ep-medallion.is-boss .ep-med-img {
+  width: 54% !important;
+  height: 54% !important;
+}
+#view-episodes .ep-num-pin {
+  z-index: 4 !important;
+  bottom: -4px !important;
+  border-radius: 4px !important;
+  border: 1.2px solid #c9943e !important;
+  background: linear-gradient(180deg, #2b1a10, #120906) !important;
+  color: #ffe8a2 !important;
+  font-family: "FCSerif", Georgia, serif !important;
+}
+#view-episodes .ep-num-pin.is-boss {
+  border-color: #ff6e36 !important;
+  background: linear-gradient(180deg, #681414, #240608) !important;
+  color: #ffe69e !important;
+}
+#view-episodes .epd-fight-art.is-art-gold-cta {
+  min-width: 122px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+}
+#view-episodes .epd-actions {
+  -webkit-align-items: center !important;
+  align-items: center !important;
+}
+@media (max-width: 720px) {
+  #view-episodes .ep-medallion { width: 60px !important; height: 60px !important; }
+  #view-episodes .ep-medallion.is-boss { width: 74px !important; height: 74px !important; }
+}
+
+/* 2. Tournament Arena Forged VS Crest + Forged Gold ВЫЗОВ Button */
+.ar-vs-act {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 6px;
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+}
+.ar-vs-crest {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.90));
+}
+#view-arena .ar-fight-art.is-art-gold-cta {
+  min-width: 96px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+}
+#view-arena .ar-fight-art.is-art-gold-cta .cta-art-inner {
+  font-size: 10px !important;
+  padding: 0 12px !important;
+}
+@media (max-width: 640px) {
+  .ar-vs-crest { width: 26px; height: 26px; }
+}
+
+
+/* === v18.5.8 STAGE 5.8: FORGED TOWER OF COLOSSI, WORLD RAID CHESTS & UNIFIED MODE CTAS === */
+
+/* 1. Unified Forged Gold Action Buttons on Daily, Challenges & Adventures */
+#view-daily .mode-go-art.is-art-gold-cta,
+#view-challenges .mode-go-art.is-art-gold-cta,
+#view-adventures .mode-go-art.is-art-gold-cta {
+  min-width: 108px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+}
+#view-daily .mode-go-art .cta-art-inner,
+#view-challenges .mode-go-art .cta-art-inner,
+#view-adventures .mode-go-art .cta-art-inner {
+  font-size: 10.2px !important;
+  padding: 0 12px !important;
+}
+
+/* 2. FORGED WORLD RAID (#view-raid): Obsidian-Bronze Cards + Real Chest Art Grid */
+#view-raid .ar-pill,
+#view-tower .ar-pill {
+  border-radius: 5px !important;
+  background: rgba(16, 10, 8, 0.92) !important;
+  border: 1.3px solid #8a6434 !important;
+  color: #f0dcb4 !important;
+}
+#view-raid .rd-card {
+  border-radius: 8px !important;
+  border: 1.8px solid #a87b3b !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 224, 152, 0.16) !important;
+}
+#view-raid .rd-right {
+  border-radius: 6px !important;
+  border: 1.5px solid #8a6434 !important;
+  background: linear-gradient(180deg, rgba(22, 14, 10, 0.94), rgba(10, 6, 5, 0.97)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  padding: 6px 8px !important;
+}
+#view-raid .rd-port {
+  border-radius: 7px !important;
+  border: 2px solid #c9943e !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.88) !important;
+}
+#view-raid .rd-chest.is-forged-ch {
+  border-radius: 6px !important;
+  border: 1.4px solid #785830 !important;
+  background: linear-gradient(180deg, rgba(32, 20, 14, 0.96), rgba(14, 9, 7, 0.98)) !important;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 224, 152, 0.14) !important;
+  padding: 4px 3px !important;
+  gap: 1px;
+}
+#view-raid .rd-chest.is-forged-ch.is-epic {
+  border-color: #9e64c4 !important;
+  background: linear-gradient(180deg, rgba(44, 24, 56, 0.95), rgba(16, 9, 22, 0.98)) !important;
+}
+#view-raid .rd-chest.is-forged-ch.is-leg {
+  border-color: #d9a446 !important;
+  background: linear-gradient(180deg, rgba(54, 34, 14, 0.96), rgba(18, 11, 7, 0.98)) !important;
+}
+#view-raid .rd-chest.is-forged-ch.is-ready {
+  border-color: #ffe278 !important;
+  box-shadow: 0 0 12px rgba(255, 206, 68, 0.72), inset 0 0 8px rgba(255, 214, 78, 0.24) !important;
+}
+#view-raid .rd-chest.is-forged-ch.is-done {
+  opacity: 0.56 !important;
+  filter: grayscale(0.45);
+}
+.rdc-art {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  margin: 1px auto;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.88));
+}
+#view-raid .rd-go-art.is-art-gold-cta {
+  width: 100% !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  margin-top: 6px !important;
+}
+#view-raid .rd-claim-all {
+  border-radius: 5px !important;
+  border: 1.4px solid #c9943e !important;
+  background: linear-gradient(180deg, #b87818, #633608) !important;
+  color: #fff6d6 !important;
+  font-family: "FCSerif", Georgia, serif !important;
+}
+#view-raid .rd-claim-all:disabled {
+  background: rgba(24, 15, 11, 0.88) !important;
+  border-color: #5c4529 !important;
+  color: #8f7b62 !important;
+}
+
+/* 3. FORGED TOWER OF COLOSSI (#view-tower): Obsidian-Bronze Panel + Octagonal Pedestal Milestones */
+#view-tower .tw-card {
+  border-radius: 8px !important;
+  border: 1.8px solid #a87b3b !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 224, 152, 0.16) !important;
+}
+#view-tower .tw-card.is-mythic {
+  border-color: #e6b248 !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.94), 0 0 16px rgba(232, 178, 56, 0.28) !important;
+}
+#view-tower .tw-right {
+  border-radius: 6px !important;
+  border: 1.5px solid #8a6434 !important;
+  background: linear-gradient(180deg, rgba(22, 14, 10, 0.94), rgba(10, 6, 5, 0.97)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  padding: 7px 9px !important;
+}
+#view-tower .tw-stat-box,
+#view-tower .tw-mut-pill {
+  border-radius: 5px !important;
+  border: 1.2px solid #785830 !important;
+  background: rgba(14, 9, 7, 0.92) !important;
+}
+#view-tower .tw-foe {
+  border-radius: 5px !important;
+  border: 1.3px solid #8a6434 !important;
+  background: linear-gradient(180deg, rgba(30, 19, 13, 0.94), rgba(12, 7, 5, 0.98)) !important;
+}
+#view-tower .tw-mile.is-forged-mile {
+  border-radius: 6px !important;
+  border: 1.4px solid #8a6434 !important;
+  background: linear-gradient(180deg, rgba(30, 19, 13, 0.96), rgba(12, 7, 5, 0.98)) !important;
+  padding: 5px 4px !important;
+  gap: 3px;
+}
+#view-tower .tw-mile.is-forged-mile.done {
+  border-color: #d9a446 !important;
+  background: linear-gradient(180deg, rgba(48, 32, 14, 0.96), rgba(16, 10, 7, 0.98)) !important;
+}
+.twm-ped {
+  width: 48px;
+  height: 48px;
+  margin: 1px auto;
+  background: url('../assets/ui/squad_slot_frame.webp') center/contain no-repeat;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.88));
+}
+.twm-ped img {
+  width: 64% !important;
+  height: 64% !important;
+  margin: 0 !important;
+  object-fit: contain;
+  border-radius: 4px;
+}
+.twm-ped img.is-port {
+  object-fit: cover !important;
+  object-position: 50% 10% !important;
+  clip-path: polygon(22% 0%, 78% 0%, 100% 22%, 100% 78%, 78% 100%, 22% 100%, 0% 78%, 0% 22%);
+  -webkit-clip-path: polygon(22% 0%, 78% 0%, 100% 22%, 100% 78%, 78% 100%, 22% 100%, 0% 78%, 0% 22%);
+}
+#view-tower .tw-go-art.is-art-gold-cta {
+  width: 100% !important;
+  height: 42px !important;
+  min-height: 42px !important;
+}
+#view-tower .tw-go-art.is-boss-go {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 12px rgba(255, 86, 42, 0.68)) !important;
+}
+#view-tower .rew-chip {
+  border-radius: 4px !important;
+  background: rgba(14, 9, 7, 0.92) !important;
+  border: 1.2px solid #785a32 !important;
+  color: #f3e2be !important;
+}
+
+
+/* === v18.5.9 STAGE 5.9: FORGED BATTLE COMMAND DOCK BEAM, IMPERIAL VICTORY CREST & 5.8 FIXES === */
+
+/* 1. Fix Stage 5.8 risks: kill inherited core.css:901 border-image + compact-height Tower/Raid fit */
+#view-raid .rd-card,
+#view-raid .rd-right,
+#view-tower .tw-card,
+#view-tower .tw-right,
+#result-modal.is-win .res-card {
+  -webkit-border-image: none !important;
+  border-image: none !important;
+}
+@media (max-height: 440px) {
+  .twm-ped { width: 36px !important; height: 36px !important; }
+  .rdc-art { width: 22px !important; height: 22px !important; }
+  #view-tower .tw-go-art.is-art-gold-cta { height: 34px !important; min-height: 34px !important; }
+  #view-raid .rd-go-art.is-art-gold-cta { height: 34px !important; min-height: 34px !important; }
+}
+
+/* 2. FORGED BATTLE COMMAND DOCK BEAM (assets/ui/battle_dock_beam.webp — 100% Art Combat HUD!) */
+#battle-dock {
+  position: absolute !important;
+  z-index: 16 !important;
+  overflow: visible !important;
+}
+#battle-dock::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 58px;
+  background: url('../assets/ui/battle_dock_beam.webp') center bottom/100% 100% no-repeat;
+  pointer-events: none;
+  z-index: 0;
+  filter: drop-shadow(0 -5px 14px rgba(0, 0, 0, 0.92));
+}
+#battle-dock > #bat-actor-info,
+#battle-dock > #bat-skill-dock {
+  position: relative;
+  z-index: 2;
+}
+#battle-dock > #bat-actor-info {
+  background: linear-gradient(180deg, rgba(24, 15, 11, 0.90), rgba(10, 6, 5, 0.95)) !important;
+  border: 1.4px solid rgba(182, 134, 62, 0.72) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 224, 152, 0.16) !important;
+}
+#app-shell.is-compact-h #battle-dock::before {
+  height: 48px;
+}
+@media (min-width: 960px) {
+  #battle-dock::before {
+    height: 70px;
+  }
+}
+
+/* 3. SCULPTED IMPERIAL WINGED VICTORY CREST (#result-modal .res-crest.is-forged-win-crest) */
+@keyframes fclCrestPop {
+  0%   { -webkit-transform: scale(0.72) translateY(-8px); transform: scale(0.72) translateY(-8px); opacity: 0; }
+  65%  { -webkit-transform: scale(1.06) translateY(0); transform: scale(1.06) translateY(0); opacity: 1; }
+  100% { -webkit-transform: scale(1) translateY(0); transform: scale(1) translateY(0); opacity: 1; }
+}
+#result-modal .res-crest.is-forged-win-crest {
+  width: 72px !important;
+  height: 72px !important;
+  object-fit: contain !important;
+  margin: -6px auto -2px !important;
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 14px rgba(255, 192, 62, 0.56)) !important;
+  -webkit-animation: fclCrestPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fclCrestPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (max-height: 430px) {
+  #result-modal .res-crest.is-forged-win-crest {
+    width: 54px !important;
+    height: 54px !important;
+    margin: -4px auto -2px !important;
+  }
+}
+
+
+/* === v18.5.10 STAGE 5.10: FORGED TOP BATTLE CONTROLS (kills remaining 99px plastic pills in #battle-hud-top!) === */
+#battle-hud-top .bat-sq-btn {
+  border-radius: 5px !important;
+  border: 1.4px solid #8f6b39 !important;
+  background: linear-gradient(180deg, rgba(36, 22, 14, 0.94), rgba(14, 9, 7, 0.98)) !important;
+  color: #f4e2bc !important;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.86), inset 0 1px 0 rgba(255, 228, 168, 0.18) !important;
+}
+#battle-hud-top .bat-sq-btn.on,
+#battle-hud-top .bat-sq-btn.active {
+  border-color: #f0be52 !important;
+  background: linear-gradient(180deg, rgba(142, 82, 18, 0.96), rgba(62, 30, 8, 0.98)) !important;
+  color: #fff6d4 !important;
+  box-shadow: 0 0 10px rgba(242, 184, 52, 0.45), inset 0 1px 0 rgba(255, 244, 198, 0.35) !important;
+}
+#battle-hud-top #bat-stage-pill,
+#battle-hud-top .bat-order-pill {
+  border-radius: 4px !important;
+  border: 1.2px solid #8a6434 !important;
+  background: rgba(16, 10, 8, 0.92) !important;
+  font-family: "FCSerif", Georgia, serif !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85) !important;
+}
+#battle-hud-top .bat-ctrl-btn.quench,
+#battle-hud-top .bat-ctrl-btn.duo,
+#battle-hud-top .bat-ctrl-btn.forge {
+  border-radius: 5px !important;
+  border: 1.5px solid #8f6b39 !important;
+  background: linear-gradient(180deg, rgba(28, 17, 12, 0.95), rgba(11, 7, 5, 0.98)) !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 224, 152, 0.16) !important;
+  font-family: "FCSerif", Georgia, serif !important;
+}
+#battle-hud-top .bat-ctrl-btn.duo:not(:disabled) {
+  border-color: #ffe278 !important;
+  box-shadow: 0 0 14px rgba(255, 196, 54, 0.68), inset 0 1px 0 rgba(255, 248, 210, 0.45) !important;
+}
+#battle-hud-top .bat-ctrl-btn.quench:not(:disabled) {
+  border-color: #62e8ff !important;
+  box-shadow: 0 0 12px rgba(72, 226, 255, 0.56), inset 0 1px 0 rgba(210, 252, 255, 0.38) !important;
+}
+#battle-hud-top .bat-ctrl-btn.forge:not(:disabled) {
+  border-color: #f0a838 !important;
+  box-shadow: 0 0 10px rgba(240, 154, 42, 0.48), inset 0 1px 0 rgba(255, 234, 176, 0.32) !important;
+}
+
+#battle-hud-top #btn-bat-quench.bat-ctrl-btn.quench.is-prime-overload,
+#battle-hud-top #btn-bat-quench.bat-ctrl-btn.quench.is-prime-overload:not(:disabled) {
+  border-color: #fff2a6 !important;
+  background: linear-gradient(180deg, #b55408, #5c2204) !important;
+  box-shadow: 0 0 18px rgba(255, 214, 72, 0.95), inset 0 0 14px rgba(255, 240, 148, 0.72) !important;
+  color: #fffbe0 !important;
+}
+#battle-hud-top #btn-bat-quench.is-prime-overload .quench-fill {
+  background: linear-gradient(90deg, #ff7b1c, #ffd84a, #fff9c4) !important;
+}
+
+
+/* === v18.5.11 STAGE 5.11: SHATTERED DEFEAT CREST & HORNED BOSS RAGE EMBLEM === */
+
+@keyframes fclDefeatCrack {
+  0%   { -webkit-transform: scale(1.14) translateY(-6px); transform: scale(1.14) translateY(-6px); opacity: 0; }
+  65%  { -webkit-transform: scale(0.97) translateY(1px); transform: scale(0.97) translateY(1px); opacity: 1; }
+  100% { -webkit-transform: scale(1) translateY(0); transform: scale(1) translateY(0); opacity: 1; }
+}
+@keyframes fclRageEmblemPulse {
+  0%, 100% { -webkit-transform: translateY(-50%) scale(1); transform: translateY(-50%) scale(1); filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.94)) drop-shadow(0 0 8px rgba(255, 86, 32, 0.72)); }
+  50%      { -webkit-transform: translateY(-50%) scale(1.09); transform: translateY(-50%) scale(1.09); filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.96)) drop-shadow(0 0 14px rgba(255, 138, 42, 0.95)); }
+}
+
+/* 1. Shattered Bronze-Iron Defeat Crest (#result-modal .res-crest.is-forged-lose-crest) */
+#result-modal .res-crest.is-forged-lose-crest {
+  width: 70px !important;
+  height: 70px !important;
+  object-fit: contain !important;
+  margin: -5px auto -2px !important;
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 12px rgba(206, 48, 42, 0.48)) !important;
+  -webkit-animation: fclDefeatCrack 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fclDefeatCrack 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (max-height: 430px) {
+  #result-modal .res-crest.is-forged-lose-crest {
+    width: 52px !important;
+    height: 52px !important;
+    margin: -3px auto -2px !important;
+  }
+}
+
+/* 2. Horned Boss Rage Emblem on Forged Boss Bar (#bat-boss-bar.is-enraged .bb-rage-emblem) */
+#bat-boss-bar.is-forged-art .bb-rage-emblem {
+  display: none;
+  position: absolute;
+  left: -14px;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 6;
+}
+#bat-boss-bar.is-forged-art.is-enraged .bb-rage-emblem {
+  display: block;
+  -webkit-animation: fclRageEmblemPulse 1.6s ease-in-out infinite;
+  animation: fclRageEmblemPulse 1.6s ease-in-out infinite;
+}
+@media (max-width: 720px) {
+  #bat-boss-bar.is-forged-art .bb-rage-emblem {
+    left: -10px;
+    width: 32px;
+    height: 32px;
+  }
+}
+
+
+/* === v18.5.12 STAGE 5.12: FORGED QUESTS (#view-quests) UNIFIED OBSIDIAN-BRONZE POLISH === */
+#view-quests .mode-row-card.comic-row-v3 {
+  border-radius: 7px !important;
+  border: 1.5px solid #8a6434 !important;
+  background: linear-gradient(92deg, rgba(28, 17, 12, 0.96), rgba(12, 7, 5, 0.98)), url('../assets/ui/css_panel_obsidian.webp') center/cover !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.86), inset 0 1px 0 rgba(255, 224, 152, 0.14) !important;
+}
+#view-quests .mode-row-card.comic-row-v3.q-ready {
+  border-color: #f0be52 !important;
+  background: linear-gradient(92deg, rgba(52, 34, 14, 0.96), rgba(18, 11, 7, 0.98)) !important;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.90), 0 0 14px rgba(255, 198, 62, 0.36) !important;
+}
+#view-quests .mode-row-card.comic-row-v3.q-done {
+  opacity: 0.62 !important;
+  border-color: #5a442a !important;
+}
+#view-quests .q-prog-track {
+  border-radius: 4px !important;
+  border: 1.2px solid #8a6434 !important;
+  background: rgba(10, 6, 5, 0.94) !important;
+}
+#view-quests .q-prog-fill {
+  background: linear-gradient(90deg, #b84412, #e89a28) !important;
+}
+#view-quests .q-prog-fill.ready {
+  background: linear-gradient(90deg, #d67e12, #ffe278) !important;
+}
+#view-quests .rew-chip {
+  border-radius: 4px !important;
+  background: rgba(14, 9, 7, 0.92) !important;
+  border: 1.2px solid #785a32 !important;
+  color: #f3e2be !important;
+}
+#view-quests .q-claim-art.is-art-gold-cta {
+  min-width: 108px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+}

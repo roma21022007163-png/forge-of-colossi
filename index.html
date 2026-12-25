@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#140b08">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Кузница Колоссов: Легенды Горна v16.4 APK-Ready</title>
+<title>Кузница Колоссов: Легенды Горна v18.5.12</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
@@ -21,7 +21,7 @@
     <div class="boot-card">
       <div class="boot-logo">КУЗНИЦА КОЛОССОВ</div>
       <div class="boot-sub">ЛЕГЕНДЫ ПЕРВОГО ГОРНА • ПРОБУЖДЕНИЕ...</div>
-      <div class="boot-bar"><div class="boot-bar-fill" id="boot-progress-fill" style="width:4%"></div></div>
+      <div class="boot-bar is-forged-boot-bar"><img class="boot-bar-art" src="assets/ui/boot_bar_frame.webp" alt="" draggable="false"><div class="boot-bar-trench"><div class="boot-bar-fill" id="boot-progress-fill" style="width:4%"></div></div></div>
       <div class="boot-status" id="boot-status">Пробуждение Горна • 0%</div>
     </div>
   </div>
@@ -53,17 +53,30 @@
       <div class="modes-wrap">
         <div class="modes-kicker">ВЫБЕРИТЕ БОЙ</div>
         <div id="modes-grid"></div>
-        <button type="button" class="rift-hub-banner" id="btn-mode-rift">
-          <div class="rhb-left">
-            <span class="rhb-tag">РОГАЛИК • БЕСКОНЕЧНЫЙ РЕЖИМ</span>
-            <div class="rhb-title">БЕСКОНЕЧНЫЙ РАЗЛОМ</div>
-            <div class="rhb-desc">Бесконечные волны, босс каждые 3 волны и выбор 1 из 3 Благословений Горна!</div>
-          </div>
-          <div class="rhb-right">
-            <span class="rhb-best" id="rhb-best">РЕКОРД: 0 ВОЛН</span>
-            <span class="rhb-go">В РАЗЛОМ ›</span>
-          </div>
-        </button>
+        <div class="modes-bottom-row">
+          <button type="button" class="daily-hub-banner" id="go-daily">
+            <div class="dhb-left">
+              <span class="dhb-tag" id="dhb-tag">ЕЖЕДНЕВНЫЕ ДОБЫЧИ</span>
+              <div class="dhb-title">КУЗНИ РЕСУРСОВ</div>
+              <div class="dhb-desc">Золото, искры опыта и редкие материалы без лимитов.</div>
+            </div>
+            <div class="dhb-right">
+              <span class="dhb-stat" id="dhb-stat">ДОСТУПНО</span>
+              <span class="dhb-go">В ДОБЫЧУ ›</span>
+            </div>
+          </button>
+          <button type="button" class="rift-hub-banner" id="btn-mode-rift">
+            <div class="rhb-left">
+              <span class="rhb-tag">РОГАЛИК • БЕСКОНЕЧНЫЙ РЕЖИМ</span>
+              <div class="rhb-title">БЕСКОНЕЧНЫЙ РАЗЛОМ</div>
+              <div class="rhb-desc">Бесконечные волны, босс каждые 3 волны и Благословения Горна!</div>
+            </div>
+            <div class="rhb-right">
+              <span class="rhb-best" id="rhb-best">РЕКОРД: 0 ВОЛН</span>
+              <span class="rhb-go">В РАЗЛОМ ›</span>
+            </div>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -322,7 +335,7 @@
         <div class="sqm-pow-duel" id="sqm-power"></div>
         <div class="sqm-foot-btns">
           <button type="button" class="cbtn cbtn-cyan sqm-auto-btn" id="btn-sqm-auto">АВТО</button>
-          <button type="button" class="cbtn cbtn-lime sqm-go-btn" id="btn-sqm-go">В БОЙ!</button>
+          <button type="button" class="cbtn is-art-gold-cta sqm-go-btn sqm-go-art" id="btn-sqm-go"><img class="cta-art-bg" src="assets/ui/forged_btn_gold.webp" alt="" draggable="false"><span class="cta-art-inner">В БОЙ!</span></button>
         </div>
       </div>
     </div>
@@ -359,7 +372,7 @@
       <div class="res-btns">
         <button type="button" class="cbtn cbtn-purple" id="btn-res-exit">К КАРТЕ</button>
         <button type="button" class="cbtn cbtn-gold" id="btn-res-retry">ПОВТОРИТЬ</button>
-        <button type="button" class="cbtn cbtn-lime" id="btn-res-next">ДАЛЬШЕ →</button>
+        <button type="button" class="cbtn is-art-gold-cta res-next-art" id="btn-res-next"><img class="cta-art-bg" src="assets/ui/forged_btn_gold.webp" alt="" draggable="false"><span class="cta-art-inner">ДАЛЬШЕ →</span></button>
       </div>
     </div>
   </div>
@@ -375,21 +388,37 @@
   </div>
 
   <div id="prologue-modal" class="comic-modal">
-    <div class="cm-card pr-card" id="pr-box">
+    <div class="cm-card pr-card is-living-vn" id="pr-box">
+      <div class="pr-bg-layer" id="pr-bg-layer"></div>
+      <div class="pr-vignette" aria-hidden="true"></div>
       <div class="pr-top-strip">
         <span class="pr-kicker" id="pr-kicker">ПРОЛОГ • ГЛАВА 0</span>
-        <div class="pr-dots" id="pr-dots"></div>
-      </div>
-      <div class="pr-stage" id="pr-stage">
-        <img id="pr-portrait" class="pr-portrait" src="" alt="">
-        <div class="pr-dialog">
-          <div class="pr-speaker" id="pr-speaker">НАСТАВНИК ГОРНА</div>
-          <div class="pr-text" id="pr-text"></div>
+        <div class="pr-top-r">
+          <div class="pr-dots" id="pr-dots"></div>
+          <button type="button" class="cbtn pr-skip-pill" id="btn-pr-skip">ПРОПУСТИТЬ ▸</button>
         </div>
       </div>
-      <div class="pr-foot">
-        <button type="button" class="cbtn cbtn-purple" id="btn-pr-skip">ПРОПУСТИТЬ</button>
-        <button type="button" class="cbtn cbtn-gold" id="btn-pr-next">ДАЛЕЕ ▸</button>
+      <div class="pr-stage" id="pr-stage">
+        <div class="pr-port-slot" id="pr-port-slot">
+          <img id="pr-portrait" class="pr-portrait" src="" alt="">
+        </div>
+        <div class="pr-dialog is-forged-dlg">
+          <img class="pr-dlg-frame" src="assets/ui/dialogue_box_frame.webp" alt="" draggable="false">
+          <div class="pr-dlg-inner">
+            <div class="pr-dlg-head">
+              <div class="pr-speaker" id="pr-speaker">НАСТАВНИК ГОРНА</div>
+              <span class="pr-emo-tag" id="pr-emo-tag"></span>
+            </div>
+            <div class="pr-text" id="pr-text"></div>
+            <div class="pr-dlg-foot">
+              <span class="pr-tap-hint">Тапни по сцене — ускорить текст</span>
+              <button type="button" class="cbtn is-art-gold-cta pr-next-btn" id="btn-pr-next">
+                <img class="cta-art-bg" src="assets/ui/forged_btn_gold.webp" alt="" draggable="false">
+                <span class="cta-art-inner" id="pr-next-lbl">ДАЛЕЕ ▸</span>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -414,7 +443,7 @@
       <div class="lg-sub">Заходи каждый день за наградами Империи — на 7-й день ждёт Великий Сундук и осколки Дракона!</div>
       <div class="lg-grid" id="lg-grid"></div>
       <div class="lg-foot">
-        <button type="button" class="cbtn cbtn-gold lg-claim-btn" id="btn-lg-claim">ЗАБРАТЬ НАГРАДУ</button>
+        <button type="button" class="cbtn is-art-gold-cta lg-claim-btn" id="btn-lg-claim"><img class="cta-art-bg" src="assets/ui/forged_btn_gold.webp" alt="" draggable="false"><span class="cta-art-inner" id="lg-claim-lbl">ЗАБРАТЬ НАГРАДУ</span></button>
       </div>
     </div>
   </div>
@@ -447,7 +476,8 @@
             <div class="sb-chapter-tag" id="sb-chapter-tag">ПРОЛОГ</div>
             <div class="sb-scene-dots" id="sb-scene-dots"></div>
           </div>
-          <div class="sb-dialog-row" id="sb-dialog-row" title="Нажми, чтобы ускорить печать">
+          <div class="sb-dialog-row is-forged-sb" id="sb-dialog-row" title="Нажми, чтобы ускорить печать">
+            <img class="sb-dlg-frame" src="assets/ui/dialogue_box_frame.webp" alt="" draggable="false">
             <div class="sb-port-slot" id="sb-port-slot"></div>
             <div class="sb-text-box">
               <div class="sb-speaker-row">
@@ -461,7 +491,7 @@
           <div class="sb-foot">
             <button type="button" class="cbtn cbtn-purple sb-nav-btn" id="btn-sb-prev">◀ НАЗАД</button>
             <span class="sb-hint">Тапни по тексту — мгновенная печать</span>
-            <button type="button" class="cbtn cbtn-gold sb-nav-btn" id="btn-sb-next">ДАЛЕЕ ▸</button>
+            <button type="button" class="cbtn is-art-gold-cta sb-nav-btn sb-next-art" id="btn-sb-next"><img class="cta-art-bg" src="assets/ui/forged_btn_gold.webp" alt="" draggable="false"><span class="cta-art-inner">ДАЛЕЕ ▸</span></button>
           </div>
         </div>
       </div>
@@ -505,36 +535,56 @@
   </div>
 
   <div id="settings-modal" class="comic-modal">
-    <div class="cm-card">
+    <div class="cm-card set-card-forged">
       <div class="cm-head">
-        <div class="cm-title">СОХРАНЕНИЕ И НАСТРОЙКИ</div>
+        <div class="cm-title">НАСТРОЙКИ И СОХРАНЕНИЕ</div>
         <button type="button" class="cm-close" id="btn-set-close">✕</button>
       </div>
-      <div class="set-audio-row">
-        <button type="button" class="set-aud-btn" id="btn-set-bgm">МУЗЫКА: ВКЛ</button>
-        <button type="button" class="set-aud-btn" id="btn-set-sfx">ЗВУКИ: ВКЛ</button>
-        <button type="button" class="set-aud-btn" id="btn-set-vib">ВИБРО: ВКЛ</button>
-        <button type="button" class="set-aud-btn hide-in-apk" id="btn-set-fs">ЭКРАН</button>
+      <div class="set-sliders-box">
+        <div class="set-vol-row">
+          <button type="button" class="set-aud-btn" id="btn-set-bgm">МУЗЫКА: ВКЛ</button>
+          <input type="range" class="set-range" id="rng-set-bgm" min="0" max="100" step="1" value="75" aria-label="Громкость музыки">
+          <span class="set-vol-pct" id="val-set-bgm">75%</span>
+        </div>
+        <div class="set-vol-row">
+          <button type="button" class="set-aud-btn" id="btn-set-sfx">ЗВУКИ: ВКЛ</button>
+          <input type="range" class="set-range" id="rng-set-sfx" min="0" max="100" step="1" value="85" aria-label="Громкость звуков">
+          <span class="set-vol-pct" id="val-set-sfx">85%</span>
+        </div>
+        <div class="set-toggles-row">
+          <button type="button" class="set-aud-btn" id="btn-set-vib">ВИБРО: ВКЛ</button>
+          <button type="button" class="set-aud-btn hide-in-apk" id="btn-set-fs">ЭКРАН</button>
+          <button type="button" class="set-aud-btn hide-in-apk" id="btn-set-offline">ОФФЛАЙН-КЭШ</button>
+        </div>
       </div>
-      <div class="set-hint">Скопируй код, чтобы перенести прогресс в новую версию файла, или вставь старый код:</div>
-      <textarea id="set-save-code" class="set-ta" rows="3"></textarea>
-      <div class="set-btns">
-        <button type="button" class="cbtn cbtn-cyan" id="btn-set-copy">КОПИРОВАТЬ</button>
-        <button type="button" class="cbtn cbtn-lime" id="btn-set-import">ЗАГРУЗИТЬ</button>
-        <button type="button" class="cbtn cbtn-cyan" id="btn-set-file-exp">ФАЙЛ .JSON</button>
-        <button type="button" class="cbtn cbtn-lime" id="btn-set-file-imp">ИЗ ФАЙЛА</button>
-        <button type="button" class="cbtn cbtn-purple hide-in-apk" id="btn-set-offline">ОФФЛАЙН-КЭШ</button>
-        <button type="button" class="cbtn cbtn-gold" id="btn-set-chronicles">ХРОНИКИ</button>
-        <button type="button" class="cbtn cbtn-purple" id="btn-set-prologue">ПРОЛОГ</button>
-        <button type="button" class="cbtn cbtn-gold" id="btn-set-intro">ТРЕЙЛЕР</button>
-        <button type="button" class="cbtn cbtn-gold" id="btn-set-qa">QA-ТЕСТ</button>
-        <button type="button" class="cbtn cbtn-red" id="btn-set-reset">СБРОС</button>
+      <div class="set-story-row">
+        <button type="button" class="cbtn set-forged-act" id="btn-set-chronicles">ХРОНИКИ</button>
+        <button type="button" class="cbtn set-forged-act" id="btn-set-prologue">ПРОЛОГ</button>
+        <button type="button" class="cbtn set-forged-act" id="btn-set-intro">ТРЕЙЛЕР</button>
+        <button type="button" class="cbtn set-forged-act is-save-toggle" id="btn-set-save-toggle">ЭКСПОРТ / ИМПОРТ ▾</button>
+      </div>
+      <div id="set-save-drawer" class="set-save-drawer hidden">
+        <div class="set-hint">Перенос прогресса между устройствами (код или файл .json):</div>
+        <textarea id="set-save-code" class="set-ta" rows="2"></textarea>
+        <div class="set-btns">
+          <button type="button" class="cbtn set-forged-act" id="btn-set-copy">КОПИРОВАТЬ КОД</button>
+          <button type="button" class="cbtn set-forged-act" id="btn-set-import">ЗАГРУЗИТЬ КОД</button>
+          <button type="button" class="cbtn set-forged-act" id="btn-set-file-exp">ФАЙЛ .JSON</button>
+          <button type="button" class="cbtn set-forged-act" id="btn-set-file-imp">ИЗ ФАЙЛА</button>
+        </div>
       </div>
       <input type="file" id="set-file-input" accept=".json,.txt,application/json,text/plain" style="display:none">
+      <div class="set-foot-row">
+        <button type="button" class="set-ver-tap" id="btn-set-version" title="Версия сборки">Версия 18.3.4 • Кузница Колоссов</button>
+        <div class="set-foot-acts">
+          <button type="button" class="cbtn cbtn-gold hidden" id="btn-set-qa">QA-ТЕСТ</button>
+          <button type="button" class="cbtn cbtn-red set-reset-btn" id="btn-set-reset">СБРОС ПРОГРЕССА</button>
+        </div>
+      </div>
       <div id="set-reset-confirm" class="set-confirm">
         <span>Сбросить весь прогресс Легенд Горна? Это действие нельзя отменить.</span>
         <div class="set-confirm-btns">
-          <button type="button" class="cbtn cbtn-purple" id="btn-set-reset-no">ОТМЕНА</button>
+          <button type="button" class="cbtn set-forged-act" id="btn-set-reset-no">ОТМЕНА</button>
           <button type="button" class="cbtn cbtn-red" id="btn-set-reset-yes">ДА, СБРОСИТЬ</button>
         </div>
       </div>
@@ -614,7 +664,7 @@
       </div>
       <div class="fsm-foot">
         <div class="fsm-bonus" id="fsm-bonus">ЗОЛОТОЕ КОЛЬЦО → ШЕДЕВР ГОРНА!</div>
-        <button type="button" class="cbtn cbtn-gold fsm-hit-btn" id="btn-fsm-hit">⚒ УДАРИТЬ МОЛОТОМ!</button>
+        <button type="button" class="cbtn is-art-gold-cta fsm-hit-btn" id="btn-fsm-hit"><img class="cta-art-bg" src="assets/ui/forged_btn_gold.webp" alt="" draggable="false"><span class="cta-art-inner" id="fsm-hit-lbl">⚒ УДАРИТЬ МОЛОТОМ</span></button>
       </div>
     </div>
   </div>

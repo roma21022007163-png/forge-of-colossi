@@ -166,7 +166,7 @@ Object.assign(FCL.CONFIG, {
   DAILY_STAGES: [
     { id: 'd_gold',   name: 'ЗОЛОТОЙ КОНВОЙ',  ico: '', bg: 'bg_lava',   desc: 'Горы Золота на прокачку и Кузню!', scale: 1.0, waves: [['ash_bomber','imp'], ['goblin','golem'], ['boss_lava','ash_bomber']], rewardGold: 950, rewardSparks: 180, mats: ['ingot','ember'] },
     { id: 'd_sparks', name: 'ИСТОЧНИК ИСКР',   ico: '', bg: 'bg_cryo',   desc: 'Заряд Искр Опыта для быстрых уровней!', scale: 1.15, waves: [['cryo_guard','lich'], ['lich','cryo_guard'], ['boss_cryo','cryo_guard']], rewardGold: 320, rewardSparks: 900, mats: ['frost','rune'] },
-    { id: 'd_mats',   name: 'РУДНАЯ ЖИЛА',     ico: '', bg: 'bg_dragon', desc: 'Редкие материалы для апгрейда скиллов!', scale: 1.35, waves: [['ash_drake','golem'], ['ash_drake','ash_bomber'], ['boss_dragon','ash_drake']], rewardGold: 420, rewardSparks: 340, mats: ['ingot','ember','frost','rune','core','essence'] }
+    { id: 'd_mats',   name: 'РУДНАЯ ЖИЛА',     ico: '', bg: 'bg_dragon', desc: 'Редкие материалы для усиления навыков!', scale: 1.35, waves: [['ash_drake','golem'], ['ash_drake','ash_bomber'], ['boss_dragon','ash_drake']], rewardGold: 420, rewardSparks: 340, mats: ['ingot','ember','frost','rune','core','essence'] }
   ],
 
   // Tactical Class/Rule Challenges
@@ -182,12 +182,12 @@ Object.assign(FCL.CONFIG, {
 
   // Offline Arena Leagues
   ARENA_LEAGUES: [
-    { id: 'bronze', name: 'БРОНЗА',      ico: '', minPts: 0,    scale: 0.95, winPts: 35, winSeals: 10, winGold: 260,  shardHero: 'valkyrie',       shardQty: 2, bg: 'bg_cryo',   teams: [['goblin','imp','golem'], ['imp','lich','golem']] },
-    { id: 'silver', name: 'СЕРЕБРО',     ico: '', minPts: 150,  scale: 1.35, winPts: 40, winSeals: 16, winGold: 420,  shardHero: 'valkyrie',       shardQty: 2, bg: 'bg_lava',   teams: [['golem','lich','goblin'], ['boss_lava','imp','imp']] },
-    { id: 'gold',   name: 'ЗОЛОТО',      ico: '', minPts: 380,  scale: 1.85, winPts: 45, winSeals: 24, winGold: 640,  shardHero: 'valkyrie',       shardQty: 3, bg: 'bg_cryo',   teams: [['boss_cryo','lich','golem'], ['boss_lava','goblin','lich']] },
-    { id: 'master', name: 'МАСТЕР',      ico: '', minPts: 700,  scale: 2.45, winPts: 50, winSeals: 35, winGold: 920,  shardHero: 'ash_dragon',     shardQty: 3, bg: 'bg_dragon', teams: [['boss_dragon','lich','golem'], ['boss_lava','boss_cryo']] },
-    { id: 'legend', name: 'ЛЕГЕНДА',     ico: '', minPts: 1100, scale: 3.10, winPts: 60, winSeals: 50, winGold: 1400, shardHero: 'void_lord',      shardQty: 3, bg: 'bg_void',   teams: [['boss_void','boss_lava','lich'], ['boss_void','boss_dragon','golem']] },
-    { id: 'prime',  name: 'ПЕРВОКОЛОСС', ico: '', minPts: 1600, scale: 3.85, winPts: 75, winSeals: 70, winGold: 1900, shardHero: 'prime_colossus', shardQty: 3, bg: 'bg_prime',  teams: [['boss_prime','lich','golem'], ['boss_prime','boss_void','imp']] }
+    { id: 'bronze', name: 'БРОНЗА',      ico: '', minPts: 0,    scale: 0.90, winPts: 35, winSeals: 10, winGold: 260,  shardHero: 'valkyrie',       shardQty: 2, bg: 'bg_cryo',   rivals: ['КУЗНЕЦ ВАРГ • СТАЛЬНОЙ КЛИН', 'КУЗНЕЦ ЛИРА • ЗАРЯ ГОРНА'],           teams: [['arena_bastion','arena_ragnar','arena_iskra'], ['arena_bastion','arena_seraphima','arena_alchemist']] },
+    { id: 'silver', name: 'СЕРЕБРО',     ico: '', minPts: 150,  scale: 1.28, winPts: 40, winSeals: 16, winGold: 420,  shardHero: 'valkyrie',       shardQty: 2, bg: 'bg_lava',   rivals: ['КУЗНЕЦ ТОРН • ГРОЗОВОЙ СПЛАВ', 'КУЗНЕЦ ВЕКС • КИСЛОТНЫЙ ТИГЕЛЬ'],     teams: [['arena_valkyrie','arena_iskra','arena_bastion'], ['arena_ragnar','arena_alchemist','arena_seraphima']] },
+    { id: 'gold',   name: 'ЗОЛОТО',      ico: '', minPts: 380,  scale: 1.72, winPts: 45, winSeals: 24, winGold: 640,  shardHero: 'valkyrie',       shardQty: 3, bg: 'bg_cryo',   rivals: ['МАСТЕР КАЙ • АВАНГАРД ПЛАМЕНИ', 'МАСТЕР ФРОСТ • ЛЕДЯНОЙ ЗАТВОР'],     teams: [['arena_vulcan','arena_valkyrie','arena_seraphima'], ['arena_freya','arena_vector','arena_bastion']] },
+    { id: 'master', name: 'МАСТЕР',      ico: '', minPts: 700,  scale: 2.25, winPts: 50, winSeals: 35, winGold: 920,  shardHero: 'ash_dragon',     shardQty: 3, bg: 'bg_dragon', rivals: ['АРХОНТ СЕЛЕНА • ОРДЕН ЗАТМЕНИЯ', 'АРХОНТ МАГМА • КОВКА ВУЛКАНА'],     teams: [['arena_selena','arena_freya','arena_vulcan'], ['arena_lava','arena_valkyrie','arena_vector']] },
+    { id: 'legend', name: 'ЛЕГЕНДА',     ico: '', minPts: 1100, scale: 2.85, winPts: 60, winSeals: 50, winGold: 1400, shardHero: 'void_lord',      shardQty: 3, bg: 'bg_void',   rivals: ['ВЛАДЫКА КРИО • ВЕЧНАЯ СТУЖА', 'ВЛАДЫКА БЕЗДНЫ • ГРАНИ РАЗЛОМА'],      teams: [['arena_cryo','arena_dragon','arena_selena'], ['arena_void','arena_lava','arena_freya']] },
+    { id: 'prime',  name: 'ПЕРВОКОЛОСС', ico: '', minPts: 1600, scale: 3.45, winPts: 75, winSeals: 70, winGold: 1900, shardHero: 'prime_colossus', shardQty: 3, bg: 'bg_prime',  rivals: ['ПЕРВОКУЗНЕЦ ОРН • ПАНТЕОН', 'ХРАНИТЕЛЬ ОСИ • СУД ЭПОХ'],              teams: [['arena_prime','arena_dragon','arena_selena'], ['arena_prime','arena_void','arena_cryo']] }
   ],
 
   ARENA_MODS: ['tower_overheat', 'tower_aegis', 'tower_haste', 'tower_break'],
@@ -246,10 +246,10 @@ Object.assign(FCL.CONFIG, {
   ],
 
   CARD_CATS: [
-    { id: 'hero', name: 'ПЕРСЫ',   ico: 'art_cryo_anvil', col: '#4ce8ff' },
-    { id: 'buff', name: 'БАФФЫ',   ico: 'art_titan_horn', col: '#ffd84a' },
-    { id: 'gear', name: 'ГИРСЫ',   ico: 'art_hammer',     col: '#ff8c24' },
-    { id: 'perk', name: 'ПЕРКИ',   ico: 'art_compass',    col: '#d978ff' }
+    { id: 'hero', name: 'ГЕРОИ',      ico: 'art_cryo_anvil', col: '#4ce8ff' },
+    { id: 'buff', name: 'УСИЛЕНИЯ',   ico: 'art_titan_horn', col: '#ffd84a' },
+    { id: 'gear', name: 'СНАРЯЖЕНИЕ', ico: 'art_hammer',     col: '#ff8c24' },
+    { id: 'perk', name: 'КЛЕЙМА',     ico: 'art_compass',    col: '#d978ff' }
   ],
 
   CARD_RARITIES: {
@@ -266,7 +266,7 @@ Object.assign(FCL.CONFIG, {
     { id: 'card_ember_heart', art: 'ui_card_art_ember_heart', cat: 'hero', rar: 'epic',      ico: 'art_ember_heart', name: 'Сердце Жара',
       desc: 'Первый КРИТ каждого героя в волне вешает Ожог (2 х.) и даёт +10 (+2/ур.) Ярости.' },
     { id: 'card_void_crystal', art: 'ui_card_art_void_crystal',cat: 'hero', rar: 'legendary', ico: 'art_void_crystal',name: 'Кристалл Бездны',
-      desc: 'Герои Духа/Ловкости: +14% (+3%/ур.) урона по врагам с дебаффами и усиление пробоя щитов.' },
+      desc: 'Герои Духа/Ловкости: +14% (+3%/ур.) урона по врагам под ослаблениями и усиление пробоя щитов.' },
 
     // БАФФЫ (Buff Cards)
     { id: 'card_titan_horn', art: 'ui_card_art_titan_horn',  cat: 'buff', rar: 'rare',      ico: 'art_titan_horn',  name: 'Горн Титанов',
@@ -296,7 +296,7 @@ Object.assign(FCL.CONFIG, {
     { id: 'card_colossus_heart', art: 'ui_card_art_colossus_heart', cat: 'hero', rar: 'legendary', ico: 'art_ember_heart', name: 'Сердце Колосса',
       desc: 'Герои-Колоссы и Авангард: +12% (+3%/ур.) АТК и +10% (+2%/ур.) макс. HP в бою.' },
     { id: 'card_aurora_banner', art: 'ui_card_art_aurora_banner', cat: 'buff', rar: 'legendary', ico: 'art_aegis_shield', name: 'Знамя Сияния',
-      desc: 'Старт волны: снимает 1 дебафф с отряда и накладывает Щит 10% (+2%/ур.) от макс. HP.' },
+      desc: 'Старт волны: снимает 1 ослабление с отряда и накладывает Щит 10% (+2%/ур.) от макс. HP.' },
     { id: 'card_rift_gauntlet', art: 'ui_card_art_rift_gauntlet', cat: 'gear', rar: 'legendary', ico: 'art_void_crystal', name: 'Перчатка Разлома',
       desc: 'Стихийные Реакции наносят +16% (+3%/ур.) урона и снимают +1 щит Стойкости босса.' },
     { id: 'card_prime_edict', art: 'ui_card_art_prime_edict', cat: 'perk', rar: 'legendary', ico: 'art_order_charm', name: 'Указ Первокузнеца',
@@ -337,9 +337,9 @@ Object.assign(FCL.CONFIG, {
   ],
 
   TOWER_MUTATORS: {
-    tower_overheat: { id: 'tower_overheat', name: 'РАСКАЛЁННЫЙ ПОЛ',  short: 'Враги горят и +10% ATK • Герои +20% крит-урон',       ico: 'ember',      col: '#ff6a1c', tagCls: 'is-orange' },
+    tower_overheat: { id: 'tower_overheat', name: 'РАСКАЛЁННЫЙ ПОЛ',  short: 'Враги горят и +10% АТК • Герои +20% крит-урон',       ico: 'ember',      col: '#ff6a1c', tagCls: 'is-orange' },
     tower_aegis:    { id: 'tower_aegis',    name: 'РУННЫЕ ЩИТЫ',      short: 'Враги: щит 18% • Слом щита/пробой = +20% хода отряду', ico: 'shield',     col: '#38d8ff', tagCls: 'is-cyan'   },
-    tower_haste:    { id: 'tower_haste',    name: 'ВИХРЬ ХРОНОСА',    short: 'Все +25 SPD • Отряд +1 заряд Горна на старте',         ico: 'crit_burst', col: '#ffd826', tagCls: 'is-gold'   },
+    tower_haste:    { id: 'tower_haste',    name: 'ВИХРЬ ХРОНОСА',    short: 'Все +25 СКР • Отряд +1 заряд Горна на старте',         ico: 'crit_burst', col: '#ffd826', tagCls: 'is-gold'   },
     tower_break:    { id: 'tower_break',    name: 'ИСПЫТАНИЕ ПРОБОЯ', short: 'Боссы +2 Пробоя • Пробитые +35% урона • Парир = Сфера',ico: 'anvil',      col: '#ff475e', tagCls: 'is-red'    }
   },
 
@@ -349,9 +349,9 @@ Object.assign(FCL.CONFIG, {
     { id: 'raid_lava',   enemyId: 'boss_lava',   name: 'ТИТАН ВУЛКАНА',     bg: 'bg_lava',   shardHero: 'lord_lava',      mutator: 'tower_overheat', rule: 'Жар Разлома: +20% крит-урон отряда, но Титан бьёт сильнее. Пробивай фазы!' },
     { id: 'raid_cryo',   enemyId: 'boss_cryo',   name: 'ЛЕДЯНОЙ ТИТАН',     bg: 'bg_cryo',   shardHero: 'cryo_colossus',  mutator: 'tower_aegis',    rule: 'Ледяной Оплот: пробитие щитов даёт +20% хода отряду. Срывай Заморозку!' },
     { id: 'raid_dragon', enemyId: 'boss_dragon', name: 'ДРАКОНИЙ ТИТАН',    bg: 'bg_dragon', shardHero: 'ash_dragon',     mutator: 'tower_overheat', rule: 'Огненный Шквал: массовое Горение — комбинируй Льдом для Термошока!' },
-    { id: 'raid_void',   enemyId: 'boss_void',   name: 'ТИТАН БЕЗДНЫ',      bg: 'bg_void',   shardHero: 'void_lord',      mutator: 'tower_haste',    rule: 'Вихрь Разлома: +25 SPD всем и +1 заряд Горна на старте. Цепи Комбо решают!' },
+    { id: 'raid_void',   enemyId: 'boss_void',   name: 'ТИТАН БЕЗДНЫ',      bg: 'bg_void',   shardHero: 'void_lord',      mutator: 'tower_haste',    rule: 'Вихрь Разлома: +25 СКР всем и +1 заряд Горна на старте. Цепи Комбо решают!' },
     { id: 'raid_prime',  enemyId: 'boss_prime',  name: 'ПЕРВОРОДНЫЙ ТИТАН', bg: 'bg_prime',  shardHero: 'prime_colossus', mutator: 'tower_break',    rule: 'Испытание Пробоя: +35% урона по Пробитому Титану, парирование даёт Сферу!' },
-    { id: 'raid_astral', enemyId: 'boss_astral', name: 'АРХИТЕКТОР РАЗЛОМА', bg: 'bg_astral', shardHero: 'astral_architect', mutator: 'tower_haste', rule: 'Астральный Предел: +25 SPD всем и призыв Сфер Бездны — взрывай Метки и Пробой!' }
+    { id: 'raid_astral', enemyId: 'boss_astral', name: 'АРХИТЕКТОР РАЗЛОМА', bg: 'bg_astral', shardHero: 'astral_architect', mutator: 'tower_haste', rule: 'Астральный Предел: +25 СКР всем и призыв Сфер Бездны — взрывай Метки и Пробой!' }
   ],
 
   // 10 Raid Chests calibrated via Python balance sim so 10/10 takes ~2.2-3.0 strong active runs
@@ -396,7 +396,7 @@ Object.assign(FCL.CONFIG, {
     },
     {
       id: 'adv_bossrush', name: 'ОХОТА НА КОЛОССОВ', ico: '', bg: 'bg_void', scale: 2.15,
-      mutator: 'boss_rush', mutatorTxt: '3 Босса подряд! Герои стартуют с +20% хода, боссы +15% ATK.',
+      mutator: 'boss_rush', mutatorTxt: '3 Босса подряд! Герои стартуют с +20% хода, боссы +15% АТК.',
       waves: [['boss_lava','ash_bomber'], ['boss_cryo','cryo_guard'], ['boss_void','void_cultist']],
       gold: 980, sparks: 760, seals: 40, mats: ['core','essence','rune'], shardHero: 'valkyrie', shardQty: 6
     },
@@ -448,10 +448,10 @@ Object.assign(FCL.CONFIG, {
   // v13.0: Endless Rift Roguelike Blessings (1-of-3 between waves)
   // === v17.8 (Act 4: 4.1): Pact of the Forge (Hades Pact of Punishment / Arknights Contingency Contract) ===
   PACT_SEALS: [
-    { id: 'pact_haste',  name: 'Ускорение Титана', short: '+30% SPD',    col: '#ff6e24', desc: 'Враги и боссы получают +30% SPD и +15% хода на старте волны.' },
-    { id: 'pact_pierce', name: 'Пронзающий Жар',   short: 'ПРОБОЙ 30%',  col: '#ff385c', desc: 'Все атаки врагов пробивают 30% щитов напрямую в HP.' },
-    { id: 'pact_omen',   name: 'Первородный Омен', short: 'ОМЕН +1 СТ.', col: '#d678ff', desc: 'Боссы стартуют с заряженным Оменом Катаклизма и +1 щитом Стойкости.' },
-    { id: 'pact_parry',  name: 'Лезвие Судьи',     short: 'УЗКИЙ БЛОК',  col: '#4ce8ff', desc: 'Окно парирования сужено, но идеальный блок даёт +40 Стиля и -1 Стойкости боссу.' }
+    { id: 'pact_haste',  name: 'Ускорение Титана', short: '+30% СКР',    col: '#ff6e24', desc: 'Враги получают +30% СКР, +15% хода на старте, а каждое клеймо Пакта усиливает их на +12% АТК и +10% HP.' },
+    { id: 'pact_pierce', name: 'Пронзающий Жар',   short: 'ПРОБОЙ +35%', col: '#ff385c', desc: 'Все атаки врагов дополнительно пробивают +35% щитов напрямую в HP (до 75% у боссов).' },
+    { id: 'pact_omen',   name: 'Первородный Омен', short: 'ОМЕН +1 СТ.', col: '#d678ff', desc: 'Боссы стартуют с Оменом Катаклизма (×1.85 урона) и +1 щитом Стойкости.' },
+    { id: 'pact_parry',  name: 'Лезвие Судьи',     short: 'УЗКИЙ БЛОК',  col: '#4ce8ff', desc: 'Окно блока сужено, а пропущенный удар босса (и автобой!) бьёт +35% больнее. Идеальный блок: -2 Стойкости и +45 Стиля.' }
   ],
 
   // === v17.8 (Act 4: 4.2): Cursed Mythic Altars in Endless Rift (Slay the Spire / Balatro High-Risk Deals) ===
@@ -460,7 +460,7 @@ Object.assign(FCL.CONFIG, {
       id: 'altar_chronos', heroId: 'chronos_zero', port: 'port_chronos',
       name: 'АЛТАРЬ ХРОНОСА-0', title: 'Расколотый Маятник', col: '#4cf4ff',
       gain: 'Сброс всех КД + 1 доп. Откат Смерти на забег',
-      cost: 'ЦЕНА: враги получают +20% SPD до конца Разлома'
+      cost: 'ЦЕНА: враги получают +20% СКР до конца Разлома'
     },
     {
       id: 'altar_morra', heroId: 'morra', port: 'port_morra',
@@ -471,29 +471,29 @@ Object.assign(FCL.CONFIG, {
     {
       id: 'altar_hephaestion', heroId: 'hephaestion', port: 'port_hephaestion',
       name: 'АЛТАРЬ ГЕФЕСТИОНА', title: 'Перековка Шедевра', col: '#ffae36',
-      gain: '+25% ATK, +20% щит каждую волну и +35% к Реакциям',
+      gain: '+25% АТК, +20% щит каждую волну и +35% к Реакциям',
       cost: 'ЦЕНА: отдать 400 золота прямо сейчас (бесплатно при нехватке → -15% HP)'
     }
   ],
 
   RIFT_BLESSINGS: [
-    { id: 'rift_atk',    name: 'Пылающая Наковальня', desc: '+22% ATK всему отряду до конца забега',           col: '#ff6e24', ico: 'ember' },
-    { id: 'rift_shield', name: 'Бастион Эгиды',       desc: 'Щит 30% от макс. HP всем союзникам + 12% DEF',     col: '#38e8ff', ico: 'frost' },
-    { id: 'rift_spd',    name: 'Искра Молнии',        desc: '+18% SPD всем союзникам и +25% к шкале хода',      col: '#ffd84a', ico: 'sparks' },
-    { id: 'rift_heal',   name: 'Живой Огонь',         desc: 'Лечит 45% HP всему отряду и снимает дебаффы',      col: '#5cff9d', ico: 'sacred_mend' },
-    { id: 'rift_fury',   name: 'Ярость Первоколосса', desc: '+55% Ярости Дуэта и +15% ATK отряду',              col: '#ff4268', ico: 'core' },
+    { id: 'rift_atk',    name: 'Пылающая Наковальня', desc: '+22% АТК всему отряду до конца забега',           col: '#ff6e24', ico: 'ember' },
+    { id: 'rift_shield', name: 'Бастион Эгиды',       desc: 'Щит 30% от макс. HP всем союзникам + 12% ЗАЩ',     col: '#38e8ff', ico: 'frost' },
+    { id: 'rift_spd',    name: 'Искра Молнии',        desc: '+18% СКР всем союзникам и +25% к шкале хода',      col: '#ffd84a', ico: 'sparks' },
+    { id: 'rift_heal',   name: 'Живой Огонь',         desc: 'Лечит 45% HP всему отряду и снимает ослабления',      col: '#5cff9d', ico: 'sacred_mend' },
+    { id: 'rift_fury',   name: 'Ярость Первоколосса', desc: '+55% Ярости Дуэта и +15% АТК отряду',              col: '#ff4268', ico: 'core' },
     { id: 'rift_revive', name: 'Зов Феникса',         desc: 'Воскрешает павшего союзника (60% HP) или +20% HP', col: '#ffae38', ico: 'star' },
     { id: 'rift_forge',  name: 'Дар Горна',           desc: 'Полный заряд Благословения Горна + 20% лечения',   col: '#c45cff', ico: 'anvil' },
-    { id: 'rift_def',    name: 'Обсидиановая Кожа',   desc: '+24% DEF и +15% макс. HP всему отряду',            col: '#88c8ff', ico: 'seals' },
-    { id: 'rift_blitz',     name: 'Блиц Разлома',        desc: '+14% ATK и +14% SPD всему отряду',                             col: '#ffe878', ico: 'dna' },
+    { id: 'rift_def',    name: 'Обсидиановая Кожа',   desc: '+24% ЗАЩ и +15% макс. HP всему отряду',            col: '#88c8ff', ico: 'seals' },
+    { id: 'rift_blitz',     name: 'Блиц Разлома',        desc: '+14% АТК и +14% СКР всему отряду',                             col: '#ffe878', ico: 'dna' },
     { id: 'rift_vamp',      name: 'Кровавый Горн',       desc: 'Все герои получают +16% Вампиризма от урона до конца забега',   col: '#ff4268', ico: 'ember' },
     { id: 'rift_breaker',   name: 'Крушитель Стойкости', desc: 'Боссы теряют −2 щита Стойкости и получают +25% в Пробитии',     col: '#ffd84a', ico: 'anvil' },
     { id: 'rift_react',     name: 'Катаклизм Стихий',    desc: 'Стихийные Реакции бьют +45% сильнее + 2 Сферы Горна сразу!',    col: '#c45cff', ico: 'ether_eye' },
     { id: 'rift_overclock', name: 'Хроно-Разгон',        desc: 'Сброс всех КД отряда, +35% шкалы хода и +18% крит-шанса!',      col: '#38e8ff', ico: 'sparks' },
     // v16.13 Hades / Slay the Spire Cursed Devil's Bargain Rule-Breakers!
-    { id: 'rift_glass_pact',  cursed: true, name: 'Клятва Хрусталя',      desc: '−45% макс. HP отряда, но +85% ATK и +30% Крит до конца забега!',        col: '#ff3b5c', ico: 'crit_burst' },
+    { id: 'rift_glass_pact',  cursed: true, name: 'Клятва Хрусталя',      desc: '−45% макс. HP отряда, но +85% АТК и +30% Крит до конца забега!',        col: '#ff3b5c', ico: 'crit_burst' },
     { id: 'rift_blood_forge', cursed: true, name: 'Кровавая Наковальня',  desc: 'Все герои падают до 1 HP, но получают Щит 220% HP и +55% крит-урона!',  col: '#ff4268', ico: 'anvil' },
-    { id: 'rift_zero_cd',     cursed: true, name: 'Безумие Хроноса',      desc: 'КД всех навыков = 0 на 2 волны и +25% SPD, но враги бьют +30% сильнее!', col: '#d85cff', ico: 'ether_eye' },
+    { id: 'rift_zero_cd',     cursed: true, name: 'Безумие Хроноса',      desc: 'КД всех навыков = 0 на 2 волны и +25% СКР, но враги бьют +30% сильнее!', col: '#d85cff', ico: 'ether_eye' },
     { id: 'rift_burn_world',  cursed: true, name: 'Пепельный Пакт',       desc: 'Каждая волна поджигает И врагов, И отряд — урон по горящим +70%!',      col: '#ff6a1c', ico: 'ember' }
   ]
 

@@ -1,30 +1,47 @@
-// === js/audio.js ===
+// === js/core/audio.js ===
 /* ============================================================================
-   AUDIO ENGINE v3.0 — Studio Forge Reverb, Warm Saturation, Stereo Spatial Pan,
-   4 Biome Battle OSTs + Hub + Boss Rage, & Filtered Elemental VFX SFX
+   AUDIO ENGINE v4.0 (v18.4.1 — Dark-Fantasy Forged Acoustics)
+   - Separate sfxBus & bgmBus feeding a Brickwall Master Limiter (zero clipping!)
+   - Zero 8-bit square/sawtooth chiptune, zero toy xylophones, zero harsh buzz
+   - Inharmonic forged-steel modal rings, deep sub-bass drops, warm hall reverb
+   - Per-sound cooldowns & voice discipline for clean 3x battle speed on Android
    ============================================================================ */
 window.FCL = window.FCL || {};
 
 FCL.AUDIO = {
   ctx: null,
   master: null,
-  shaper: null,
+  sfxBus: null,
+  bgmBus: null,
+  masterLp: null,
   comp: null,
   reverb: null,
   reverbSend: null,
   noiseBuf: null,
   sfxOn: true,
   bgmOn: true,
+  sfxVol: 0.85,
+  bgmVol: 0.75,
   buffers: {},
   bgmTimer: null,
   bgmStep: 0,
-  bgmMode: 'hub',      // 'hub' | 'battle' | 'boss_rage'
-  styleRankIdx: 0,     // v17.6 DMC5 dynamic style groove layer (0..6)
-  bgmBiome: 'bg_lava', // 'bg_lava' | 'bg_cryo' | 'bg_dragon' | 'bg_void'
+  bgmMode: 'hub',      // 'hub' | 'battle' | 'boss_rage' | 'victory'
+  styleRankIdx: 0,     // 0..6
+  bgmBiome: 'bg_lava', // 'bg_lava' | 'bg_cryo' | 'bg_dragon' | 'bg_void' | 'bg_prime'
   _lastPlay: {},
   _coinStep: 0,
   _coinAt: 0,
   _visBound: false,
+  _bgmEls: {},
+  _bgmMissing: {},
+  _bgmActiveMode: null,
+  _bgmActiveEl: null,
+  _bgmPrevEl: null,
+  _bgmFadeIv: null,
+  _bgmPausedByVis: false,
+  _bgmBaseVol: 0.24,
+  _bgmDuckMult: 1.0,
+  _bgmDuckTimer: null,
 
   init(customCtx) {
     if (customCtx) {
@@ -55,7 +72,6 @@ FCL.AUDIO = {
     } catch (e) {}
   },
 
-  // v16.4: Unified lifecycle pause/resume (browser tab hide + Android MainActivity onPause/onResume)
   setAppPaused(paused) {
     if (paused) {
       if (this.ctx && this.ctx.suspend) { try { this.ctx.suspend().catch(function() {}); } catch (e) {} }
@@ -72,22 +88,13 @@ FCL.AUDIO = {
     }
   },
 
-  makeWarmCurve() {
-    var n = 512;
-    var curve = new Float32Array(n);
-    for (var i = 0; i < n; i++) {
-      var x = (i * 2) / n - 1;
-      curve[i] = Math.tanh ? (Math.tanh(x * 1.45) / Math.tanh(1.45)) : ((1.45 * x) / (1 + 0.45 * Math.abs(x)));
-    }
-    return curve;
-  },
-
+  // Warm stone-cathedral / forge-hall impulse response (darkened tail, zero metallic ring)
   makeForgeImpulse(sr) {
-    var dur = 0.95;
+    var dur = 1.15;
     var len = Math.floor(sr * dur);
     var ir = this.ctx.createBuffer(2, len, sr);
-    var seeds = [1337, 7919];
-    var taps = [[0.015, 0.037, 0.066], [0.023, 0.049, 0.083]];
+    var seeds = [2029, 8861];
+    var taps = [[0.018, 0.044, 0.079], [0.026, 0.056, 0.094]];
     for (var ch = 0; ch < 2; ch++) {
       var seed = seeds[ch];
       var data = ir.getChannelData(ch);
@@ -99,13 +106,13 @@ FCL.AUDIO = {
         seed = (seed * 16807) % 2147483647;
         var r = (seed / 2147483647) * 2 - 1;
         var t = i / len;
-        var env = Math.pow(1 - t, 2.55);
+        var env = Math.pow(1 - t, 2.85);
         var er = 0;
-        if (i === t0) er = 0.62;
-        else if (i === t1) er = 0.40;
-        else if (i === t2) er = 0.24;
-        var damp = 0.22 + (1 - t) * 0.34;
-        lp += (r * env * 0.46 - lp) * damp;
+        if (i === t0) er = 0.50;
+        else if (i === t1) er = 0.30;
+        else if (i === t2) er = 0.18;
+        var damp = 0.16 + (1 - t) * 0.24;
+        lp += (r * env * 0.42 - lp) * damp;
         data[i] = lp + er;
       }
     }
@@ -116,45 +123,49 @@ FCL.AUDIO = {
     if (!this.ctx) return;
     try {
       this.master = this.ctx.createGain();
-      this.master.gain.value = 0.96;
+      this.master.gain.value = 0.92;
+
+      this.sfxBus = this.ctx.createGain();
+      this.sfxBus.gain.value = this.sfxOn ? +(0.90 * (typeof this.sfxVol === 'number' ? this.sfxVol : 0.85)).toFixed(3) : 0;
+      this.sfxBus.connect(this.master);
+
+      this.bgmBus = this.ctx.createGain();
+      this.bgmBus.gain.value = this.bgmOn ? +(0.52 * (typeof this.bgmVol === 'number' ? this.bgmVol : 0.75)).toFixed(3) : 0;
+      this.bgmBus.connect(this.master);
 
       var tail = this.master;
 
+      // Dark-fantasy EQ: warm iron body (+1.6 dB @ 125 Hz), tame harsh phone-speaker 2.8 kHz (-2.4 dB)
       if (this.ctx.createBiquadFilter) {
-        var pres = this.ctx.createBiquadFilter();
-        pres.type = 'peaking';
-        pres.frequency.value = 2350;
-        pres.Q.value = 0.85;
-        pres.gain.value = 1.8;
-        tail.connect(pres);
-        var air = this.ctx.createBiquadFilter();
-        air.type = 'highshelf';
-        air.frequency.value = 4400;
-        air.gain.value = 1.0;
-        pres.connect(air);
+        var body = this.ctx.createBiquadFilter();
+        body.type = 'lowshelf';
+        body.frequency.value = 125;
+        body.gain.value = 1.6;
+        tail.connect(body);
+
+        var tame = this.ctx.createBiquadFilter();
+        tame.type = 'peaking';
+        tame.frequency.value = 2800;
+        tame.Q.value = 1.1;
+        tame.gain.value = -2.4;
+        body.connect(tame);
+
         this.masterLp = this.ctx.createBiquadFilter();
         this.masterLp.type = 'lowpass';
-        this.masterLp.frequency.value = 22000;
-        this.masterLp.Q.value = 0.7;
-        air.connect(this.masterLp);
+        this.masterLp.frequency.value = 16000;
+        this.masterLp.Q.value = 0.65;
+        tame.connect(this.masterLp);
         tail = this.masterLp;
       }
 
-      if (this.ctx.createWaveShaper) {
-        this.shaper = this.ctx.createWaveShaper();
-        this.shaper.curve = this.makeWarmCurve();
-        this.shaper.oversample = '2x';
-        tail.connect(this.shaper);
-        tail = this.shaper;
-      }
-
+      // Hard Brickwall Limiter — zero digital clipping even on rapid taps or 3x AoE combos!
       if (this.ctx.createDynamicsCompressor) {
         this.comp = this.ctx.createDynamicsCompressor();
-        this.comp.threshold.value = -10.5;
-        this.comp.knee.value = 14;
-        this.comp.ratio.value = 6.0;
-        this.comp.attack.value = 0.002;
-        this.comp.release.value = 0.11;
+        this.comp.threshold.value = -3.0;
+        this.comp.knee.value = 3.0;
+        this.comp.ratio.value = 20.0;
+        this.comp.attack.value = 0.001;
+        this.comp.release.value = 0.085;
         tail.connect(this.comp);
         this.comp.connect(this.ctx.destination);
       } else {
@@ -165,12 +176,12 @@ FCL.AUDIO = {
       if (this.ctx.createConvolver) {
         try {
           this.reverbSend = this.ctx.createGain();
-          this.reverbSend.gain.value = 0.34;
+          this.reverbSend.gain.value = 0.30;
           this.reverb = this.ctx.createConvolver();
           this.reverb.buffer = this.makeForgeImpulse(sr);
           var revLp = this.ctx.createBiquadFilter();
           revLp.type = 'lowpass';
-          revLp.frequency.value = 3900;
+          revLp.frequency.value = 2400;
           this.reverbSend.connect(this.reverb);
           this.reverb.connect(revLp);
           revLp.connect(this.master);
@@ -179,22 +190,35 @@ FCL.AUDIO = {
         }
       }
 
-      var len = Math.floor(sr * 1.2);
+      // Warm pink-tilted noise buffer (less hiss, heavier rock/fire/steel texture!)
+      var len = Math.floor(sr * 1.4);
       var nb = this.ctx.createBuffer(1, len, sr);
       var ch = nb.getChannelData(0);
-      for (var i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      var b0 = 0, b1 = 0, b2 = 0;
+      for (var i = 0; i < len; i++) {
+        var white = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + white * 0.029;
+        b1 = 0.985 * b1 + white * 0.032;
+        b2 = 0.950 * b2 + white * 0.048;
+        ch[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.18) * 1.45));
+      }
       this.noiseBuf = nb;
     } catch (e) {
       this.master = this.ctx.destination;
+      this.sfxBus = this.master;
+      this.bgmBus = this.master;
     }
   },
 
-  out() { return this.master || (this.ctx && this.ctx.destination); },
+  out(isBgm) {
+    if (isBgm) return this.bgmBus || this.master || (this.ctx && this.ctx.destination);
+    return this.sfxBus || this.master || (this.ctx && this.ctx.destination);
+  },
 
-  routeOut(node, pan, revAmt) {
-    var dst = this.out();
+  routeOut(node, pan, revAmt, isBgm) {
+    var dst = this.out(isBgm);
     if (!dst || !this.ctx) return;
-    var p = (typeof pan === 'number' && isFinite(pan)) ? Math.max(-0.85, Math.min(0.85, pan)) : 0;
+    var p = (typeof pan === 'number' && isFinite(pan)) ? Math.max(-0.82, Math.min(0.82, pan)) : 0;
     var outNode = node;
     if (Math.abs(p) > 0.03) {
       try {
@@ -216,7 +240,10 @@ FCL.AUDIO = {
     if (revAmt && revAmt > 0.01 && this.reverbSend) {
       try {
         var rg = this.ctx.createGain();
-        rg.gain.value = Math.min(0.85, revAmt);
+        var busScale = isBgm
+          ? (this.bgmOn ? (typeof this.bgmVol === 'number' ? this.bgmVol : 0.75) * 0.45 : 0)
+          : (this.sfxOn ? (typeof this.sfxVol === 'number' ? this.sfxVol : 0.85) * 0.82 : 0);
+        rg.gain.value = Math.min(0.65, revAmt * busScale);
         outNode.connect(rg);
         rg.connect(this.reverbSend);
       } catch (eRv) {}
@@ -254,61 +281,80 @@ FCL.AUDIO = {
     });
   },
 
+  // Anti-clipping buffer playback with per-sample cooldown & dark-fantasy tone conditioning!
   playBuf(name, vol, rate, delaySec, pan, revAmt) {
     if (!this.sfxOn || !this.ctx) return false;
+    var minGap = (name === 'crush' || name === 'anvil' || name === 'parry') ? 55 : 85;
+    if (!delaySec && !this.canPlay('buf_' + name, minGap)) return true;
     var buf = this.buffers[name];
-    if (!buf) return false;
+    if (!buf) {
+      if (name === 'horn') { this.warHorn(vol || 0.48, rate || 1.0, delaySec || 0, pan || 0); return true; }
+      return false;
+    }
     try {
       var t0 = this.ctx.currentTime + (delaySec || 0);
       var src = this.ctx.createBufferSource();
       var g = this.ctx.createGain();
       src.buffer = buf;
+
+      // v18.4.2: horn.wav is natively mastered dark-fantasy multi-brass — play clean with gentle pitch clamp
+      if (name === 'horn') {
+        src.playbackRate.value = Math.max(0.75, Math.min(1.12, rate || 1.0));
+        g.gain.value = Math.min(0.66, (vol || 0.50) * 0.92);
+        src.connect(g);
+        this.routeOut(g, pan || 0, (revAmt !== undefined) ? revAmt : 0.34, false);
+        src.start(t0);
+        return true;
+      }
+
       src.playbackRate.value = rate || 1.0;
-      g.gain.value = vol || 0.48;
+      g.gain.value = Math.min(0.76, (vol || 0.48) * 0.88);
       src.connect(g);
-      this.routeOut(g, pan || 0, (revAmt !== undefined) ? revAmt : 0.32);
+      this.routeOut(g, pan || 0, (revAmt !== undefined) ? revAmt : 0.30, false);
       src.start(t0);
       return true;
     } catch (e) { return false; }
   },
 
-  tone(freq, dur, type, vol, slide, delaySec, bypassSfx, opts) {
-    if ((!bypassSfx && !this.sfxOn) || !this.ctx) return;
+  // Strict zero-chiptune tone generator: forces sine/triangle only (NEVER square/sawtooth!)
+  tone(freq, dur, type, vol, slide, delaySec, isBgm, opts) {
+    if ((!isBgm && !this.sfxOn) || (isBgm && !this.bgmOn) || !this.ctx) return;
     try {
       var now = this.ctx.currentTime + (delaySec || 0);
       var o = opts || {};
       var osc = this.ctx.createOscillator();
       var g = this.ctx.createGain();
-      osc.type = type || 'triangle';
-      osc.frequency.setValueAtTime(Math.max(38, freq), now);
-      if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(38, slide), now + dur);
+      var safeType = (type === 'sine' || type === 'triangle') ? type : 'triangle';
+      osc.type = safeType;
+      osc.frequency.setValueAtTime(Math.max(32, freq), now);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(32, slide), now + dur);
 
-      var peak = Math.max(0.001, vol || 0.14);
-      var atk = o.atk || 0.005;
+      var peak = Math.min(0.48, Math.max(0.001, vol || 0.12));
+      var atk = o.atk || 0.006;
       g.gain.setValueAtTime(0.0008, now);
-      g.gain.linearRampToValueAtTime(peak, now + Math.min(atk, dur * 0.25));
+      g.gain.linearRampToValueAtTime(peak, now + Math.min(atk, dur * 0.28));
       g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
 
       var head = osc;
-      var cut = o.cutoff || ((type === 'sawtooth' || type === 'square') ? Math.min(2200, Math.max(420, freq * 3.8)) : 0);
+      var cut = o.cutoff || (safeType === 'triangle' ? Math.min(2600, Math.max(420, freq * 3.2)) : 0);
       if (cut > 0 && this.ctx.createBiquadFilter) {
         var flt = this.ctx.createBiquadFilter();
         flt.type = 'lowpass';
-        flt.Q.value = o.q || 1.1;
+        flt.Q.value = o.q || 0.9;
         flt.frequency.setValueAtTime(cut, now);
         if (o.cutEnd) flt.frequency.exponentialRampToValueAtTime(Math.max(120, o.cutEnd), now + dur);
         head.connect(flt);
         head = flt;
       }
       head.connect(g);
-      this.routeOut(g, o.pan || 0, o.rev || 0);
+      this.routeOut(g, o.pan || 0, o.rev || 0, Boolean(isBgm));
       osc.start(now);
-      osc.stop(now + dur + 0.03);
+      osc.stop(now + dur + 0.04);
     } catch (e) {}
   },
 
-  noise(dur, fStart, fEnd, vol, delaySec, bypassSfx, opts) {
-    if ((!bypassSfx && !this.sfxOn) || !this.ctx || !this.noiseBuf) return;
+  noise(dur, fStart, fEnd, vol, delaySec, isBgm, opts) {
+    if ((!isBgm && !this.sfxOn) || (isBgm && !this.bgmOn) || !this.ctx || !this.noiseBuf) return;
     try {
       var now = this.ctx.currentTime + (delaySec || 0);
       var o = opts || {};
@@ -316,449 +362,432 @@ FCL.AUDIO = {
       src.buffer = this.noiseBuf;
       var flt = this.ctx.createBiquadFilter();
       flt.type = o.filterType || 'bandpass';
-      flt.Q.value = o.q || 1.3;
-      flt.frequency.setValueAtTime(fStart || 1400, now);
-      if (fEnd) flt.frequency.exponentialRampToValueAtTime(Math.max(120, fEnd), now + dur);
+      flt.Q.value = o.q || 1.1;
+      flt.frequency.setValueAtTime(fStart || 1200, now);
+      if (fEnd) flt.frequency.exponentialRampToValueAtTime(Math.max(90, fEnd), now + dur);
       var g = this.ctx.createGain();
-      g.gain.setValueAtTime(Math.max(0.001, vol || 0.14), now);
+      var peak = Math.min(0.42, Math.max(0.001, vol || 0.12));
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(peak, now + Math.min(0.006, dur * 0.2));
       g.gain.exponentialRampToValueAtTime(0.001, now + dur);
       src.connect(flt);
       flt.connect(g);
-      this.routeOut(g, o.pan || 0, o.rev || 0);
+      this.routeOut(g, o.pan || 0, o.rev || 0, Boolean(isBgm));
       src.start(now);
-      src.stop(now + dur + 0.03);
+      src.stop(now + dur + 0.04);
     } catch (e) {}
   },
 
+  // Deep sub-bass punch helper (gives real physical weight on Android speakers without clipping)
+  subDrop(f0, f1, dur, vol, delaySec, pan) {
+    this.tone(f0 || 110, dur || 0.26, 'sine', Math.min(0.40, vol || 0.26), f1 || 38, delaySec || 0, false, {
+      atk: 0.008, pan: pan || 0, rev: 0.12
+    });
+  },
+
+  // Inharmonic forged-steel modal ring (real iron acoustics 1.0 : 2.71 : 4.18 — NEVER a toy xylophone!)
+  ironRing(baseHz, dur, vol, delaySec, pan, rev) {
+    var f = baseHz || 310;
+    var d = dur || 0.34;
+    var v = vol || 0.11;
+    var dl = delaySec || 0;
+    var p = pan || 0;
+    var rv = (rev !== undefined) ? rev : 0.44;
+    this.tone(f, d, 'triangle', v, f * 0.992, dl, false, { atk: 0.003, cutoff: f * 2.8, pan: p, rev: rv });
+    this.tone(f * 2.71, d * 0.62, 'sine', v * 0.46, f * 2.69, dl + 0.002, false, { atk: 0.002, pan: -p * 0.5, rev: rv });
+    this.tone(f * 4.18, d * 0.36, 'sine', v * 0.22, f * 4.15, dl + 0.003, false, { atk: 0.002, pan: p * 0.6, rev: rv });
+  },
+
+  // Warm dark-fantasy war horn (deep cello/brass resonance — zero buzzy sawtooth fart!)
+  warHorn(vol, rate, delaySec, pan) {
+    var f = 110.0 * (rate || 1.0); // A2 / deep forged horn
+    var v = Math.min(0.28, (vol || 0.45) * 0.42);
+    var dl = delaySec || 0;
+    var p = pan || 0;
+    this.tone(f, 0.88, 'triangle', v, f * 0.985, dl, false, { atk: 0.065, cutoff: 420, cutEnd: 240, pan: p, rev: 0.55 });
+    this.tone(f * 1.5, 0.78, 'sine', v * 0.68, f * 1.49, dl + 0.025, false, { atk: 0.075, pan: -p * 0.3, rev: 0.58 });
+    this.tone(f * 0.5, 0.95, 'sine', v * 0.85, f * 0.49, dl, false, { atk: 0.055, pan: 0, rev: 0.30 });
+    this.noise(0.45, 520, 220, v * 0.32, dl + 0.03, false, { filterType: 'bandpass', q: 2.2, pan: p, rev: 0.42 });
+  },
+
   vfxSfx(vfx, pan) {
-    if (!this.canPlay('vfx_' + vfx, 50)) return;
+    if (!this.canPlay('vfx_' + vfx, 75)) return;
     var p = pan || 0;
     if (vfx === 'frostbolt' || vfx === 'blizzard') {
-      this.tone(1180, 0.14, 'sine', 0.11, 1760, 0, false, { pan: p, rev: 0.42 });
-      this.tone(1568, 0.18, 'triangle', 0.09, 880, 0.04, false, { pan: p, rev: 0.45 });
-      this.noise(0.20, 3200, 1100, 0.10, 0, false, { pan: p, rev: 0.30 });
+      this.ironRing(780, 0.24, 0.075, 0, p, 0.46);
+      this.noise(0.22, 2600, 900, 0.10, 0, false, { pan: p, rev: 0.34 });
     } else if (vfx === 'fireball' || vfx === 'meteor' || vfx === 'bomb') {
-      this.tone(148, 0.28, 'sawtooth', 0.15, 52, 0, false, { pan: p, cutoff: 820, cutEnd: 240, rev: 0.35 });
-      this.noise(0.30, 860, 210, 0.16, 0, false, { pan: p, rev: 0.32 });
+      this.subDrop(118, 42, 0.30, 0.24, 0, p);
+      this.noise(0.32, 680, 160, 0.16, 0, false, { filterType: 'lowpass', pan: p, rev: 0.34 });
     } else if (vfx === 'lightning' || vfx === 'storm') {
       this.zap(p);
-      this.noise(0.16, 2900, 560, 0.12, 0.02, false, { pan: p, rev: 0.36 });
+      this.noise(0.18, 2200, 480, 0.11, 0.02, false, { pan: p, rev: 0.34 });
     } else if (vfx === 'voidorb' || vfx === 'voidwave') {
-      this.tone(220, 0.32, 'sawtooth', 0.13, 74, 0, false, { pan: p, cutoff: 980, cutEnd: 260, rev: 0.52 });
-      this.tone(311.13, 0.28, 'sine', 0.11, 110, 0.04, false, { pan: p, rev: 0.55 });
+      this.subDrop(136, 46, 0.36, 0.22, 0, p);
+      this.tone(207.65, 0.34, 'sine', 0.10, 92.5, 0.03, false, { pan: p, rev: 0.56 });
     } else if (vfx === 'spear') {
-      this.tone(740, 0.15, 'triangle', 0.13, 280, 0, false, { pan: p, rev: 0.28 });
-      this.noise(0.15, 2200, 620, 0.11, 0, false, { pan: p, rev: 0.22 });
+      this.ironRing(460, 0.18, 0.085, 0, p, 0.28);
+      this.noise(0.14, 1900, 520, 0.10, 0, false, { pan: p, rev: 0.22 });
     } else if (vfx === 'lightbeam' || vfx === 'support') {
-      this.tone(587.33, 0.22, 'sine', 0.12, 880, 0, false, { pan: p, rev: 0.50 });
-      this.tone(880, 0.26, 'triangle', 0.10, 1174.66, 0.05, false, { pan: p, rev: 0.54 });
+      this.tone(392.0, 0.28, 'sine', 0.10, 587.33, 0, false, { atk: 0.02, pan: p, rev: 0.52 });
+      this.tone(587.33, 0.30, 'sine', 0.075, 783.99, 0.04, false, { atk: 0.02, pan: -p * 0.4, rev: 0.54 });
     } else {
       this.whoosh(p);
     }
   },
 
+  // Crisp stone-and-iron UI tactile click (Darkest Dungeon / Diablo IV weight, zero harsh ping!)
   click() {
     if (FCL.MOBILE && FCL.MOBILE.tap) FCL.MOBILE.tap();
-    if (!this.canPlay('click', 30)) return;
-    var j = 0.95 + Math.random() * 0.10;
-    this.noise(0.022, 2400 * j, 820, 0.14, 0, false, { q: 1.8, rev: 0.08 });
-    this.tone(162 * j, 0.032, 'triangle', 0.15, 68, 0, false, { cutoff: 620, rev: 0.06 });
-    this.tone(1640 * j, 0.018, 'triangle', 0.045, 1120, 0.002, false, { rev: 0.10 });
+    if (!this.canPlay('click', 45)) return;
+    var j = 0.94 + Math.random() * 0.12;
+    this.noise(0.024, 1650 * j, 580, 0.12, 0, false, { q: 1.5, rev: 0.08 });
+    this.tone(142 * j, 0.036, 'triangle', 0.14, 58, 0, false, { cutoff: 480, rev: 0.06 });
   },
+
   tab() {
-    if (!this.canPlay('tab', 35)) return;
-    var j = 0.96 + Math.random() * 0.08;
-    this.noise(0.045, 1350 * j, 2100 * j, 0.10, 0, false, { q: 1.4, rev: 0.14 });
-    this.tone(195 * j, 0.055, 'triangle', 0.12, 255 * j, 0, false, { cutoff: 760, rev: 0.14 });
-    this.tone(1180 * j, 0.028, 'sine', 0.042, 1480 * j, 0.006, false, { rev: 0.16 });
+    if (!this.canPlay('tab', 55)) return;
+    var j = 0.95 + Math.random() * 0.10;
+    this.noise(0.048, 1150 * j, 1680 * j, 0.09, 0, false, { q: 1.3, rev: 0.14 });
+    this.tone(168 * j, 0.060, 'triangle', 0.11, 212 * j, 0, false, { cutoff: 620, rev: 0.14 });
   },
+
   coin() {
-    if (!this.canPlay('coin', 45)) return;
+    if (!this.canPlay('coin', 70)) return;
     var now = Date.now();
-    if (now - this._coinAt > 500) this._coinStep = 0;
+    if (now - this._coinAt > 520) this._coinStep = 0;
     this._coinAt = now;
-    var scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+    var scale = [440.0, 493.88, 554.37, 659.25, 739.99];
     var step = this._coinStep++;
     var f = scale[Math.min(scale.length - 1, step)];
-    var cp = (step % 2 === 0) ? -0.32 : 0.32;
-    this.tone(f, 0.14, 'sine', 0.20, 0, 0, false, { pan: cp, rev: 0.30 });
-    this.tone(f * 2, 0.12, 'triangle', 0.12, 0, 0, false, { pan: -cp, rev: 0.28 });
-    this.tone(f * 3, 0.08, 'sine', 0.08, 0, 0.015, false, { pan: cp, rev: 0.26 });
+    var cp = (step % 2 === 0) ? -0.26 : 0.26;
+    this.ironRing(f, 0.19, 0.085, 0, cp, 0.30);
   },
+
   hit(heavy, pan, comboStep) {
     if (FCL.MOBILE) { if (heavy) FCL.MOBILE.crit(); else FCL.MOBILE.hit(); }
-    if (!this.canPlay('hit', 52)) return;
+    if (!this.canPlay('hit', 70)) return;
     var p = (typeof pan === 'number' && Math.abs(pan) > 0.05) ? pan : 0.28;
-    var cMul = (comboStep && comboStep > 1) ? Math.pow(2, Math.min(5, comboStep - 1) * 1.15 / 12) : 1.0;
+    var cMul = (comboStep && comboStep > 1) ? Math.pow(2, Math.min(4, comboStep - 1) * 0.65 / 12) : 1.0;
     var j = (0.94 + Math.random() * 0.12) * cMul;
-    if (!this.playBuf('crush', heavy ? 0.68 : 0.56, (heavy ? 0.90 : 1.06) * j, 0, p, 0.32)) {
-      this.tone((heavy ? 185 : 220) * j, 0.18, 'sawtooth', heavy ? 0.34 : 0.28, 86, 0, false, { pan: p, cutoff: 1450, cutEnd: 280, rev: 0.28 });
+    var played = this.playBuf('crush', heavy ? 0.64 : 0.50, (heavy ? 0.88 : 1.02) * j, 0, p, 0.28);
+    // Single clean sub-thump + iron impact grit (zero toy high triangle ping!)
+    this.subDrop(heavy ? 128 : 148, 42, heavy ? 0.18 : 0.14, heavy ? 0.28 : 0.20, 0, -p * 0.25);
+    if (!played) {
+      this.noise(0.12, heavy ? 1500 : 1250, 320, heavy ? 0.22 : 0.17, 0, false, { pan: p, rev: 0.24 });
     }
-    this.tone((heavy ? 158 : 188) * j, 0.15, 'triangle', heavy ? 0.34 : 0.27, 74, 0, false, { pan: -p * 0.35, rev: 0.18 });
-    this.tone((heavy ? 760 : 940) * j, 0.085, 'triangle', heavy ? 0.15 : 0.12, 340, 0, false, { pan: p, rev: 0.24 });
-    this.noise(0.11, heavy ? 2200 : 1850, 420, heavy ? 0.24 : 0.19, 0, false, { pan: p, rev: 0.24 });
   },
+
   crit(pan, comboStep) {
-    if (!this.canPlay('crit', 55)) return;
+    if (!this.canPlay('crit', 75)) return;
     var p = (typeof pan === 'number' && Math.abs(pan) > 0.05) ? pan : 0.35;
-    var cMul = (comboStep && comboStep > 1) ? Math.pow(2, Math.min(5, comboStep - 1) * 1.15 / 12) : 1.0;
+    var cMul = (comboStep && comboStep > 1) ? Math.pow(2, Math.min(4, comboStep - 1) * 0.65 / 12) : 1.0;
     var j = (0.95 + Math.random() * 0.10) * cMul;
-    if (!this.playBuf('anvil', 0.72, 1.08 * j, 0, p, 0.46)) {
-      // Warm forged steel body + controlled harmonic ring (phone-speaker balanced, zero harsh screech!)
-      this.tone(293.66 * j, 0.22, 'sawtooth', 0.30, 146.83, 0, false, { pan: p, cutoff: 1650, cutEnd: 380, rev: 0.36 });
-      this.tone(587.33 * j, 0.21, 'triangle', 0.22, 440, 0.008, false, { pan: -p * 0.65, rev: 0.42 });
-      this.tone(1174.66 * j, 0.16, 'sine', 0.10, 880, 0.014, false, { pan: p * 0.8, rev: 0.46 });
+    var played = this.playBuf('anvil', 0.68, 1.02 * j, 0, p, 0.42);
+    this.subDrop(142 * j, 40, 0.22, 0.32, 0, 0);
+    if (!played) {
+      this.ironRing(360 * j, 0.28, 0.13, 0, p, 0.40);
+      this.noise(0.14, 1800, 420, 0.18, 0, false, { pan: -p * 0.4, rev: 0.28 });
     }
-    this.tone(220 * j, 0.17, 'triangle', 0.32, 82, 0, false, { pan: 0, rev: 0.22 });
-    this.tone(659.25 * j, 0.18, 'triangle', 0.19, 987.77, 0, false, { pan: p, rev: 0.38 });
-    this.noise(0.13, 2400, 520, 0.20, 0, false, { pan: -p * 0.5, rev: 0.30 });
   },
+
   lethalWarn(pan) {
     if (!this.sfxOn || !this.canPlay('lethal', 1800)) return;
     var p = (typeof pan === 'number') ? pan : 0.3;
-    // Ominous low forged heartbeat-chime alerting player to lethal incoming threat
-    this.tone(196, 0.18, 'triangle', 0.22, 130.81, 0, false, { pan: p, cutoff: 780, rev: 0.34 });
-    this.tone(311.13, 0.15, 'sine', 0.14, 293.66, 0.09, false, { pan: -p * 0.4, rev: 0.40 });
+    this.subDrop(110, 58, 0.24, 0.24, 0, p);
+    this.ironRing(233.08, 0.34, 0.095, 0.06, -p * 0.3, 0.46);
   },
+
   quenchBurst() {
-    this.playBuf('anvil', 0.74, 1.06, 0, -0.25, 0.56);
-    this.playBuf('parry', 0.62, 1.24, 0.06, 0.25, 0.54);
-    this.noise(0.42, 4600, 920, 0.24, 0.02, false, { pan: 0, rev: 0.58 });
-    this.tone(196, 0.34, 'sawtooth', 0.22, 98, 0, false, { pan: -0.3, cutoff: 1800, rev: 0.45 });
-    this.tone(880, 0.26, 'triangle', 0.14, 1760, 0.06, false, { pan: 0.32, rev: 0.55 });
+    if (!this.canPlay('quench', 140)) return;
+    this.playBuf('anvil', 0.68, 0.96, 0, -0.25, 0.50);
+    this.playBuf('parry', 0.52, 1.12, 0.06, 0.25, 0.46);
+    this.subDrop(120, 38, 0.32, 0.28, 0, 0);
+    this.noise(0.42, 3200, 680, 0.20, 0.02, false, { filterType: 'bandpass', q: 0.9, pan: 0, rev: 0.52 });
   },
+
   weakHit(pan) {
+    if (!this.canPlay('weak', 75)) return;
     var p = (typeof pan === 'number') ? pan : 0.28;
-    this.playBuf('parry', 0.70, 1.32, 0, p, 0.50);
-    this.playBuf('crush', 0.54, 1.05, 0.03, p, 0.40);
-    this.tone(1174.66, 0.20, 'triangle', 0.16, 2349.32, 0, false, { pan: p, rev: 0.52 });
-    this.noise(0.18, 4200, 1200, 0.22, 0, false, { pan: p, rev: 0.38 });
+    this.playBuf('parry', 0.62, 1.18, 0, p, 0.44);
+    this.subDrop(134, 44, 0.18, 0.22, 0, p);
   },
-  // v16.13: Dynamic Underwater Low-Pass Impact Sweep (Hades / Persona 5 impact punch!)
+
   pulseLowPass(cutoffHz, durSec) {
     if (!this.ctx || !this.masterLp) return;
     try {
       var now = this.ctx.currentTime;
-      var f0 = Math.max(280, Math.min(4000, cutoffHz || 680));
+      var f0 = Math.max(260, Math.min(3600, cutoffHz || 640));
       var d = Math.max(0.15, Math.min(1.4, durSec || 0.45));
       this.masterLp.frequency.cancelScheduledValues(now);
-      this.masterLp.frequency.setValueAtTime(this.masterLp.frequency.value || 22000, now);
+      this.masterLp.frequency.setValueAtTime(this.masterLp.frequency.value || 16000, now);
       this.masterLp.frequency.exponentialRampToValueAtTime(f0, now + 0.035);
-      this.masterLp.frequency.exponentialRampToValueAtTime(22000, now + d);
+      this.masterLp.frequency.exponentialRampToValueAtTime(16000, now + d);
     } catch (e) {}
   },
 
-  // v16.23 Step 16: Ultrakill / DMC5 Audio Ducking + Sub-Bass Domain Drop for Mythic Ultimates
   mythicDomainDrop(heroId) {
-    if (!this.sfxOn) return;
+    if (!this.sfxOn || !this.canPlay('mythic_drop', 220)) return;
     this.init();
-    if (!this.ctx || !this.master) return;
-    this.duckBgm(460, 0.22);
-    this.pulseLowPass(560, 0.58);
+    if (!this.ctx || !this.sfxBus) return;
+    this.duckBgm(520, 0.22);
+    this.pulseLowPass(520, 0.58);
     if (FCL.MOBILE && FCL.MOBILE.vibrate) { try { FCL.MOBILE.vibrate([38, 40, 68]); } catch (e) {} }
-    try {
-      var now = this.ctx.currentTime;
-      var sub = this.ctx.createOscillator();
-      var sg = this.ctx.createGain();
-      sub.type = 'sine';
-      sub.frequency.setValueAtTime(118, now);
-      sub.frequency.exponentialRampToValueAtTime(30, now + 0.38);
-      sg.gain.setValueAtTime(0.001, now);
-      sg.gain.linearRampToValueAtTime(0.54, now + 0.018);
-      sg.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-      sub.connect(sg); sg.connect(this.master);
-      sub.start(now); sub.stop(now + 0.44);
-    } catch (e) {}
+    this.subDrop(112, 30, 0.46, 0.38, 0, 0);
     if (heroId === 'chronos_zero') {
-      // Crystalline clock-gear halt chime
-      this.tone(1318.5, 0.22, 'sine', 0.12, 987.7, 0.02, false, { rev: 0.48 });
-      this.tone(659.25, 0.30, 'triangle', 0.14, 440.0, 0.06, false, { rev: 0.52 });
-      this.tone(1760.0, 0.16, 'sine', 0.08, 1760.0, 0.11, false, { rev: 0.50 });
+      this.ironRing(587.33, 0.42, 0.10, 0.02, -0.25, 0.54);
+      this.ironRing(440.0, 0.48, 0.09, 0.09, 0.25, 0.56);
     } else if (heroId === 'morra') {
-      this.tone(246.94, 0.34, 'sawtooth', 0.10, 185.0, 0.02, false, { cutoff: 920, rev: 0.48 });
-      this.tone(739.99, 0.26, 'sine', 0.09, 554.37, 0.05, false, { rev: 0.50 });
+      this.noise(0.32, 1400, 260, 0.15, 0.02, false, { pan: 0, rev: 0.48 });
+      this.tone(185.0, 0.40, 'triangle', 0.11, 138.59, 0.03, false, { cutoff: 640, rev: 0.52 });
     } else {
-      this.playBuf('anvil', 0.62, 0.88, 0, 0, 0.48);
-      this.tone(196.0, 0.32, 'sawtooth', 0.11, 98.0, 0.03, false, { cutoff: 760, rev: 0.42 });
+      this.playBuf('anvil', 0.62, 0.84, 0, 0, 0.48);
+      this.warHorn(0.36, 0.82, 0.04, 0);
     }
   },
 
-  // v16.26 Step 19: Prismatic Secret Mythic Pull Fanfare (Genshin / Balatro Poly chime + sub-bass, 0 KB)
   mythicPullChime() {
-    if (!this.sfxOn) return;
+    if (!this.sfxOn || !this.canPlay('mythic_pull', 250)) return;
     this.init();
-    if (!this.ctx || !this.master) return;
-    this.duckBgm(920, 0.20);
+    if (!this.ctx || !this.sfxBus) return;
+    this.duckBgm(960, 0.20);
     if (FCL.MOBILE && FCL.MOBILE.vibrate) { try { FCL.MOBILE.vibrate([45, 45, 70, 40, 110]); } catch (e) {} }
-    this.playBuf('anvil', 0.60, 0.96, 0, 0, 0.50);
-    try {
-      var now = this.ctx.currentTime;
-      var sub = this.ctx.createOscillator();
-      var sg = this.ctx.createGain();
-      sub.type = 'sine';
-      sub.frequency.setValueAtTime(110, now);
-      sub.frequency.exponentialRampToValueAtTime(34, now + 0.48);
-      sg.gain.setValueAtTime(0.001, now);
-      sg.gain.linearRampToValueAtTime(0.50, now + 0.02);
-      sg.gain.exponentialRampToValueAtTime(0.001, now + 0.54);
-      sub.connect(sg); sg.connect(this.master);
-      sub.start(now); sub.stop(now + 0.56);
-    } catch (e) {}
-    var arp = [587.33, 739.99, 880.0, 1174.66, 1479.98, 1760.0];
-    for (var i = 0; i < arp.length; i++) {
-      var d = 0.04 + i * 0.068;
-      var pan = (i - 2.5) * 0.22;
-      this.tone(arp[i], 0.34, 'triangle', 0.125, arp[i] * 1.015, d, false, { pan: pan, rev: 0.52 });
-      this.tone(arp[i] * 2.0, 0.24, 'sine', 0.052, arp[i] * 2.02, d + 0.015, false, { pan: -pan * 0.7, rev: 0.56 });
+    this.playBuf('anvil', 0.58, 0.90, 0, 0, 0.50);
+    this.subDrop(108, 34, 0.54, 0.36, 0, 0);
+    // Deep majestic D-minor/fifth cathedral swell (zero toy arpeggio!)
+    var chord = [146.83, 220.0, 293.66, 440.0];
+    for (var i = 0; i < chord.length; i++) {
+      var d = 0.06 + i * 0.075;
+      var pan = (i - 1.5) * 0.24;
+      this.tone(chord[i], 0.72, 'triangle', 0.095, chord[i], d, false, { atk: 0.04, cutoff: 1250, pan: pan, rev: 0.58 });
+      this.tone(chord[i] * 2.0, 0.52, 'sine', 0.042, chord[i] * 2.0, d + 0.02, false, { atk: 0.03, pan: -pan, rev: 0.60 });
     }
   },
 
-  // v16.25 Step 18: Hephaestion Molten Alloy Smelt & Titan Growth SFX (0 KB, anti-spam)
   hephaestionSmelt(pan, big) {
-    if (!this.sfxOn || !this.canPlay('heph_smelt', 85)) return;
+    if (!this.sfxOn || !this.canPlay('heph_smelt', 95)) return;
     this.init();
-    if (!this.ctx || !this.master) return;
+    if (!this.ctx || !this.sfxBus) return;
     var p = pan || 0;
-    this.playBuf('anvil', big ? 0.56 : 0.34, big ? 0.92 : 1.06, 0, p, 0.38);
-    this.tone(880, 0.14, 'triangle', big ? 0.11 : 0.075, 1318.5, 0.04, false, { pan: p, rev: 0.38 });
-    if (big) {
-      this.tone(1318.5, 0.18, 'sine', 0.095, 1760.0, 0.10, false, { pan: -p * 0.4, rev: 0.44 });
-    }
+    this.playBuf('anvil', big ? 0.56 : 0.36, big ? 0.88 : 1.00, 0, p, 0.40);
+    if (big) this.subDrop(110, 44, 0.26, 0.24, 0.02, p);
   },
 
-  // v16.24 Step 17: Morra Spectral Shadow-Scythe Slash SFX (anti-spam, 0 KB)
   morraSoulSlash(pan) {
-    if (!this.sfxOn || !this.canPlay('morra_slash', 70)) return;
+    if (!this.sfxOn || !this.canPlay('morra_slash', 85)) return;
     this.init();
-    if (!this.ctx || !this.master) return;
+    if (!this.ctx || !this.sfxBus) return;
     var p = pan || 0;
-    this.noise(0.16, 2600, 620, 0.12, 0, false, { pan: p, rev: 0.36 });
-    this.tone(740, 0.14, 'sawtooth', 0.085, 290, 0.01, false, { pan: p, cutoff: 1900, rev: 0.42 });
-    this.tone(1108.7, 0.18, 'sine', 0.068, 554.37, 0.035, false, { pan: -p * 0.5, rev: 0.48 });
+    this.noise(0.18, 2200, 480, 0.13, 0, false, { pan: p, rev: 0.38 });
+    this.ironRing(420, 0.20, 0.085, 0.01, p, 0.44);
   },
 
-  // v16.23 Step 16: Chronos-0 Temporal Rewind (reverse ascending crystal clock chimes)
   chronosRewind() {
-    if (!this.sfxOn) return;
+    if (!this.sfxOn || !this.canPlay('chronos_rw', 250)) return;
     this.init();
-    if (!this.ctx || !this.master) return;
-    this.duckBgm(540, 0.26);
-    this.pulseLowPass(720, 0.52);
+    if (!this.ctx || !this.sfxBus) return;
+    this.duckBgm(560, 0.26);
+    this.pulseLowPass(680, 0.54);
     if (FCL.MOBILE && FCL.MOBILE.vibrate) { try { FCL.MOBILE.vibrate([25, 55, 45, 55, 70]); } catch (e) {} }
-    var notes = [392.0, 523.25, 659.25, 783.99, 1046.5, 1318.5];
-    for (var i = 0; i < notes.length; i++) {
-      var d = i * 0.048;
-      this.tone(notes[i], 0.16, 'sine', 0.11, notes[i] * 1.04, d, false, { pan: (i - 2.5) * 0.18, rev: 0.46 });
-      this.tone(notes[i] * 0.5, 0.12, 'triangle', 0.055, notes[i] * 0.52, d, false, { rev: 0.32 });
+    this.subDrop(90, 48, 0.40, 0.26, 0, 0);
+    var ticks = [293.66, 392.0, 440.0, 587.33];
+    for (var i = 0; i < ticks.length; i++) {
+      this.ironRing(ticks[i], 0.24, 0.072, i * 0.065, (i - 1.5) * 0.22, 0.50);
     }
   },
 
-  // v16.13: Synthesized Sub-Bass Double Heartbeat for Death's Door (1 HP Last Breath!)
   heartbeat() {
-    if (!this.sfxOn) return;
+    if (!this.sfxOn || !this.canPlay('heartbeat', 350)) return;
     this.init();
-    if (!this.ctx || !this.master) return;
-    this.pulseLowPass(620, 0.72);
+    if (!this.ctx || !this.sfxBus) return;
+    this.pulseLowPass(580, 0.72);
     this.duckBgm(800, 0.40);
     if (FCL.MOBILE && FCL.MOBILE.vibrate) { try { FCL.MOBILE.vibrate([45, 95, 75]); } catch (e) {} }
-    var self = this;
-    [0, 0.19].forEach(function(off, idx) {
-      try {
-        var now = self.ctx.currentTime + off;
-        var osc = self.ctx.createOscillator();
-        var g = self.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(idx === 0 ? 64 : 56, now);
-        osc.frequency.exponentialRampToValueAtTime(32, now + 0.16);
-        g.gain.setValueAtTime(0.001, now);
-        g.gain.linearRampToValueAtTime(idx === 0 ? 0.48 : 0.62, now + 0.015);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
-        osc.connect(g); g.connect(self.master);
-        osc.start(now); osc.stop(now + 0.20);
-      } catch (e) {}
-    });
+    this.subDrop(64, 30, 0.19, 0.36, 0, 0);
+    this.subDrop(56, 28, 0.22, 0.42, 0.20, 0);
   },
 
+  // Heavy obsidian-armor shatter: rock crack + deep sub-drop + single iron ring (ZERO toy xylophone!)
   breakShatter(pan) {
-    this.pulseLowPass(780, 0.42);
+    if (!this.canPlay('break_shat', 160)) return;
+    this.pulseLowPass(720, 0.42);
     if (FCL.MOBILE && FCL.MOBILE.breakBoss) FCL.MOBILE.breakBoss();
-    this.duckBgm(880, 0.50);
+    this.duckBgm(880, 0.48);
     var p = (typeof pan === 'number' && Math.abs(pan) > 0.05) ? pan : 0.30;
-    this.playBuf('break_shatter', 0.86, 1.0, 0, p, 0.45);
-    this.playBuf('anvil', 0.46, 0.84, 0.02, p, 0.52);
-    // Heavy obsidian-armor shatter: rich 180-480 Hz crunch + 587-880 Hz golden bell + controlled shimmer
-    this.tone(246.94, 0.32, 'sawtooth', 0.34, 98, 0, false, { pan: -0.30, cutoff: 1350, cutEnd: 260, rev: 0.46 });
-    this.tone(369.99, 0.28, 'triangle', 0.26, 185, 0.015, false, { pan: 0.25, rev: 0.44 });
-    this.tone(659.25, 0.26, 'triangle', 0.20, 880, 0.03, false, { pan: 0.42, rev: 0.52 });
-    this.tone(987.77, 0.24, 'sine', 0.14, 739.99, 0.07, false, { pan: -0.42, rev: 0.54 });
-    this.tone(1479.98, 0.18, 'sine', 0.09, 1174.66, 0.11, false, { pan: 0.28, rev: 0.50 });
-    this.noise(0.28, 2200, 380, 0.24, 0, false, { pan: p, rev: 0.42 });
+    this.playBuf('break_shatter', 0.78, 0.94, 0, p, 0.42);
+    this.playBuf('anvil', 0.44, 0.80, 0.03, -p * 0.4, 0.48);
+    this.subDrop(126, 34, 0.38, 0.36, 0, 0);
+    this.noise(0.28, 1650, 260, 0.20, 0, false, { filterType: 'bandpass', q: 0.85, pan: p, rev: 0.42 });
   },
+
   duoUlt() {
+    if (!this.canPlay('duo_ult', 300)) return;
     if (FCL.MOBILE && FCL.MOBILE.duo) FCL.MOBILE.duo();
-    this.duckBgm(1150, 0.48);
-    this.playBuf('duo_ult', 0.86, 1.0, 0, 0, 0.52);
-    this.playBuf('horn', 0.36, 0.92, 0.02, -0.45, 0.50);
-    this.playBuf('anvil', 0.72, 0.86, 0.08, 0.45, 0.58);
-    this.tone(220, 0.46, 'sawtooth', 0.26, 440, 0, false, { pan: -0.45, cutoff: 2400, rev: 0.52 });
-    this.tone(329.63, 0.44, 'sawtooth', 0.22, 659.25, 0.03, false, { pan: 0.45, cutoff: 2600, rev: 0.52 });
-    this.tone(659.25, 0.36, 'triangle', 0.15, 1318.5, 0.08, false, { pan: -0.38, rev: 0.56 });
-    this.tone(987.77, 0.40, 'sine', 0.12, 1975.5, 0.12, false, { pan: 0.38, rev: 0.60 });
-    this.tone(135, 0.34, 'sine', 0.32, 46, 0.06, false, { pan: 0 });
-    this.noise(0.38, 3400, 480, 0.26, 0.04, false, { pan: 0.25, rev: 0.50 });
+    this.duckBgm(1200, 0.42);
+    this.playBuf('duo_ult', 0.82, 0.96, 0, 0, 0.48);
+    this.playBuf('anvil', 0.62, 0.82, 0.09, 0.38, 0.54);
+    this.warHorn(0.46, 0.88, 0.03, -0.30);
+    this.subDrop(118, 32, 0.48, 0.38, 0.05, 0);
   },
+
   footstep(stepIdx, pan) {
-    if (!this.sfxOn || !this.canPlay('step', 82)) return;
-    var p = (stepIdx % 2 === 0) ? 1.0 : 1.13;
+    if (!this.sfxOn || !this.canPlay('step', 95)) return;
+    var p = (stepIdx % 2 === 0) ? 1.0 : 1.10;
     var sp = (pan !== undefined) ? pan : ((stepIdx % 2 === 0) ? -0.28 : -0.14);
-    this.tone(108 * p, 0.060, 'triangle', 0.10, 52 * p, 0, false, { pan: sp, rev: 0.18 });
-    this.noise(0.038, 980 * p, 320, 0.048, 0.004, false, { pan: sp, rev: 0.14 });
+    this.tone(96 * p, 0.058, 'sine', 0.11, 46 * p, 0, false, { pan: sp, rev: 0.16 });
+    this.noise(0.036, 780 * p, 240, 0.048, 0.004, false, { pan: sp, rev: 0.12 });
   },
+
   orbPickup(pan) {
+    if (!this.canPlay('orb', 80)) return;
     var p = pan || 0;
-    this.playBuf('orb_pickup', 0.72, 1.0, 0, p, 0.38);
-    this.tone(587.33, 0.15, 'triangle', 0.15, 880, 0, false, { pan: p, rev: 0.36 });
-    this.tone(880, 0.18, 'sine', 0.14, 1318.5, 0.05, false, { pan: p, rev: 0.42 });
-    this.tone(1174.66, 0.24, 'triangle', 0.12, 1568, 0.10, false, { pan: p, rev: 0.48 });
+    if (!this.playBuf('orb_pickup', 0.64, 0.98, 0, p, 0.36)) {
+      this.ironRing(440, 0.24, 0.09, 0, p, 0.42);
+    }
+    this.subDrop(140, 72, 0.14, 0.14, 0, p);
   },
+
   bossEnrage(pan) {
+    if (!this.canPlay('boss_enr', 260)) return;
     if (FCL.MOBILE && FCL.MOBILE.heavy) FCL.MOBILE.heavy();
-    this.duckBgm(950, 0.50);
+    this.duckBgm(980, 0.44);
     var p = (pan !== undefined) ? pan : 0.42;
-    this.playBuf('boss_enrage', 0.88, 1.0, 0, p, 0.50);
-    this.playBuf('horn', 0.38, 0.70, 0.04, p, 0.52);
-    this.playBuf('crush', 0.58, 0.76, 0.08, p, 0.45);
-    this.tone(110, 0.48, 'sawtooth', 0.18, 65, 0, false, { pan: p, cutoff: 680, cutEnd: 200, rev: 0.52 });
-    this.noise(0.38, 1050, 180, 0.18, 0.04, false, { pan: p, rev: 0.42 });
+    this.playBuf('boss_enrage', 0.80, 0.94, 0, p, 0.48);
+    this.playBuf('crush', 0.52, 0.72, 0.09, p, 0.44);
+    this.warHorn(0.44, 0.72, 0.04, p);
+    this.subDrop(96, 30, 0.54, 0.36, 0, p);
   },
+
   primeAnvil(pan) {
+    if (!this.canPlay('prime_anv', 200)) return;
     var p = (pan !== undefined) ? pan : 0.35;
-    this.playBuf('anvil', 0.68, 0.84, 0, p, 0.62);
-    this.playBuf('horn', 0.52, 0.88, 0.06, p, 0.60);
-    this.tone(293.66, 0.56, 'triangle', 0.16, 293.66, 0.02, false, { pan: p, rev: 0.58 });
-    this.tone(587.33, 0.46, 'sine', 0.13, 587.33, 0.03, false, { pan: p, rev: 0.62 });
-    this.tone(880.0, 0.36, 'sine', 0.09, 880.0, 0.05, false, { pan: -p * 0.4, rev: 0.65 });
-    this.tone(98.0, 0.42, 'sine', 0.22, 55.0, 0, false, { pan: p, rev: 0.35 });
+    this.playBuf('anvil', 0.68, 0.80, 0, p, 0.58);
+    this.warHorn(0.42, 0.86, 0.06, p);
+    this.subDrop(98, 36, 0.46, 0.32, 0, p);
   },
+
   vsClash() {
-    this.duckBgm(820, 0.52);
-    this.playBuf('vs_clash', 0.84, 1.0, 0, 0, 0.44);
-    this.tone(164.81, 0.28, 'sawtooth', 0.16, 82.41, 0.04, false, { pan: -0.25, cutoff: 1400, rev: 0.42 });
-    this.tone(659.25, 0.32, 'triangle', 0.12, 987.77, 0.08, false, { pan: 0.25, rev: 0.48 });
+    if (!this.canPlay('vs_clash', 200)) return;
+    this.duckBgm(820, 0.48);
+    this.playBuf('vs_clash', 0.78, 0.96, 0, 0, 0.44);
+    this.subDrop(130, 42, 0.30, 0.30, 0.03, 0);
   },
+
   astralPulse(pan) {
-    this.duckBgm(980, 0.48);
+    if (!this.canPlay('astral_p', 220)) return;
+    this.duckBgm(960, 0.46);
     var p = (pan !== undefined) ? pan : 0.35;
-    this.playBuf('astral_pulse', 0.88, 1.0, 0, p, 0.56);
-    this.tone(293.66, 0.50, 'triangle', 0.14, 440.0, 0.02, false, { pan: p, rev: 0.62 });
-    this.tone(659.25, 0.42, 'sine', 0.11, 880.0, 0.06, false, { pan: -p * 0.4, rev: 0.66 });
-    this.tone(82.41, 0.44, 'sine', 0.20, 46.0, 0, false, { pan: 0, rev: 0.36 });
+    this.playBuf('astral_pulse', 0.80, 0.96, 0, p, 0.54);
+    this.subDrop(88, 36, 0.46, 0.28, 0, 0);
   },
-  // v17.1 (1.4): Sekiro / Hi-Fi Rush 2-beat steel telegraph chime right before parry window!
+
+  // Crisp Sekiro-grade steel blade glint before boss parry window (clean, non-piercing!)
   parryTelegraph(pan) {
-    if (!this.sfxOn || !this.canPlay('parry_tel', 180)) return;
+    if (!this.sfxOn || !this.canPlay('parry_tel', 220)) return;
     this.init();
-    if (!this.ctx || !this.master) return;
+    if (!this.ctx || !this.sfxBus) return;
     var p = (typeof pan === 'number') ? pan : 0.30;
-    this.tone(1760, 0.075, 'sine', 0.12, 2349.3, 0, false, { pan: p, rev: 0.36 });
-    this.noise(0.045, 5200, 2600, 0.085, 0, false, { pan: p, rev: 0.22 });
-    this.tone(2637, 0.14, 'triangle', 0.11, 3520, 0.16, false, { pan: p * 0.5, rev: 0.48 });
+    this.ironRing(660, 0.14, 0.095, 0, p, 0.36);
+    this.ironRing(880, 0.18, 0.088, 0.15, p * 0.5, 0.44);
   },
+
   parryDeflect(pan) {
+    if (!this.canPlay('parry_def', 120)) return;
     if (FCL.MOBILE && FCL.MOBILE.parry) FCL.MOBILE.parry();
     var p = (pan !== undefined) ? pan : -0.35;
-    this.playBuf('parry', 0.68, 1.22, 0, p, 0.48);
-    this.tone(1320, 0.18, 'triangle', 0.15, 1980, 0, false, { pan: p, rev: 0.48 });
-    this.tone(1980, 0.22, 'sine', 0.12, 2637, 0.035, false, { pan: -p * 0.8, rev: 0.52 });
-    this.noise(0.13, 4200, 1250, 0.20, 0, false, { pan: p, rev: 0.36 });
+    var played = this.playBuf('parry', 0.72, 1.08, 0, p, 0.46);
+    this.subDrop(156, 52, 0.18, 0.26, 0, p);
+    if (!played) {
+      this.ironRing(520, 0.30, 0.14, 0, p, 0.48);
+      this.noise(0.12, 3200, 960, 0.16, 0, false, { pan: p, rev: 0.34 });
+    }
   },
+
   perfect() {
-    this.tone(659.25, 0.12, 'triangle', 0.16, 880, 0, false, { rev: 0.35 });
-    this.tone(1046.5, 0.22, 'sine', 0.15, 1318.5, 0.055, false, { rev: 0.42 });
+    if (!this.canPlay('perfect', 120)) return;
+    this.playBuf('anvil', 0.54, 1.08, 0, 0, 0.44);
+    this.ironRing(440, 0.28, 0.09, 0.03, 0, 0.42);
   },
+
   combo(pan) {
+    if (!this.canPlay('combo', 95)) return;
     var p = pan || 0.25;
-    this.playBuf('parry', 0.56, 1.16, 0, p, 0.38);
-    this.tone(523.25, 0.11, 'triangle', 0.15, 783.99, 0, false, { pan: p, rev: 0.32 });
-    this.tone(1046.5, 0.24, 'triangle', 0.17, 1318.5, 0.07, false, { pan: p, rev: 0.40 });
+    this.playBuf('parry', 0.52, 1.06, 0, p, 0.36);
+    this.subDrop(138, 54, 0.16, 0.18, 0, p);
   },
+
   reaction(kind, pan) {
+    if (!this.canPlay('reaction', 120)) return;
     var p = pan || 0.2;
-    this.playBuf('reaction_boom', 0.82, kind === 'superconductor' ? 1.14 : 1.0, 0, p, 0.44);
-    this.playBuf('crush', 0.30, kind === 'superconductor' ? 1.28 : 0.96, 0, p, 0.42);
-    var baseF = kind === 'thermal_shock' ? 392.0 : (kind === 'superconductor' ? 587.33 : (kind === 'void_eclipse' ? 277.18 : (kind === 'cryo_plague' ? 523.25 : (kind === 'execution_seal' ? 329.63 : 440.0))));
-    this.tone(baseF, 0.16, 'sawtooth', 0.14, baseF * 1.5, 0, false, { pan: p, rev: 0.38, cut: 2400 });
-    this.tone(baseF * 1.5, 0.22, 'triangle', 0.16, baseF * 2.0, 0.06, false, { pan: -p * 0.5, rev: 0.44 });
-    this.noise(0.14, 2600, 720, 0.10, 0.02, false, { pan: p, rev: 0.36 });
+    this.playBuf('reaction_boom', 0.76, kind === 'superconductor' ? 1.08 : 0.96, 0, p, 0.44);
+    this.subDrop(116, 36, 0.32, 0.30, 0, p);
   },
+
   heal(pan) {
+    if (!this.canPlay('heal', 110)) return;
     var p = (pan !== undefined) ? pan : -0.35;
-    this.tone(523.25, 0.14, 'sine', 0.13, 783.99, 0, false, { pan: p, rev: 0.45 });
-    this.tone(783.99, 0.22, 'sine', 0.13, 1046.5, 0.08, false, { pan: p, rev: 0.50 });
+    this.tone(329.63, 0.24, 'sine', 0.10, 440.0, 0, false, { atk: 0.025, pan: p, rev: 0.48 });
+    this.tone(493.88, 0.28, 'sine', 0.085, 659.25, 0.07, false, { atk: 0.025, pan: p, rev: 0.52 });
   },
+
   shield(pan) {
+    if (!this.canPlay('shield', 110)) return;
     var p = (pan !== undefined) ? pan : -0.35;
-    if (!this.playBuf('parry', 0.46, 0.90, 0, p, 0.35)) this.tone(420, 0.18, 'triangle', 0.14, 620, 0, false, { pan: p, rev: 0.35 });
+    if (!this.playBuf('parry', 0.42, 0.86, 0, p, 0.34)) {
+      this.ironRing(290, 0.24, 0.095, 0, p, 0.36);
+    }
   },
+
   forge() {
-    this.playBuf('anvil', 0.68, 0.94, 0, -0.30, 0.52);
-    this.tone(980, 0.22, 'triangle', 0.14, 740, 0, false, { pan: -0.40, rev: 0.50 });
-    this.tone(1480, 0.20, 'sine', 0.10, 1100, 0.015, false, { pan: 0.40, rev: 0.52 });
-    this.tone(220, 0.30, 'sawtooth', 0.20, 440, 0, false, { pan: 0, cutoff: 1850, rev: 0.42 });
-    this.noise(0.30, 2400, 620, 0.22, 0.03, false, { pan: 0.25, rev: 0.38 });
+    if (!this.canPlay('forge', 120)) return;
+    this.playBuf('anvil', 0.68, 0.90, 0, -0.25, 0.50);
+    this.subDrop(124, 42, 0.28, 0.28, 0, 0);
+    this.noise(0.28, 1900, 480, 0.16, 0.03, false, { pan: 0.22, rev: 0.36 });
   },
+
   chestReveal(rarity) {
-    if (rarity === 'legendary' || rarity >= 3) this.duckBgm(1000, 0.50);
-    this.playBuf('chest_reveal', rarity === 'legendary' || rarity >= 3 ? 0.88 : 0.68, rarity === 'legendary' || rarity >= 3 ? 1.04 : 0.96, 0, 0, 0.46);
-    if (rarity === 'legendary') {
-      this.playBuf('horn', 0.52, 1.08, 0, 0, 0.52);
-      var chord = [261.63, 392.0, 523.25, 659.25];
-      var self = this;
-      chord.forEach(function(f, idx) {
-        self.tone(f, 0.42, 'sawtooth', 0.09, 0, idx * 0.045, false, { cutoff: 1850, cutEnd: 2800, rev: 0.50 });
-      });
-      this.tone(1568, 0.28, 'sine', 0.11, 2093, 0.22, false, { rev: 0.52 });
-    } else {
-      this.tone(523.25, 0.14, 'triangle', 0.14, 783.99, 0, false, { rev: 0.36 });
-      this.tone(783.99, 0.20, 'sine', 0.13, 1046.5, 0.07, false, { rev: 0.42 });
+    if (!this.canPlay('chest_rev', 110)) return;
+    var isLeg = (rarity === 'legendary' || rarity === 'mythic' || rarity >= 3);
+    if (isLeg) this.duckBgm(960, 0.46);
+    this.playBuf('chest_reveal', isLeg ? 0.80 : 0.62, isLeg ? 0.98 : 0.94, 0, 0, 0.44);
+    if (isLeg) {
+      this.warHorn(0.42, 1.0, 0.03, 0);
+      this.subDrop(110, 40, 0.40, 0.28, 0, 0);
     }
   },
+
+  // Regal dark-fantasy victory: heavy anvil strike + deep war-horn fifth (ZERO Game Boy sawtooth!)
   win() {
-    this.playBuf('horn', 0.56, 1.0, 0, -0.15, 0.58);
-    this.playBuf('anvil', 0.44, 1.06, 0.06, 0.20, 0.50);
-    var chord = [196.0, 293.66, 392.0, 493.88, 587.33];
-    var self = this;
-    chord.forEach(function(f, i) {
-      self.tone(f, 0.52, 'sawtooth', 0.085, 0, 0.05 + i * 0.065, false, {
-        atk: 0.025, cutoff: 480, cutEnd: 2250, pan: (i - 2) * 0.18, rev: 0.54
-      });
-    });
-    this.tone(146.83, 0.34, 'sine', 0.22, 73.4, 0, false, { rev: 0.28 });
+    if (!this.canPlay('win', 350)) return;
+    this.playBuf('anvil', 0.52, 0.96, 0.04, 0.20, 0.50);
+    this.warHorn(0.48, 1.0, 0, -0.18);
+    this.warHorn(0.36, 1.498, 0.12, 0.22); // majestic perfect fifth
+    this.subDrop(110, 55, 0.58, 0.28, 0, 0);
   },
+
+  // Somber low bronze toll on defeat (ZERO cartoon descending sawtooth!)
   lose() {
-    var ns = [340, 290, 230, 175];
-    var self = this;
-    ns.forEach(function(f, i) { self.tone(f, 0.28, 'sawtooth', 0.11, 0, i * 0.12, false, { cutoff: 900, rev: 0.45 }); });
+    if (!this.canPlay('lose', 350)) return;
+    this.subDrop(88, 36, 0.70, 0.30, 0, 0);
+    this.ironRing(174.61, 0.78, 0.10, 0.02, -0.18, 0.58);
+    this.ironRing(130.81, 0.88, 0.095, 0.24, 0.18, 0.62);
   },
+
   upgrade() {
-    this.playBuf('anvil', 0.44, 1.22, 0, 0, 0.36);
-    this.tone(523.25, 0.10, 'triangle', 0.14, 783.99, 0, false, { rev: 0.32 });
-    this.tone(783.99, 0.18, 'triangle', 0.15, 1046.5, 0.08, false, { rev: 0.38 });
+    if (!this.canPlay('upgrade', 95)) return;
+    this.playBuf('anvil', 0.48, 1.08, 0, 0, 0.38);
+    this.subDrop(142, 62, 0.18, 0.18, 0, 0);
   },
-  // v16.18 Step 7: Balatro-style pitch-climbing forged steel chime + crisp anvil impact (anti-clipping safe)
+
+  // Heavy forged steel reinforcement chime (anvil + clean fifth, zero xylophone run!)
   forgeChime(steps) {
-    if (!this.sfxOn || !this.ctx) return;
+    if (!this.sfxOn || !this.ctx || !this.canPlay('forge_chime', 110)) return;
     var n = Math.max(1, Math.min(5, steps || 3));
-    this.playBuf('anvil', 0.56, 1.06 + n * 0.04, 0, 0, 0.44);
-    var scale = [587.33, 739.99, 880.0, 1108.73, 1174.66]; // D5 -> F#5 -> A5 -> C#6 -> D6
-    for (var i = 0; i < n; i++) {
-      var d = i * 0.055;
-      var pan = (i - (n - 1) * 0.5) * 0.18;
-      this.tone(scale[i], 0.16, 'triangle', 0.125, scale[i] * 1.03, d, false, { pan: pan, rev: 0.38 });
-      this.tone(scale[i] * 2, 0.10, 'sine', 0.055, 0, d + 0.01, false, { pan: -pan, rev: 0.42 });
-    }
+    this.playBuf('anvil', 0.54, 0.96 + n * 0.03, 0, 0, 0.44);
+    this.subDrop(130, 48, 0.24, 0.22, 0, 0);
+    this.ironRing(392.0 + n * 28, 0.32, 0.085, 0.04, 0.14, 0.44);
   },
-  // v16.18 Step 8: Undertale / Ace Attorney Procedural Character Voice Timbres (0 KB, anti-spam 56ms, zero clipping)
+
   resolveVoiceProfile(speaker) {
     var s = String(speaker || '').toLowerCase();
     if (!s || s === 'narrator' || s.indexOf('летопис') !== -1 || s.indexOf('пролог') !== -1 || s.indexOf('глава') !== -1) return 'narrator';
@@ -770,66 +799,60 @@ FCL.AUDIO = {
     if (s === 'hero_m' || s.indexOf('бастион') !== -1 || s.indexOf('рагнар') !== -1 || s.indexOf('вулкан') !== -1 || s.indexOf('вектор') !== -1) return 'hero_m';
     return 'narrator';
   },
+
+  // Atmospheric dark-fantasy dialogue cadence (88ms cooldown, ZERO square/sawtooth Game Boy buzz!)
   voiceBlip(speakerOrProfile, stepIdx) {
     if (!this.sfxOn || !this.ctx || this.ctx.state !== 'running') return false;
-    if (!this.canPlay('voice_blip', 56)) return false;
+    if (!this.canPlay('voice_blip', 88)) return false;
     var prof = this.resolveVoiceProfile(speakerOrProfile);
     var n = (stepIdx || 0) % 5;
-    var wob = [0, 0.04, -0.03, 0.06, -0.02][n] + (Math.random() - 0.5) * 0.03;
+    var wob = [0, 0.03, -0.025, 0.04, -0.02][n] + (Math.random() - 0.5) * 0.02;
     if (prof === 'mythic') {
-      var fmy = 164 * (1 + wob * 0.8);
-      this.tone(fmy, 0.056, 'triangle', 0.068, fmy * 0.96, 0, false, { cutoff: 760, rev: 0.44 });
-      this.tone(fmy * 3.0, 0.044, 'sine', 0.032, fmy * 3.06, 0.006, false, { rev: 0.48 });
-      this.tone(fmy * 0.5, 0.050, 'sine', 0.038, fmy * 0.49, 0, false, { rev: 0.34 });
+      var fmy = 148 * (1 + wob);
+      this.tone(fmy, 0.060, 'sine', 0.052, fmy * 0.96, 0, false, { rev: 0.42 });
+      this.tone(fmy * 2.0, 0.044, 'sine', 0.022, fmy * 2.02, 0.006, false, { rev: 0.46 });
     } else if (prof === 'boss') {
-      var fb = 118 * (1 + wob);
-      this.tone(fb, 0.052, 'sawtooth', 0.068, fb * 0.88, 0, false, { cutoff: 460, cutEnd: 260, rev: 0.34 });
-      this.tone(fb * 2.48, 0.032, 'triangle', 0.024, fb * 2.1, 0.005, false, { rev: 0.36 });
+      var fb = 96 * (1 + wob);
+      this.tone(fb, 0.062, 'triangle', 0.064, fb * 0.88, 0, false, { cutoff: 340, rev: 0.34 });
     } else if (prof === 'mentor') {
-      var fm = 212 * (1 + wob);
-      this.tone(fm, 0.038, 'triangle', 0.058, fm * 0.94, 0, false, { cutoff: 820, rev: 0.22 });
-      this.tone(fm * 0.5, 0.036, 'sine', 0.030, fm * 0.48, 0, false, { rev: 0.16 });
+      var fm = 176 * (1 + wob);
+      this.tone(fm, 0.042, 'triangle', 0.048, fm * 0.94, 0, false, { cutoff: 580, rev: 0.22 });
     } else if (prof === 'hero_f') {
-      var ff = 448 * (1 + wob * 1.25);
-      this.tone(ff, 0.030, 'triangle', 0.048, ff * 1.06, 0, false, { cutoff: 1850, rev: 0.22 });
-      this.tone(ff * 1.5, 0.020, 'sine', 0.020, 0, 0.004, false, { rev: 0.26 });
+      var ff = 330 * (1 + wob);
+      this.tone(ff, 0.032, 'sine', 0.038, ff * 1.03, 0, false, { rev: 0.22 });
     } else if (prof === 'hero_m') {
-      var fh = 296 * (1 + wob);
-      this.tone(fh, 0.032, 'triangle', 0.054, fh * 0.96, 0, false, { cutoff: 1220, rev: 0.20 });
+      var fh = 228 * (1 + wob);
+      this.tone(fh, 0.036, 'triangle', 0.046, fh * 0.95, 0, false, { cutoff: 760, rev: 0.20 });
     } else if (prof === 'quirky') {
-      var fq = 365 * (1 + [0, 0.12, -0.08, 0.16, -0.05][n]);
-      this.tone(fq, 0.026, 'square', 0.034, fq * 1.12, 0, false, { cutoff: 1120, rev: 0.18 });
+      var fq = 286 * (1 + [0, 0.08, -0.06, 0.10, -0.04][n]);
+      this.tone(fq, 0.030, 'triangle', 0.038, fq * 1.06, 0, false, { cutoff: 820, rev: 0.18 });
     } else {
-      var fn = 252 * (1 + wob * 0.7);
-      this.tone(fn, 0.026, 'sine', 0.042, fn * 0.96, 0, false, { rev: 0.18 });
+      // Subtle parchment quill / stone-tap cadence for narration
+      this.noise(0.020, 1450, 620, 0.032, 0, false, { q: 1.6, rev: 0.14 });
+      this.tone(206 * (1 + wob * 0.6), 0.028, 'sine', 0.030, 194, 0, false, { rev: 0.18 });
     }
     return prof;
   },
+
   whoosh(pan) {
-    if (!this.canPlay('whoosh', 55)) return;
+    if (!this.canPlay('whoosh', 70)) return;
     var p = pan || 0;
-    this.tone(390, 0.12, 'sine', 0.10, 135, 0, false, { pan: p, rev: 0.20 });
-    this.noise(0.12, 1500, 440, 0.09, 0, false, { pan: p, rev: 0.18 });
+    this.tone(280, 0.13, 'sine', 0.085, 110, 0, false, { pan: p, rev: 0.20 });
+    this.noise(0.13, 1250, 340, 0.09, 0, false, { pan: p, rev: 0.18 });
   },
+
   zap(pan) {
-    if (!this.canPlay('zap', 55)) return;
+    if (!this.canPlay('zap', 70)) return;
     var p = pan || 0;
-    this.tone(860, 0.10, 'sawtooth', 0.10, 240, 0, false, { pan: p, cutoff: 1850, cutEnd: 520, rev: 0.28 });
-    this.tone(580, 0.13, 'triangle', 0.09, 1180, 0, false, { pan: p, rev: 0.30 });
+    this.noise(0.11, 2400, 640, 0.11, 0, false, { q: 1.8, pan: p, rev: 0.28 });
+    this.tone(480, 0.12, 'triangle', 0.085, 180, 0, false, { cutoff: 1450, pan: p, rev: 0.28 });
   },
+
   relic() {
-    this.playBuf('anvil', 0.52, 1.10, 0, 0, 0.44);
-    this.tone(587.33, 0.15, 'triangle', 0.14, 880, 0, false, { rev: 0.40 });
-    this.tone(1174.66, 0.26, 'sine', 0.14, 1567.98, 0.085, false, { rev: 0.48 });
+    if (!this.canPlay('relic', 120)) return;
+    this.playBuf('anvil', 0.50, 1.04, 0, 0, 0.44);
+    this.ironRing(440, 0.34, 0.095, 0.04, 0, 0.46);
   },
-
-  _bgmEls: {},
-
-  _bgmMissing: {},
-
-  _bgmActiveMode: null,
-
-  _bgmActiveEl: null,
 
   setMode(m) {
     var next = m || 'hub';
@@ -838,17 +861,32 @@ FCL.AUDIO = {
     this.syncExternalBgm(next);
   },
 
-  // Phase 6 (v12.0): Adaptive external MP3 BGM loader (assets/audio/bgm/{hub,battle,boss_rage,victory}.mp3)
-  // Smoothly crossfades if files exist; seamlessly falls back to procedural WebAudio synth if absent.
-  _bgmBaseVol: 0.24,
-  _bgmDuckMult: 1.0,
-  _bgmDuckTimer: null,
+  setBgmVol(v) {
+    var nv = Math.max(0, Math.min(1, Number(v)));
+    if (isNaN(nv)) nv = 0.75;
+    this.bgmVol = nv;
+    this._bgmBaseVol = +(0.30 * nv).toFixed(3);
+    if (this.bgmBus && this.bgmBus.gain) {
+      try { this.bgmBus.gain.value = this.bgmOn ? +(0.52 * nv).toFixed(3) : 0; } catch (e) {}
+    }
+    if (this._bgmActiveEl && this.bgmOn && !this._bgmFadeIv) {
+      try { this._bgmActiveEl.volume = +(this._bgmBaseVol * (this._bgmDuckMult || 1.0)).toFixed(3); } catch (e) {}
+    }
+  },
 
-  // Stage 14 (v15.5): Smooth -6 dB BGM auto-ducking during high-impact SFX (Duo Ult, Break, Enrage, Legendary Chest)
+  setSfxVol(v) {
+    var nv = Math.max(0, Math.min(1, Number(v)));
+    if (isNaN(nv)) nv = 0.85;
+    this.sfxVol = nv;
+    if (this.sfxBus && this.sfxBus.gain) {
+      try { this.sfxBus.gain.value = this.sfxOn ? +(0.90 * nv).toFixed(3) : 0; } catch (e) {}
+    }
+  },
+
   duckBgm(durMs, factor) {
     var ms = durMs || 900;
-    var f = (typeof factor === 'number') ? factor : 0.50;
-    this._bgmDuckMult = Math.max(0.25, Math.min(1.0, f));
+    var f = (typeof factor === 'number') ? factor : 0.48;
+    this._bgmDuckMult = Math.max(0.22, Math.min(1.0, f));
     if (this._bgmActiveEl && this.bgmOn && !this._bgmFadeIv) {
       try { this._bgmActiveEl.volume = +(this._bgmBaseVol * this._bgmDuckMult).toFixed(3); } catch (e) {}
     }
@@ -864,6 +902,9 @@ FCL.AUDIO = {
   },
 
   syncExternalBgm(mode) {
+    if (this.bgmBus && this.bgmBus.gain) {
+      try { this.bgmBus.gain.value = this.bgmOn ? +(0.52 * (typeof this.bgmVol === 'number' ? this.bgmVol : 0.75)).toFixed(3) : 0; } catch (e) {}
+    }
     if (!this.bgmOn || typeof Audio === 'undefined') {
       if (this._bgmFadeIv) { clearInterval(this._bgmFadeIv); this._bgmFadeIv = null; }
       if (this._bgmActiveEl) { try { this._bgmActiveEl.pause(); } catch (e) {} this._bgmActiveEl = null; this._bgmActiveMode = null; }
@@ -875,7 +916,7 @@ FCL.AUDIO = {
       return;
     }
     if (this._bgmActiveMode === track && this._bgmActiveEl) {
-      if (this._bgmActiveEl.paused) this._bgmActiveEl.play().catch(function(){});
+      if (this._bgmActiveEl.paused) this._bgmActiveEl.play().catch(function() {});
       return;
     }
     var self = this;
@@ -884,7 +925,7 @@ FCL.AUDIO = {
       el = new Audio('assets/audio/bgm/' + track + '.mp3');
       el.loop = (track !== 'victory');
       el.volume = 0;
-      el.preload = 'none';
+      el.preload = 'auto';
       el.addEventListener('error', function() {
         self._bgmMissing[track] = true;
         if (self._bgmActiveEl === el) { self._bgmActiveEl = null; self._bgmActiveMode = null; }
@@ -922,230 +963,141 @@ FCL.AUDIO = {
       }
     }, 60);
   },
+
   setBiome(b) { this.bgmBiome = b || 'bg_lava'; },
 
+  // Emergency Dark-Fantasy Ambient Drone + War-Drum fallback ONLY if MP3 is genuinely missing!
+  // Zero 8-bit melodies, zero square/sawtooth waves, routed cleanly through bgmBus!
   playBgmStep(stepIdx, mode, delaySec, biomeOverride) {
-    if (!this.ctx) return;
+    if (!this.ctx || !this.bgmOn) return;
     var s = stepIdx % 16;
     var d = delaySec || 0;
     var biome = biomeOverride || this.bgmBiome || 'bg_lava';
+    var rootHz = (biome === 'bg_cryo') ? 65.41 : (biome === 'bg_void' ? 61.74 : 73.42); // C2 / B1 / D2
 
     if (mode === 'hub') {
-      var arp = [293.66, 349.23, 440.0, 523.25, 440.0, 349.23, 329.63, 440.0,
-                 261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 293.66, 349.23];
-      var panH = (s % 2 === 0) ? -0.22 : 0.22;
-      this.tone(arp[s], 0.62, 'triangle', 0.132, 0, d, true, { atk: 0.014, pan: panH, rev: 0.48 });
-      this.tone(arp[s] * 2, 0.34, 'sine', 0.046, 0, d, true, { atk: 0.012, pan: -panH, rev: 0.52 });
-      if (s % 4 === 0) {
-        var drone = (s < 8) ? 146.83 : 130.81;
-        this.tone(drone * 0.75, 1.65, 'sine', 0.125, 0, d, true, { atk: 0.05, rev: 0.34 });
-        this.tone(drone, 1.60, 'sine', 0.145, 0, d, true, { atk: 0.04, rev: 0.38 });
-        this.tone(drone * 1.5, 1.45, 'triangle', 0.078, 0, d, true, { atk: 0.04, rev: 0.42 });
-      }
       if (s === 0 || s === 8) {
-        this.tone(124, 0.14, 'sine', 0.115, 58, d, true, { rev: 0.22 });
+        var dr = (s === 0) ? rootHz : rootHz * 0.891;
+        this.tone(dr, 3.2, 'sine', 0.16, dr, d, true, { atk: 0.35, rev: 0.45 });
+        this.tone(dr * 1.5, 2.9, 'triangle', 0.065, dr * 1.5, d + 0.08, true, { atk: 0.30, cutoff: 420, rev: 0.52 });
+      }
+      if (s === 4 || s === 12) {
+        this.noise(0.55, 360, 180, 0.035, d, true, { filterType: 'lowpass', pan: (s === 4 ? -0.3 : 0.3), rev: 0.40 });
       }
       return;
     }
 
     var rage = (mode === 'boss_rage');
-    // v12.7: Crisp off-beat hi-hat & low sub-kick reinforcement for punchier battle groove
-    if (s % 2 === 1) {
-      this.noise(0.035, 6200, 2400, rage ? 0.042 : 0.028, d, true, { pan: (s % 4 === 1) ? -0.25 : 0.25 });
-    }
-    if (s === 0 || s === 8 || (rage && (s === 6 || s === 14))) {
-      this.tone(rage ? 84 : 74, 0.13, 'sine', rage ? 0.15 : 0.11, 36, d, true, { rev: 0.14 });
-    }
-    var themes = {
-      bg_lava: {
-        bass: [146.83, 146.83, 155.56, 146.83, 130.81, 130.81, 155.56, 146.83,
-               116.54, 116.54, 146.83, 130.81, 155.56, 146.83, 130.81, 116.54],
-        lead: [293.66, 0, 311.13, 349.23, 293.66, 0, 261.63, 293.66,
-               233.08, 0, 293.66, 311.13, 349.23, 392.0, 440.0, 0],
-        pad:  [146.83, 116.54],
-        leadType: 'sawtooth', leadCut: 2250, kickF: 126, snareF: 1950
-      },
-      bg_cryo: {
-        bass: [110.0, 110.0, 130.81, 110.0, 98.0, 98.0, 130.81, 98.0,
-               87.31, 87.31, 110.0, 130.81, 146.83, 130.81, 110.0, 98.0],
-        lead: [440.0, 523.25, 659.25, 0, 587.33, 523.25, 440.0, 0,
-               349.23, 440.0, 523.25, 0, 659.25, 587.33, 523.25, 0],
-        pad:  [220.0, 174.61],
-        leadType: 'triangle', leadCut: 2700, kickF: 114, snareF: 2650
-      },
-      bg_dragon: {
-        bass: [164.81, 164.81, 196.0, 164.81, 146.83, 146.83, 164.81, 196.0,
-               130.81, 130.81, 146.83, 164.81, 196.0, 220.0, 196.0, 146.83],
-        lead: [329.63, 0, 392.0, 493.88, 440.0, 392.0, 329.63, 0,
-               261.63, 293.63, 329.63, 392.0, 493.88, 587.33, 659.25, 0],
-        pad:  [164.81, 130.81],
-        leadType: 'sawtooth', leadCut: 2400, kickF: 132, snareF: 2100
-      },
-      bg_void: {
-        bass: [123.47, 123.47, 146.83, 123.47, 116.54, 116.54, 164.81, 123.47,
-               123.47, 146.83, 174.61, 146.83, 130.81, 123.47, 116.54, 123.47],
-        lead: [369.99, 0, 440.0, 0, 523.25, 493.88, 369.99, 0,
-               311.13, 0, 369.99, 440.0, 523.25, 0, 369.99, 0],
-        pad:  [185.0, 130.81],
-        leadType: 'sawtooth', leadCut: 2550, kickF: 118, snareF: 2050
-      },
-      bg_prime: {
-        bass: [146.83, 146.83, 164.81, 146.83, 130.81, 130.81, 146.83, 164.81,
-               110.0,  110.0,  130.81, 146.83, 164.81, 196.0,  164.81, 146.83],
-        lead: [293.66, 0, 349.23, 440.0, 523.25, 440.0, 392.0, 0,
-               329.63, 392.0, 440.0, 523.25, 587.33, 0, 523.25, 440.0],
-        pad:  [146.83, 110.0],
-        leadType: 'triangle', leadCut: 2600, kickF: 122, snareF: 1850
-      }
-    };
-    var th = themes[biome] || themes.bg_lava;
-
     if (s === 0 || s === 8) {
-      var pf = th.pad[s === 0 ? 0 : 1];
-      this.tone(pf, 1.45, 'triangle', rage ? 0.12 : 0.10, 0, d, true, { atk: 0.05, cutoff: 1200, rev: 0.42 });
-      this.tone(pf * 1.5, 1.35, 'sine', rage ? 0.075 : 0.064, 0, d, true, { atk: 0.06, rev: 0.46 });
+      this.tone(rootHz, 1.8, 'sine', rage ? 0.18 : 0.14, rootHz, d, true, { atk: 0.08, rev: 0.38 });
+      this.tone(rootHz * 1.5, 1.5, 'triangle', rage ? 0.085 : 0.06, rootHz * 1.5, d, true, { atk: 0.08, cutoff: 460, rev: 0.44 });
     }
-
-    var bf = th.bass[s];
-    this.tone(bf, rage ? 0.21 : 0.25, 'sawtooth', rage ? 0.138 : 0.130, bf * 0.98, d, true, {
-      cutoff: rage ? 1280 : 920, cutEnd: 380, rev: 0.16
-    });
-    if (rage) {
-      // Mid-bass forged brass octave layer (220-340 Hz) so Boss Rage punches clearly on phone speakers!
-      this.tone(bf * 2, 0.18, 'triangle', 0.105, bf * 1.98, d, true, {
-        cutoff: 1320, cutEnd: 460, pan: (s % 2 === 0 ? -0.14 : 0.14), rev: 0.22
-      });
+    if (s % 4 === 0 || (rage && (s === 6 || s === 14))) {
+      this.tone(rage ? 88 : 76, 0.16, 'sine', rage ? 0.22 : 0.17, 36, d, true, { rev: 0.18 });
     }
-
-    if (th.lead[s] > 0) {
-      var lf = th.lead[s] * (rage ? 1.5 : 1.0);
-      var lPan = (s % 4 < 2) ? -0.22 : 0.22;
-      this.tone(lf, rage ? 0.22 : 0.28, rage ? 'sawtooth' : th.leadType, rage ? 0.145 : 0.128, 0, d, true, {
-        atk: 0.008, cutoff: rage ? th.leadCut * 1.15 : th.leadCut, cutEnd: 820, pan: lPan, rev: 0.44
-      });
-      this.tone(lf * 2, rage ? 0.15 : 0.19, 'sine', rage ? 0.052 : 0.042, 0, d, true, { atk: 0.008, pan: -lPan, rev: 0.48 });
-    }
-
-    if (s % 4 === 0 || (rage && (s === 6 || s === 10 || s === 14))) {
-      this.tone(th.kickF + (rage ? 14 : 0), 0.11, 'sine', rage ? 0.20 : 0.19, 62, d, true, { rev: 0.14 });
-    }
-
     if (s === 4 || s === 12) {
-      this.noise(0.095, th.snareF, 640, rage ? 0.145 : 0.118, d, true, { pan: 0.14, rev: 0.28 });
-      if (rage || biome === 'bg_lava') {
-        this.tone(820, 0.09, 'triangle', 0.075, 520, d, true, { pan: -0.20, rev: 0.38 });
-      }
-    } else if (s % 2 === 1) {
-      this.noise(0.034, 3800, 1900, rage ? 0.056 : 0.044, d, true, { pan: -0.18 });
+      this.noise(0.11, 920, 280, rage ? 0.12 : 0.085, d, true, { pan: 0.15, rev: 0.30 });
     }
   },
 
   resonance(pan) {
-    if (!this.sfxOn) return;
+    if (!this.sfxOn || !this.canPlay('res', 140)) return;
     this.init();
     var p = typeof pan === 'number' ? pan : 0;
-    this.tone(220, 0.42, 'triangle', 0.16, 220, 0.00, false, { atk: 0.014, cutoff: 1450, pan: p * 0.4, rev: 0.46 });
-    this.tone(330, 0.44, 'triangle', 0.14, 330, 0.04, false, { atk: 0.012, cutoff: 1850, pan: -p * 0.3, rev: 0.50 });
-    this.tone(659.25, 0.34, 'sine',  0.12, 659.25, 0.08, false, { atk: 0.008, pan: p * 0.5, rev: 0.58 });
-    this.tone(987.77, 0.30, 'sine',  0.09, 1046.5, 0.13, false, { atk: 0.006, pan: -p * 0.5, rev: 0.62 });
+    this.subDrop(110, 55, 0.34, 0.20, 0, p * 0.2);
+    this.ironRing(293.66, 0.44, 0.095, 0.02, p * 0.3, 0.52);
+    this.ironRing(440.0, 0.38, 0.075, 0.09, -p * 0.3, 0.56);
   },
 
   chestFanfare(tier) {
-    if (!this.sfxOn) return;
+    if (!this.sfxOn || !this.canPlay('chest_fan', 220)) return;
     this.init();
     var lv = tier || 1;
-    // Woody chest knock + bright rarity chord swell (anti-clipped through master bus)
-    this.tone(175, 0.11, 'sine', 0.22, 82, 0.00, false, { rev: 0.18 });
+    this.subDrop(130, 44, 0.22, 0.24, 0, 0);
     if (lv >= 3) {
-      // Legendary brass-like sawtooth swell through opening lowpass + high bell sparkles
-      var notes = [261.63, 392.00, 523.25, 659.25];
-      for (var i = 0; i < notes.length; i++) {
-        this.tone(notes[i], 0.62, 'sawtooth', 0.095, notes[i], 0.06 + i * 0.035, false, {
-          atk: 0.035, cutoff: 420, cutEnd: 2900, pan: (i - 1.5) * 0.22, rev: 0.56
-        });
-      }
-      this.tone(1046.5, 0.34, 'sine', 0.10, 1046.5, 0.24, false, { atk: 0.008, pan: -0.35, rev: 0.62 });
-      this.tone(1318.5, 0.38, 'sine', 0.09, 1318.5, 0.32, false, { atk: 0.008, pan: 0.35, rev: 0.66 });
+      this.playBuf('anvil', 0.54, 0.90, 0.02, 0, 0.48);
+      this.warHorn(0.42, 1.0, 0.05, -0.2);
+      this.warHorn(0.32, 1.498, 0.14, 0.2);
     } else if (lv === 2) {
-      // Epic warm fifth chord with detuned triangles
-      this.tone(293.66, 0.44, 'triangle', 0.14, 293.66, 0.06, false, { atk: 0.015, cutoff: 1700, pan: -0.25, rev: 0.48 });
-      this.tone(440.00, 0.46, 'triangle', 0.13, 440.00, 0.10, false, { atk: 0.015, cutoff: 1950, pan: 0.25, rev: 0.52 });
-      this.tone(587.33, 0.36, 'sine',     0.11, 587.33, 0.16, false, { atk: 0.010, pan: 0, rev: 0.56 });
+      this.playBuf('anvil', 0.46, 0.98, 0.02, 0, 0.44);
+      this.ironRing(329.63, 0.42, 0.095, 0.06, 0, 0.48);
     } else {
-      // Standard crisp 3-note chime
-      this.tone(523.25, 0.22, 'triangle', 0.13, 523.25, 0.06, false, { atk: 0.008, cutoff: 1800, pan: -0.18, rev: 0.36 });
-      this.tone(659.25, 0.24, 'triangle', 0.12, 659.25, 0.13, false, { atk: 0.008, cutoff: 2000, pan: 0.18, rev: 0.40 });
-      this.tone(783.99, 0.28, 'sine',     0.11, 783.99, 0.20, false, { atk: 0.008, pan: 0, rev: 0.44 });
+      this.ironRing(293.66, 0.28, 0.085, 0.04, 0, 0.38);
     }
   },
 
   trophyFanfare(isEquip) {
-    if (!this.sfxOn) return;
+    if (!this.sfxOn || !this.canPlay('trophy_fan', 220)) return;
     this.init();
     if (isEquip) {
-      // Crisp royal banner equip snap: warm horn fifth + high sparkle
-      this.tone(220.00, 0.34, 'triangle', 0.14, 220.00, 0.00, false, { atk: 0.015, cutoff: 1500, pan: -0.22, rev: 0.44 });
-      this.tone(329.63, 0.38, 'triangle', 0.13, 329.63, 0.04, false, { atk: 0.015, cutoff: 1850, pan: 0.22, rev: 0.48 });
-      this.tone(659.25, 0.28, 'sine',     0.10, 659.25, 0.09, false, { atk: 0.008, pan: 0.0, rev: 0.52 });
+      this.playBuf('anvil', 0.44, 1.04, 0, 0, 0.42);
+      this.ironRing(392.0, 0.32, 0.085, 0.04, 0, 0.46);
       return;
     }
-    // Hall of Fame Medal Claim: regal low drum + brass swell + 4-note gold arpeggio
-    this.tone(130.81, 0.26, 'sine', 0.22, 65.4, 0.00, false, { rev: 0.30 });
-    var horn = [196.00, 293.66, 392.00];
-    for (var i = 0; i < horn.length; i++) {
-      this.tone(horn[i], 0.72, 'sawtooth', 0.088, horn[i], 0.04 + i * 0.03, false, {
-        atk: 0.04, cutoff: 380, cutEnd: 2450, pan: (i - 1) * 0.28, rev: 0.58
-      });
-    }
-    var bells = [587.33, 739.99, 880.00, 1174.66];
-    for (var j = 0; j < bells.length; j++) {
-      this.tone(bells[j], 0.34, 'sine', 0.095, bells[j], 0.14 + j * 0.075, false, {
-        atk: 0.008, pan: (j - 1.5) * 0.24, rev: 0.62
-      });
-    }
+    this.subDrop(110, 46, 0.38, 0.28, 0, 0);
+    this.playBuf('anvil', 0.54, 0.92, 0.03, 0.15, 0.50);
+    this.warHorn(0.44, 1.0, 0.05, -0.18);
+    this.warHorn(0.34, 1.498, 0.15, 0.18);
   },
 
-  // v17.6 (3.4): DMC5 Dynamic Style-Reactive Percussion & Forge Anvil Drive Layer (0 KB!)
   setStyleRank(idx) {
     this.styleRankIdx = Math.max(0, Math.min(6, Math.round(Number(idx) || 0)));
   },
 
+  // Subtle low war-drum drive layer on S/SS/SSS (ZERO high-pitched 8-bit sine arpeggios!)
   playStyleDriveStep(stepIdx, styleIdx) {
     if (!this.ctx || !this.bgmOn || styleIdx < 4) return;
     var s = stepIdx % 16;
     var isSSS = (styleIdx >= 6);
     var isSS = (styleIdx >= 5);
-    if (s % 2 === 1) {
-      this.noise(0.028, 7200, 3200, isSSS ? 0.052 : (isSS ? 0.042 : 0.032), 0, true, { pan: (s % 4 === 1) ? -0.35 : 0.35 });
+    if (s === 0 || s === 8 || (isSSS && s === 12)) {
+      this.tone(isSSS ? 84 : 74, 0.12, 'sine', isSSS ? 0.13 : 0.09, 36, 0, true, { rev: 0.14 });
     }
     if (isSS && (s === 4 || s === 12)) {
-      this.tone(880, 0.09, 'triangle', 0.068, 1320, 0, true, { pan: (s === 4) ? -0.28 : 0.28, rev: 0.32 });
+      this.noise(0.065, 1100, 340, isSSS ? 0.065 : 0.048, 0, true, { pan: (s === 4 ? -0.25 : 0.25), rev: 0.24 });
     }
-    if (isSSS) {
-      if (s === 0 || s === 8) this.tone(92, 0.11, 'sine', 0.11, 42, 0, true, { rev: 0.12 });
-      var sssNotes = [587.33, 0, 880, 0, 1174.66, 0, 880, 659.25];
-      var sn = sssNotes[s % 8];
-      if (sn > 0) this.tone(sn, 0.10, 'sine', 0.044, sn * 1.01, 0, true, { pan: (s % 2 === 0 ? -0.3 : 0.3), rev: 0.44 });
+  },
+
+  // v18.4.2: Living Forge Hearth Ambience (Diablo IV / Hades subtle furnace breath & ember crackles in Hub/Citadel)
+  playHearthStep(stepIdx) {
+    if (!this.ctx || !this.bgmOn || !this.noiseBuf) return;
+    var s = stepIdx % 16;
+    // Soft deep furnace draught breath every ~3.6 seconds
+    if (s === 0 || s === 8) {
+      var panB = (s === 0) ? -0.32 : 0.32;
+      this.noise(1.65, 220, 125, 0.042, 0, true, { filterType: 'lowpass', q: 0.7, pan: panB, rev: 0.28 });
+    }
+    // Sparse organic glowing ember crackle pops (never repetitive!)
+    if (Math.random() < 0.28) {
+      var cPan = (Math.random() - 0.5) * 1.1;
+      var cf = 1800 + Math.random() * 2400;
+      this.noise(0.022 + Math.random() * 0.018, cf, cf * 0.45, 0.032 + Math.random() * 0.020, Math.random() * 0.18, true, {
+        filterType: 'bandpass', q: 2.4, pan: cPan, rev: 0.16
+      });
     }
   },
 
   startBgmLoop() {
     var self = this;
     function step() {
-      var mp3Playing = Boolean(self._bgmActiveEl && !self._bgmActiveEl.paused && self._bgmActiveEl.readyState >= 2);
+      var track = (self.bgmMode === 'boss_rage' || self.bgmMode === 'battle' || self.bgmMode === 'victory') ? self.bgmMode : 'hub';
+      var mp3Missing = Boolean(self._bgmMissing[track]);
       if (self.bgmOn && self.ctx && self.ctx.state === 'running') {
-        if (!mp3Playing) {
+        if (mp3Missing) {
           self.playBgmStep(self.bgmStep, self.bgmMode, 0);
+        }
+        if (self.bgmMode === 'hub') {
+          self.playHearthStep(self.bgmStep);
         }
         if ((self.bgmMode === 'battle' || self.bgmMode === 'boss_rage') && (self.styleRankIdx || 0) >= 4) {
           self.playStyleDriveStep(self.bgmStep, self.styleRankIdx);
         }
         self.bgmStep++;
       }
-      var ms = self.bgmMode === 'boss_rage' ? 185 : (self.bgmMode === 'battle' ? ((self.styleRankIdx || 0) >= 6 ? 195 : 230) : 420);
+      var ms = self.bgmMode === 'boss_rage' ? 195 : (self.bgmMode === 'battle' ? 235 : 460);
       self.bgmTimer = setTimeout(step, ms);
     }
     if (this.bgmTimer) clearTimeout(this.bgmTimer);
-    this.bgmTimer = setTimeout(step, 360);
+    this.bgmTimer = setTimeout(step, 400);
   }
 };

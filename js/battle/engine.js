@@ -238,6 +238,8 @@ Object.assign(FCL.BATTLE, {
     this.particles = [];
     this.floats = [];
     this.comicWords = [];
+    this.eventBanner = null;
+    this.eventQueue = [];
     this.rings = [];
     this.bursts = [];
     this.projectiles = [];
@@ -279,6 +281,7 @@ Object.assign(FCL.BATTLE, {
     this.parryRing = null;
     this.duoCutIn = null;
     this.duoCine = null;
+    this._duoCdT = 0;
     this.eyeClash = null;
     this.bossIntro = null;
     this.bossPhase2 = null;
@@ -334,6 +337,7 @@ Object.assign(FCL.BATTLE, {
     this.shake = 0;
     this.hitStop = 0;
     this.impactFrameT = 0;
+    this.impactKind = 'gold';
     this.impactX = 0;
     this.weaponTrails = [];
     this._lastHeroCutInT = -99;
@@ -654,9 +658,13 @@ Object.assign(FCL.BATTLE, {
     this.enemies = waveIds.map(function(eid, i) {
       var tpl = FCL.CONFIG.ENEMIES[eid] || FCL.CONFIG.ENEMIES.goblin;
       var mut = self.cfg && self.cfg.mutator;
-      var hp = (self.isRaid && tpl.isBoss) ? Math.max(4500, Math.round((self.cfg.raidPhaseHp || 9000))) : Math.round(tpl.hp * scale);
+      var pactCnt = (!self.isDummy && !(self.cfg && self.cfg.isPrologue) && self.activePactSeals) ? self.activePactSeals.length : 0;
+      var pactHpMult = 1 + pactCnt * 0.10;
+      var pactAtkMult = 1 + pactCnt * 0.12;
+      var hardAtkMult = (self.cfg && self.cfg.hard && tpl.isBoss) ? 1.14 : 1.0;
+      var hp = (self.isRaid && tpl.isBoss) ? Math.max(4500, Math.round((self.cfg.raidPhaseHp || 9000) * pactHpMult)) : Math.round(tpl.hp * scale * pactHpMult);
       var mythAtkB = (self.cfg && self.cfg.towerFloor >= 26) ? 1.55 : ((self.cfg && self.cfg.towerFloor >= 21) ? 1.24 : 1.0);
-      var atk = Math.round(tpl.atk * scale * mythAtkB * (self.riftEnemyAtkMult || 1.0) * (mut === 'boss_rush' ? 1.15 : (mut === 'tower_overheat' ? 1.10 : 1.0)));
+      var atk = Math.round(tpl.atk * scale * mythAtkB * pactAtkMult * hardAtkMult * (self.riftEnemyAtkMult || 1.0) * (mut === 'boss_rush' ? 1.15 : (mut === 'tower_overheat' ? 1.10 : 1.0)));
       var def = Math.round(tpl.def * (0.75 + scale * 0.25) * (mut === 'tower_break' && !tpl.isBoss ? 1.12 : 1.0));
       var hasPactOmen = Boolean(self.activePactSeals && self.activePactSeals.indexOf('pact_omen') !== -1);
       var hasPactHaste = Boolean(self.activePactSeals && self.activePactSeals.indexOf('pact_haste') !== -1);
@@ -1166,12 +1174,14 @@ Object.assign(FCL.BATTLE, {
     var slowK = 1.0;
     if (this.killCamT > 0) {
       this.killCamT = Math.max(0, this.killCamT - rawDt);
-      slowK = 0.26;
+      slowK = this._bossKillSlow ? 0.20 : 0.28;
+      if (this.killCamT <= 0) this._bossKillSlow = false;
     }
     var dt = rawDt * (this.speedMult === 1 ? 1.0 : this.speedMult === 2 ? 1.75 : 2.5) * slowK;
     this.t += rawDt * slowK;
 
     if (this.bannerT > 0) this.bannerT = Math.max(0, this.bannerT - rawDt);
+    if (this._duoCdT > 0) this._duoCdT = Math.max(0, this._duoCdT - rawDt);
     if (this.shake > 0) this.shake = Math.max(0, this.shake - rawDt * 38);
 
     // Full-Screen Anime Video-Ultimate Flipbook Playback (0ms lag, frame-synced audio)
@@ -1182,6 +1192,7 @@ Object.assign(FCL.BATTLE, {
       if (!ec.impacted && ec.t >= ec.dur * 0.62) {
         ec.impacted = true;
         this.impactFrameT = 0.088;
+        this.impactKind = 'gold';
         this.shake = 18;
         if (FCL.AUDIO && FCL.AUDIO.playBuf) FCL.AUDIO.playBuf('crush', 0.78, 1.05, 0, 0, 0.42);
       }
@@ -1192,7 +1203,6 @@ Object.assign(FCL.BATTLE, {
       return;
     }
 
-    if (this.phase === 'duo_eye_clash' && this.eyeClash) { if (this.eyeClash.t > 0.28) this.finishEyeClash(); return; }
     if (this.phase === 'duo_cinematic' && this.duoCine) {
       var dc = this.duoCine;
       var cRate = (this.speedMult > 1) ? 1.22 : 1.0;
@@ -1561,6 +1571,7 @@ Object.assign(FCL.BATTLE, {
       if (this.parryRing.t >= this.parryRing.dur) {
         var pr0 = this.parryRing;
         this.parryRing = null;
+        this.spawnComicWord(this.w * 0.5, this.h * 0.30, 'БЛОК ПРОПУЩЕН!', '#ff364a');
         this.launchEnemyAnim(pr0.enemy, pr0.pickIdx, pr0.sk, pr0.target, false);
       }
     } else if (this.phase === 'animating' && this.anim) {
@@ -1915,18 +1926,26 @@ Object.assign(FCL.BATTLE, {
       this.parryRing = null;
       if (okParry) {
         FCL.AUDIO.parryDeflect(this.unitPan(pr.target || pr.enemy));
-        this.addFury(25);
+        this.addFury(30);
+        this.heroes.forEach(function(hh) {
+          if (hh && hh.alive) hh.tm = Math.min(99, (hh.tm || 0) + 15);
+        });
         this.comboChain = Math.min(5, this.comboChain + 1);
         this.battleStats.parries++;
-        if (this.addStylePoints) this.addStylePoints(hasPactParry ? 40 : 28, hasPactParry ? 'ЛЕЗВИЕ СУДЬИ!' : 'ПАРИРОВАНИЕ!', '#5ee2ff');
+        if (this.addStylePoints) this.addStylePoints(hasPactParry ? 45 : 30, hasPactParry ? 'ЛЕЗВИЕ СУДЬИ!' : 'ИДЕАЛЬНЫЙ БЛОК!', '#5ee2ff');
         if (hasPactParry && pr.enemy && pr.enemy.isBoss && pr.enemy.alive && !pr.enemy.broken && this.hitBossBreak) {
           this.hitBossBreak(pr.enemy, 1.0, false);
         }
         if (this.bannerId === 'tr_parry' && pr.target && pr.target.alive && !(this.cfg && this.cfg.noHeal)) {
           this.healUnit(pr.target, Math.round(pr.target.maxHp * 0.06));
         }
-        this.speedLinesT = 0.45; this.speedLinesCol = '#24d8ff';
-        this.impactFlash = Math.max(this.impactFlash || 0, 0.28);
+        this.speedLinesT = 0.45; this.speedLinesCol = '#4ce8ff';
+        this.impactFlash = Math.max(this.impactFlash || 0, 0.30);
+        this.hitStop = Math.max(this.hitStop || 0, 0.064);
+        this.impactFrameT = Math.max(this.impactFrameT || 0, 0.064);
+        this.impactKind = 'parry';
+        this.impactX = pr.x;
+        this.impactY = pr.y;
         this.counterBanner = { text: 'ПЕРЕХВАТ!', col: '#4ce8ff', life: 0.46, max: 0.46 };
         this.setCamFocus(pr.x, pr.y, 1.11);
         if (pr.target && pr.target.alive) { pr.target.ox = (pr.target.ox || 0) + 34; pr.target.flash = 0.36; }
@@ -1945,7 +1964,7 @@ Object.assign(FCL.BATTLE, {
         }
         this.spawnRing(pr.x, pr.y, '#24d8ff', 14, 78);
         this.spawnBurst(pr.x, pr.y, '#24d8ff', 54);
-        this.spawnComicWord(this.w * 0.32, this.h * 0.32, (pr.sk && pr.sk.aoe) ? 'ПАРИРОВАНИЕ! -65%' : 'ПАРИРОВАНИЕ!', '#24d8ff');
+        this.spawnComicWord(this.w * 0.32, this.h * 0.32, 'ИДЕАЛЬНЫЙ БЛОК! -75% • +15% ХОД', '#4ce8ff');
         if (this.orderId === 'anvil' && pr.enemy && pr.enemy.alive) {
           var defHero = (pr.target && pr.target.alive) ? pr.target : this.heroes.find(function(hh){ return hh.alive; });
           if (defHero) {
@@ -2161,7 +2180,7 @@ Object.assign(FCL.BATTLE, {
     var elFuryFill = document.getElementById('bat-fury-fill');
     var elDuoLbl = document.getElementById('bat-duo-lbl');
     if (elDuo && elFuryFill && elDuoLbl) {
-      var dReady = this.fury >= 100 && this.phase === 'player_input';
+      var dReady = this.fury >= 100 && this.phase === 'player_input' && !(this._duoCdT > 0) && !this.duoCine && !this.duoCutIn && !this.eyeClash;
       elDuo.classList.toggle('ready', dReady);
       elDuo.disabled = !dReady;
       elFuryFill.style.width = Math.min(100, Math.round(this.fury)) + '%';
@@ -2205,7 +2224,7 @@ Object.assign(FCL.BATTLE, {
           var isFrz = u.statuses && u.statuses.some(function(s) { return s.id === 'freeze'; });
           var cls = 'atb-slot ' + (u.side === 'hero' ? 'is-hero' : (u.isBoss ? 'is-boss' : 'is-enemy')) +
             (isCur ? ' is-now' : '') + (isFrz ? ' is-frz' : '');
-          return '<div class="' + cls + (isPort ? ' is-port-av' : '') + '" title="' + u.name + ' • SPD ' + Math.round(u.spd) + '">' +
+          return '<div class="' + cls + (isPort ? ' is-port-av' : '') + '" title="' + u.name + ' • СКР ' + Math.round(u.spd) + '">' +
             (src ? '<img src="' + src + '" alt="">' : '<span>' + (u.name || '?')[0] + '</span>') +
             (idx === 0 ? '<i class="atb-arrow">▾</i>' : '') +
           '</div>';
@@ -2222,16 +2241,20 @@ Object.assign(FCL.BATTLE, {
         if (this.enemies[bi] && this.enemies[bi].alive && this.enemies[bi].isBoss) { aliveBoss = this.enemies[bi]; break; }
       }
       if (aliveBoss && this.phase !== 'boss_intro') {
-        var bHpPct = Math.max(0, Math.min(100, Math.round((aliveBoss.hp / Math.max(1, aliveBoss.maxHp)) * 100)));
-        var bCls = FCL.CONFIG.CLASSES[aliveBoss.cls] || FCL.CONFIG.CLASSES.might;
+        var bHpPct = Math.max(0, Math.min(100, (aliveBoss.hp / Math.max(1, aliveBoss.maxHp)) * 100));
+        var bGhostVal = (aliveBoss.hpGhost !== undefined) ? aliveBoss.hpGhost : aliveBoss.hp;
+        var bGhostPct = Math.max(bHpPct, Math.min(100, (bGhostVal / Math.max(1, aliveBoss.maxHp)) * 100));
+        var bShieldPct = aliveBoss.shield > 0 ? Math.min(100, (aliveBoss.shield / Math.max(1, aliveBoss.maxHp)) * 100) : 0;
+        var isLowExec = Boolean(aliveBoss.hp > 0 && (aliveBoss.hp / Math.max(1, aliveBoss.maxHp)) <= 0.28);
         var brHtml = '';
         if (aliveBoss.maxBreak > 0) {
           if (aliveBoss.broken) {
             brHtml = '<span class="bb-brk-tag is-brk">ПРОБИТ +50%</span>';
           } else {
             var pips = '';
+            var isPoiseImm = Boolean(aliveBoss.poiseImmuneTurns > 0);
             for (var bp = 0; bp < aliveBoss.maxBreak; bp++) {
-              pips += '<i class="bb-pip' + (bp < aliveBoss.breakPts ? ' on' : '') + '"></i>';
+              pips += '<i class="bb-pip' + (bp < aliveBoss.breakPts ? ' on' : '') + (isPoiseImm ? ' is-imm' : '') + '"></i>';
             }
             brHtml = '<span class="bb-pips" title="Стойкость босса">' + pips + '</span>';
           }
@@ -2244,17 +2267,20 @@ Object.assign(FCL.BATTLE, {
             (bcd > 0 ? '<span class="bb-sk-cd">' + bcd + '</span>' : '') +
           '</div>';
         }).join('');
-        bSkOrbs += '<div class="bb-sk-orb is-pas" title="Стойкость Колосса (пассивка: ярость на 50% HP)">' +
-          FCL.ICONS.get('iron_heart', 'bb-sk-ico') + '<span class="bb-sk-p">P</span></div>';
         var isVoidShr = Boolean(this.voidShroudT > 0 && !aliveBoss.broken);
         var phHtml = '';
+        var phNotches = '';
         if (aliveBoss.phaseGates && aliveBoss.phaseGates.length) {
           var pRem = aliveBoss.phaseGates.length - (aliveBoss.phaseGateIdx || 0);
           var crys = '';
           for (var pc = 0; pc < aliveBoss.phaseGates.length; pc++) {
             crys += '<i class="bb-phase-crys' + (pc < pRem ? ' on' : ' off') + '"></i>';
           }
-          phHtml = '<span class="bb-phase-wrap" title="Фазовые Замки HP босса">' + crys + '</span>';
+          phHtml = '<span class="bb-phase-wrap" title="Фазовые замки HP">' + crys + '</span>';
+          for (var pg = aliveBoss.phaseGateIdx || 0; pg < aliveBoss.phaseGates.length; pg++) {
+            var pctGate = Math.round(aliveBoss.phaseGates[pg] * 100);
+            phNotches += '<span class="bb-phase-notch" style="left:' + pctGate + '%"></span>';
+          }
         }
         var omenHtml = '';
         if (aliveBoss.omen) {
@@ -2263,24 +2289,73 @@ Object.assign(FCL.BATTLE, {
         } else if ((aliveBoss.omenBrokenBonusTurns || 0) > 0) {
           omenHtml = '<span class="bb-omen-pill is-vuln">УЯЗВИМ ×1.6</span>';
         }
-        bossEl.className = 'is-boss-live' + (isVoidShr ? ' is-void-shroud' : '') + (aliveBoss.omen ? ' has-omen' : '');
-        bossEl.innerHTML =
-          '<div class="bb-main-bar">' +
-            '<div class="bb-top-row">' +
-              '<span class="bb-name-wrap">' + FCL.ICONS.get('cls_' + aliveBoss.cls, 'ico-xs') + ' <b>' + aliveBoss.name + '</b>' + phHtml + '</span>' +
-              '<span class="bb-hp-num">' + (isVoidShr ? '??? / ???' : (aliveBoss.hp + ' / ' + aliveBoss.maxHp)) + '</span>' +
+        var stChips = '';
+        if (aliveBoss.statuses && aliveBoss.statuses.length) {
+          var stShortMap = {
+            burn: 'ОЖГ', freeze: 'МРЗ', break: 'ПРЛ', poison: 'ЯД',
+            stun: 'СТН', mark: 'МТК', taunt: 'ПРВ', atkUp: '+АТК', defUp: '+БРО', weak: 'СЛБ'
+          };
+          stChips = '<span class="bb-status-row">' + aliveBoss.statuses.slice(0, 4).map(function(st) {
+            var sc = (FCL.CONFIG && FCL.CONFIG.STATUSES && FCL.CONFIG.STATUSES[st.id]) || { col: '#d99b2e', name: st.id };
+            var shortLbl = stShortMap[st.id] || (sc.name || st.id).slice(0, 3).toUpperCase();
+            return '<span class="bb-st-chip" style="border-color:' + sc.col + ';color:' + sc.col + '" title="' + sc.name + '">' +
+              shortLbl + '<em>' + (st.dur || 1) + '</em></span>';
+          }).join('') + '</span>';
+        }
+        var execTag = isLowExec ? '<span class="bb-exec-tag">ДОБИТЬ!</span>' : '';
+        var hpText = isVoidShr ? '??? / ???' : (aliveBoss.hp + ' / ' + aliveBoss.maxHp);
+        var headHtml = '<span class="bb-name-wrap">' + FCL.ICONS.get('cls_' + aliveBoss.cls, 'ico-xs') + ' <b>' + aliveBoss.name + '</b><em class="bb-lv-tag">УР.' + (aliveBoss.lv || 1) + '</em>' + phHtml + execTag + '</span>';
+        var subLeftHtml = brHtml + omenHtml + stChips;
+        var bUidKey = String(aliveBoss.uid || aliveBoss.id || aliveBoss.name);
+
+        bossEl.className = 'is-boss-live is-forged-art' + (isVoidShr ? ' is-void-shroud' : '') + (aliveBoss.omen ? ' has-omen' : '') + (aliveBoss.enraged ? ' is-enraged' : '');
+        bossEl.removeAttribute('aria-hidden');
+
+        // Zero-flicker in-place DOM update so boss_bar_frame.webp never reloads & ghost bar glides smoothly!
+        if (bossEl.getAttribute('data-boss-uid') !== bUidKey || !bossEl.querySelector('.bb-frame-img')) {
+          bossEl.setAttribute('data-boss-uid', bUidKey);
+          bossEl.innerHTML =
+            '<div class="bb-art-wrap">' +
+              '<div class="bb-art-head">' + headHtml + '</div>' +
+              '<div class="bb-frame-box">' +
+                '<div class="bb-track-slot">' +
+                  '<div class="bb-ghost" style="width:' + bGhostPct.toFixed(2) + '%"></div>' +
+                  '<div class="bb-fill" style="width:' + bHpPct.toFixed(2) + '%"></div>' +
+                  '<div class="bb-shield-strip" style="width:' + bShieldPct.toFixed(2) + '%"></div>' +
+                  '<span class="bb-tick t25"></span><span class="bb-tick t50"></span><span class="bb-tick t75"></span>' +
+                  '<span class="bb-phase-notches">' + phNotches + '</span>' +
+                '</div>' +
+                '<img class="bb-frame-img" src="assets/ui/boss_bar_frame.webp" alt="" draggable="false">' +
+                '<img class="bb-rage-emblem" src="assets/ui/boss_rage_emblem.webp" alt="" draggable="false">' +
+                '<span class="bb-hp-overlay">' + hpText + '</span>' +
+              '</div>' +
             '</div>' +
-            '<div class="bb-track">' +
-              '<div class="bb-fill" style="width:' + bHpPct + '%"></div>' +
-              '<span class="bb-tick t25"></span><span class="bb-tick t50"></span><span class="bb-tick t75"></span>' +
-            '</div>' +
-          '</div>' +
-          '<div class="bb-sub-row">' +
-            '<div class="bb-sub-left">' + brHtml + omenHtml + '</div>' +
-            '<div class="bb-sk-row">' + bSkOrbs + '</div>' +
-          '</div>';
+            '<div class="bb-sub-row">' +
+              '<div class="bb-sub-left">' + subLeftHtml + '</div>' +
+              '<div class="bb-sk-row">' + bSkOrbs + '</div>' +
+            '</div>';
+        } else {
+          var qFill = bossEl.querySelector('.bb-fill');
+          var qGhost = bossEl.querySelector('.bb-ghost');
+          var qShield = bossEl.querySelector('.bb-shield-strip');
+          var qHp = bossEl.querySelector('.bb-hp-overlay');
+          var qHead = bossEl.querySelector('.bb-art-head');
+          var qSubL = bossEl.querySelector('.bb-sub-left');
+          var qSk = bossEl.querySelector('.bb-sk-row');
+          var qNotch = bossEl.querySelector('.bb-phase-notches');
+          if (qFill) qFill.style.width = bHpPct.toFixed(2) + '%';
+          if (qGhost) qGhost.style.width = bGhostPct.toFixed(2) + '%';
+          if (qShield) qShield.style.width = bShieldPct.toFixed(2) + '%';
+          if (qHp && qHp.textContent !== hpText) qHp.textContent = hpText;
+          if (qHead && qHead.innerHTML !== headHtml) qHead.innerHTML = headHtml;
+          if (qSubL && qSubL.innerHTML !== subLeftHtml) qSubL.innerHTML = subLeftHtml;
+          if (qSk && qSk.innerHTML !== bSkOrbs) qSk.innerHTML = bSkOrbs;
+          if (qNotch && qNotch.innerHTML !== phNotches) qNotch.innerHTML = phNotches;
+        }
       } else {
         bossEl.className = 'hidden';
+        bossEl.setAttribute('aria-hidden', 'true');
+        bossEl.removeAttribute('data-boss-uid');
         bossEl.innerHTML = '';
       }
     }
@@ -2308,8 +2383,9 @@ Object.assign(FCL.BATTLE, {
         var sAlloyCls = (sAlloy >= 7) ? ' is-alloy-peak' : (sAlloy >= 3 ? ' is-alloy-hot' : '');
         var sAlloyPill = (sAlloy > 0) ? ('<span class="ba-alloy-pill' + sAlloyCls + '">СПЛАВ ×' + sAlloy + '</span>') : '';
         info.innerHTML =
-          '<div class="ba-port-wrap' + (isFoe ? ' is-foe' : '') + (sPortSrc.indexOf('/portraits/') !== -1 ? ' is-port-av' : '') + sMorraCls + sAlloyCls + '"' + sPortStyle + '>' +
-            '<img class="ba-img" src="' + sPortSrc + '" alt="">' +
+          '<div class="ba-port-wrap is-medallion' + (isFoe ? ' is-foe' : '') + (sPortSrc.indexOf('/portraits/') !== -1 ? ' is-port-av' : '') + sMorraCls + sAlloyCls + '"' + sPortStyle + '>' +
+            '<div class="ba-port-inner"><img class="ba-img" src="' + sPortSrc + '" alt=""></div>' +
+            '<img class="ba-medallion-frame" src="assets/ui/hero_medallion_frame.webp" alt="" draggable="false">' +
             '<span class="ba-lv-pin">' + (showU.lv || 1) + '</span>' +
           '</div>' +
           '<div class="ba-meta">' +
@@ -2334,7 +2410,7 @@ Object.assign(FCL.BATTLE, {
       } else if (this.phase === 'parry_ring' && this.parryRing) {
         bannerCls += ' is-parry';
         bannerHtml = FCL.ICONS.get('cls_steel', 'ico-sm') +
-          '<div><b>ПАРИРОВАНИЕ! ТАПНИ ПО АРЕНЕ СЕЙЧАС!</b><span>Снизит урон на 65% и проведёт контратаку по боссу</span></div>';
+          '<div><b>ПАРИРОВАНИЕ! ТАПНИ ПО АРЕНЕ СЕЙЧАС!</b><span>Снизит урон на 75%, даст контратаку, +30% Дуэта и +15% хода отряду</span></div>';
       } else if (this.phase === 'timed_ring') {
         bannerCls += ' is-qte';
         bannerHtml = FCL.ICONS.get('cls_agility', 'ico-sm') +
@@ -2369,8 +2445,9 @@ Object.assign(FCL.BATTLE, {
     var alloyCls = (alloyHud >= 7) ? ' is-alloy-peak' : (alloyHud >= 3 ? ' is-alloy-hot' : '');
     var alloyPillHtml = (alloyHud > 0) ? ('<span class="ba-alloy-pill' + alloyCls + '">СПЛАВ ×' + alloyHud + '</span>') : '';
     info.innerHTML =
-      '<div class="ba-port-wrap' + (uPortSrc.indexOf('/portraits/') !== -1 ? ' is-port-av' : '') + morraRageCls + alloyCls + '"' + uPortStyle + '>' +
-        '<img class="ba-img" src="' + uPortSrc + '" alt="">' +
+      '<div class="ba-port-wrap is-medallion' + (uPortSrc.indexOf('/portraits/') !== -1 ? ' is-port-av' : '') + morraRageCls + alloyCls + '"' + uPortStyle + '>' +
+        '<div class="ba-port-inner"><img class="ba-img" src="' + uPortSrc + '" alt=""></div>' +
+        '<img class="ba-medallion-frame" src="assets/ui/hero_medallion_frame.webp" alt="" draggable="false">' +
         '<span class="ba-lv-pin">' + u.lv + '</span>' +
       '</div>' +
       '<div class="ba-meta">' +
@@ -2412,6 +2489,7 @@ Object.assign(FCL.BATTLE, {
       if (shortTag.length > 8) shortTag = shortTag.split(' ')[0].slice(0, 8);
       btn.innerHTML =
         '<div class="bsk-sq-art">' + FCL.ICONS.skillTile(sk) + '</div>' +
+        '<img class="bsk-art-frame" src="assets/ui/skill_slot_frame.webp" alt="" draggable="false">' +
         '<span class="bsk-sq-tag">' + shortTag + '</span>' +
         (locked ? '<span class="bsk-sq-ov">★' + sk.unlockStar + '</span>' : (cd > 0 ? '<span class="bsk-sq-ov">' + cd + '</span>' : '')) +
         (isCryoFrz ? ('<span class="bsk-cryo-ice">ТАП ×' + self.frozenSkillSlot.taps + '!</span>') : (isLavaBurn ? '<span class="bsk-lava-burn">РИСК +35%</span>' : (isDragCtr ? '<span class="bsk-dragon-ctr">КОНТР +30%</span>' : (willCombo ? '<span class="bsk-combo">КОМБО!</span>' : (sk.timedRing && !locked && cd <= 0 ? '<span class="bsk-ult-tag">УЛЬТА</span>' : (sk.hpCostPct && !locked && cd <= 0 ? ('<span class="bsk-hp-cost">-' + Math.round(sk.hpCostPct * 100) + '% HP</span>') : ''))))));

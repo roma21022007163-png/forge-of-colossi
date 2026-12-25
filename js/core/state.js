@@ -89,6 +89,8 @@ FCL.STATE = {
       shopBought: {},
       sfxOn: true,
       bgmOn: true,
+      sfxVol: 0.85,
+      bgmVol: 0.75,
       hapticsOn: true
     };
   },
@@ -132,6 +134,10 @@ FCL.STATE = {
     this.refreshDailyShop();
     FCL.AUDIO.sfxOn = this.meta.sfxOn !== false;
     FCL.AUDIO.bgmOn = this.meta.bgmOn !== false;
+    if (typeof this.meta.sfxVol !== 'number' || isNaN(this.meta.sfxVol)) this.meta.sfxVol = 0.85;
+    if (typeof this.meta.bgmVol !== 'number' || isNaN(this.meta.bgmVol)) this.meta.bgmVol = 0.75;
+    if (FCL.AUDIO.setSfxVol) FCL.AUDIO.setSfxVol(this.meta.sfxVol);
+    if (FCL.AUDIO.setBgmVol) FCL.AUDIO.setBgmVol(this.meta.bgmVol);
     return this.meta;
   },
 
@@ -455,6 +461,32 @@ FCL.STATE = {
 
   getSkillUpCost(skLv) {
     return { gold: 140 + (skLv - 1) * 140, matQty: 1 + skLv };
+  },
+
+  getUpgradeableSkillIndices(heroId) {
+    var out = [];
+    var cfg = this.getHeroCfg(heroId);
+    var st = this.getHeroState(heroId);
+    if (!cfg || !st || !st.unlocked || !cfg.skills) return out;
+    var m = this.meta || {};
+    var gold = m.gold || 0;
+    var matsBag = m.mats || {};
+    for (var i = 0; i < cfg.skills.length; i++) {
+      var sk = cfg.skills[i];
+      if (!sk) continue;
+      if (sk.unlockStar && st.stars < sk.unlockStar) continue;
+      var curLv = (st.skills && st.skills[i]) || 1;
+      if (curLv >= FCL.CONFIG.MAX_SKILL_LV) continue;
+      var cost = this.getSkillUpCost(curLv);
+      if (gold < cost.gold) continue;
+      var reqMats = sk.mats || ['ingot'];
+      var okM = true;
+      for (var mi = 0; mi < reqMats.length; mi++) {
+        if ((matsBag[reqMats[mi]] || 0) < cost.matQty) { okM = false; break; }
+      }
+      if (okM) out.push(i);
+    }
+    return out;
   },
 
   getHeroXpNeed(lv) {
@@ -1076,7 +1108,7 @@ FCL.STATE = {
         isDouble: isDbl,
         badge: unlockedNow ? 'НОВЫЙ ГЕРОЙ!' : 'ОСКОЛКИ ГЕРОЯ',
         title: hCfg.name,
-        sub: unlockedNow ? ('Призван в отряд! ' + hCfg.title) : ('+' + qty + ' осколков для звёзд и атак'),
+        sub: unlockedNow ? ('Призван в отряд! ' + hCfg.title) : ('+' + qty + ' осколков героя (звёзды и пробуждение)'),
         art: FCL.CONFIG.ASSETS[hCfg.asset],
         isHeroSprite: true,
         heroId: hCfg.id
@@ -1104,10 +1136,10 @@ FCL.STATE = {
       }
       m.baseBlueprints[pickB.id] = (m.baseBlueprints[pickB.id] || 0) + amt;
       return {
-        kind: 'blueprint', rar: isDbl ? 'legendary' : 'epic', isDouble: isDbl,
-        badge: 'ЧЕРТЁЖ ИМПЕРИИ',
+        kind: 'blueprint', rar: isDbl ? 'epic' : 'rare', isDouble: isDbl,
+        badge: 'ЧЕРТЁЖ ЦИТАДЕЛИ',
         title: pickB.name + ' ×' + amt,
-        sub: 'Бесплатный апгрейд постройки в Цитадели!',
+        sub: 'Бесплатное возведение постройки в Цитадели!',
         art: FCL.CONFIG.ASSETS[bpArtMap[pickB.id] || 'ui_card_art_hammer']
       };
     }
@@ -1135,7 +1167,7 @@ FCL.STATE = {
         m.mats.rune = (m.mats.rune || 0) + rAmt;
         m.sparks = (m.sparks || 0) + spAmt;
         return {
-          kind: 'mats', rar: isDbl ? 'legendary' : 'epic', isDouble: isDbl,
+          kind: 'mats', rar: 'epic', isDouble: isDbl,
           badge: 'КУЗНЯ ИМПЕРИИ',
           title: 'Ядра и Искры ×' + mult,
           sub: '+' + cAmt + ' Ядер, +' + rAmt + ' Рун, +' + spAmt + ' Искр',

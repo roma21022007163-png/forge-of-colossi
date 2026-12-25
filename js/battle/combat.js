@@ -41,16 +41,18 @@ Object.assign(FCL.BATTLE, {
   },
 
   runAutoHeroTurn(u) {
-    if (this.frozenSkillSlot && this.frozenSkillSlot.taps > 0) {
+    var hasLiveBoss = Boolean(this.enemies && this.enemies.some(function(e) { return e && e.alive && e.isBoss; }));
+    var isTacticalBoss = Boolean(hasLiveBoss && ((this.activePactSeals && this.activePactSeals.length > 0) || (this.cfg && this.cfg.hard)));
+    if (!isTacticalBoss && this.frozenSkillSlot && this.frozenSkillSlot.taps > 0) {
       this.frozenSkillSlot = null;
       this.spawnParticles(u.x, u.y - 34, '#7ef3ff', 14);
       this.spawnFloat(u.x, u.y - 58, 'ЛЁД РАЗБИТ!', '#7ef3ff', false);
       if (FCL.AUDIO && FCL.AUDIO.playBuf) FCL.AUDIO.playBuf('break_shatter', 0.45, 1.18);
     }
-    if (this.armorSplinters && this.armorSplinters.length) { var readySpl = this.armorSplinters.find(function(sp) { return sp.state === 'ground' && sp.t >= 1.1; }); if (readySpl) { this.collectArmorSplinter(readySpl); if (!this.active || this.phase === 'ended') return; } }
-    if (this.orbs.length) { this.collectForgeOrb(this.orbs[0]); if (!this.active || this.phase === 'ended') return; }
+    if (!isTacticalBoss && this.armorSplinters && this.armorSplinters.length) { var readySpl = this.armorSplinters.find(function(sp) { return sp.state === 'ground' && sp.t >= 1.1; }); if (readySpl) { this.collectArmorSplinter(readySpl); if (!this.active || this.phase === 'ended') return; } }
+    if (!isTacticalBoss && this.orbs.length) { this.collectForgeOrb(this.orbs[0]); if (!this.active || this.phase === 'ended') return; }
     if ((this.heat || 0) >= (this.heatMax || 100)) { this.triggerQuench(); if (!this.active || this.phase !== 'player_input') return; }
-    if (this.fury >= 100) { this.triggerDuoUltimate(); return; }
+    if (this.fury >= 100 && !(this._duoCdT > 0) && !this.duoCine && !this.duoCutIn && !this.eyeClash) { this.triggerDuoUltimate(); return; }
     if (this.forgeCharge >= this.forgeMax) {
       var lowHp = this.heroes.some(function(h) { return h.alive && h.hp / h.maxHp < 0.60; });
       this.useForgeBlessing(lowHp ? 'aegis' : 'anvil');
@@ -168,6 +170,7 @@ Object.assign(FCL.BATTLE, {
     this.anim = {
       actor: actor,
       skillIdx: skillIdx,
+      isUlt: Boolean(isUltLaunch),
       burnRiskBoost: usedBurnRisk,
       dragonCounterBoost: usedDragonCtr,
       sk: sk,
@@ -191,7 +194,7 @@ Object.assign(FCL.BATTLE, {
     if (boss.id === 'boss_cryo') {
       kind = 'heal'; name = 'ЛЕДЯНОЙ ОБЕЛИСК'; shortLbl = 'ОБЕЛИСК +ХИЛ'; col = '#4ce8ff'; col2 = '#d8fbff';
     } else if (boss.id === 'boss_lava' || boss.id === 'boss_dragon') {
-      kind = 'atk'; name = 'ЯДРО МАГМЫ'; shortLbl = 'ЯДРО +ATK'; col = '#ff6e24'; col2 = '#ffe278';
+      kind = 'atk'; name = 'ЯДРО МАГМЫ'; shortLbl = 'ЯДРО +АТК'; col = '#ff6e24'; col2 = '#ffe278';
     } else if (boss.id === 'boss_prime') {
       kind = 'prism'; name = 'ПРИЗМА ГОРНА'; shortLbl = 'ПРИЗМА +ХОД'; col = '#ffd84a'; col2 = '#fffbe0';
     }
@@ -321,26 +324,27 @@ Object.assign(FCL.BATTLE, {
       enemy.bossTurns = (enemy.bossTurns || 0) + 1;
       if (this.bossTotem && this.bossTotem.hp > 0 && this.bossTotem.bossUid === enemy.uid) {
         if (this.bossTotem.kind === 'heal') {
-          var th = Math.max(60, Math.round(enemy.maxHp * 0.04));
+          var th = Math.max(120, Math.round(enemy.maxHp * 0.08));
           enemy.hp = Math.min(enemy.maxHp, enemy.hp + th);
           this.spawnFloat(enemy.x, enemy.y - 68, 'ОБЕЛИСК +' + th + ' HP', '#4ce8ff', false);
         } else if (this.bossTotem.kind === 'prism') {
-          enemy.tm = Math.min(90, (enemy.tm || 0) + 22);
-          this.spawnFloat(enemy.x, enemy.y - 68, 'ПРИЗМА +22% ХОД', '#d678ff', false);
+          enemy.tm = Math.min(94, (enemy.tm || 0) + 30);
+          this.spawnFloat(enemy.x, enemy.y - 68, 'ПРИЗМА +30% ХОД', '#d678ff', false);
         }
       }
       if (enemy.omen) {
         isOmenCataclysm = true;
         var omTitle = enemy.omen.title || 'КАТАКЛИЗМ';
         enemy.omen = null;
-        // Prefer strongest AoE / non-support skill for Cataclysm release, boosted 1.45x!
+        // v18.1.4 True Threat Cataclysm release (1.85x + 45% shield pierce if unparried!)
         var bestCat = enemy.skills.find(function(s) { return s && s.aoe && s.mult; }) || enemy.skills[enemy.skills.length - 1] || sk;
         sk = Object.assign({}, bestCat, {
           name: omTitle,
           aoe: true,
           isLethal: true,
           isCataclysm: true,
-          mult: Math.max(1.45, (bestCat.mult || 1.2) * 1.45)
+          shieldPierce: Math.max(0.45, bestCat.shieldPierce || 0),
+          mult: Math.max(1.85, (bestCat.mult || 1.2) * 1.85)
         });
         this.spawnComicWord(enemy.x, enemy.y - 84, '⚠ ' + omTitle + '!', '#ff2640');
       } else if (!enemy.broken && enemy.bossTurns % 3 === 0 && !this.isDummy && !(this.cfg && this.cfg.isPrologue)) {
@@ -427,6 +431,7 @@ Object.assign(FCL.BATTLE, {
         if (!a.dashDustDone) {
           a.dashDustDone = true;
           this.spawnDust(u.x, u.y + 4, 'rgba(255,214,158,0.85)', 10);
+          if (this.spawnShards) this.spawnShards(u.x - dir * 8, u.y + 3, '#c8a67c', a.style === 'quake' ? 7 : 5, false, u.y + 6);
           this.setCamFocus((u.x + tx) * 0.52, (u.y + ty) * 0.5 - 24, a.sk && a.sk.timedRing ? 1.13 : 1.07);
           if (!this.weaponTrails) this.weaponTrails = [];
           a.trailRef = { pts: [], col: vfxCol, life: 0.34, max: 0.34 };
@@ -551,19 +556,28 @@ Object.assign(FCL.BATTLE, {
       var impTargets = this.getAnimTargets(a);
       var selfImp = this;
       // v4.0 True Impact Weight: micro hit-stop freeze + ground dust clouds + elastic knockback!
-      var isUltImp = Boolean(a.sk && (a.sk.ult || a.sk.timedRing));
+      var isUltImp = Boolean(a.isUlt || (a.sk && (a.sk.ult || a.sk.timedRing)));
       if (a.style === 'melee' || a.style === 'dive' || a.style === 'quake') {
-        this.hitStop = Math.max(this.hitStop, isUltImp ? 0.094 : 0.062);
+        this.hitStop = Math.max(this.hitStop, isUltImp ? 0.098 : 0.062);
       } else {
-        this.hitStop = Math.max(this.hitStop, isUltImp ? 0.068 : 0.036);
+        this.hitStop = Math.max(this.hitStop, isUltImp ? 0.072 : 0.036);
       }
-      if (isUltImp) this.impactFlash = Math.max(this.impactFlash || 0, 0.34);
+      if (isUltImp) {
+        this.impactFlash = Math.max(this.impactFlash || 0, 0.34);
+        if (u.side === 'hero' && !(u.isMythic && a.sk && a.sk.mythicScar)) {
+          this.impactFrameT = Math.max(this.impactFrameT || 0, 0.052);
+          this.impactKind = 'ult';
+          this.impactX = a.target ? a.target.x : this.w * 0.68;
+          this.impactY = a.target ? (a.target.y - 28) : this.h * 0.52;
+        }
+      }
       var ltx = a.target ? a.target.x : (u.side === 'hero' ? this.w * 0.70 : this.w * 0.30);
       var lty = a.target ? a.target.y - 26 : this.h * 0.56;
       // v16.23 Step 16: Mythic Ultimate Domain Expansion + Permanent Territory Floor Scar + Hit-Stop/Impact Frame + Audio Duck!
       if (u.side === 'hero' && u.isMythic && a.sk && a.sk.mythicScar) {
         this.hitStop = Math.max(this.hitStop, 0.108);
         this.impactFrameT = Math.max(this.impactFrameT || 0, 0.088);
+        this.impactKind = 'mythic';
         this.impactX = ltx;
         this.impactY = lty;
         this.chromaT = Math.max(this.chromaT || 0, 0.17);
@@ -591,6 +605,14 @@ Object.assign(FCL.BATTLE, {
         }
       }
       this.impactLight = { x: ltx, y: lty, col: vfxCol, r: (a.style === 'aoe_sky' || a.style === 'quake') ? this.w * 0.42 : 165, life: 0.34, max: 0.34 };
+      // v18.1.2 Darkest Dungeon / Hades Micro-Zoom & Backdrop Dim on Heavy Strikes!
+      if (this.setCamFocus && (isUltImp || a.style === 'dive' || a.style === 'quake' || a.style === 'melee')) {
+        var impZoom = isUltImp ? 1.075 : ((a.style === 'dive' || a.style === 'quake') ? 1.055 : 1.032);
+        this.setCamFocus(ltx, lty, impZoom);
+        if (isUltImp || a.style === 'dive') {
+          this.flashDim = Math.max(this.flashDim || 0, isUltImp ? 0.30 : 0.18);
+        }
+      }
       impTargets.forEach(function(t) {
         selfImp.spawnDust(t.x, t.y + 5, 'rgba(235,215,195,0.75)', 6);
         t.recoilX = (t.side === 'enemy' ? 1 : -1) * (a.sk && a.sk.ult ? 22 : 14);
@@ -600,7 +622,10 @@ Object.assign(FCL.BATTLE, {
         this.spawnSlash(a.target.x, a.target.y - 28, vfxCol, dir, a.style === 'dive' ? 68 : 56);
         this.spawnBurst(a.target.x, a.target.y - 26, vfxCol, a.style === 'dive' ? 54 : 42);
         this.spawnDecal(a.target.x, a.target.y + 4, a.style === 'dive' ? 48 : 38, 'crack', vfxCol);
-        if (a.style === 'dive') this.spawnFxShape('holy_pillar', a.target.x, a.target.y + 4, vfxCol, 0.40);
+        if (a.style === 'dive') {
+          this.spawnFxShape('holy_pillar', a.target.x, a.target.y + 4, vfxCol, 0.40);
+          if (this.spawnShards) this.spawnShards(a.target.x, a.target.y + 4, vfxCol, 8, false, a.target.y + 8);
+        }
       } else if (a.style === 'quake' || a.style === 'aoe_sky') {
         impTargets.forEach(function(t) {
           selfImp.spawnRing(t.x, t.y + 4, vfxCol, 14, 76);
@@ -1393,15 +1418,22 @@ Object.assign(FCL.BATTLE, {
         var isMultiParry = Boolean(a.parried && eTargets.length > 1);
         eTargets.forEach(function(h, tIdx) {
           var dInfo = self.calcDamage(actor, h, sk.mult, sk, false);
-          var finalDmg = a.parried ? Math.max(10, Math.round(dInfo.dmg * 0.35)) : dInfo.dmg;
+          var isBossSpec = Boolean(actor.isBoss && (a.skillIdx > 0 || sk.isCataclysm) && !(self.cfg && self.cfg.isPrologue));
+          var hasPactParryDmg = Boolean(self.activePactSeals && self.activePactSeals.indexOf('pact_parry') !== -1);
+          var rawEnemyDmg = dInfo.dmg;
+          if (!a.parried && isBossSpec) {
+            // Unparried Boss Ultimate / Cataclysm (incl. careless x3 AUTO!) hits genuinely hard!
+            rawEnemyDmg = Math.round(rawEnemyDmg * (hasPactParryDmg ? 1.70 : 1.28));
+          }
+          var finalDmg = a.parried ? Math.max(8, Math.round(dInfo.dmg * 0.25)) : rawEnemyDmg;
           var preShield = h.shield || 0;
           var preHeroHp = h.hp;
           var isHighMyth = Boolean(self.cfg && self.cfg.towerFloor >= 21);
           var hasPactPierce = Boolean(self.activePactSeals && self.activePactSeals.indexOf('pact_pierce') !== -1);
-          var basePierce = (actor.isBoss && a.skillIdx > 0 && !a.parried) ? (isHighMyth ? 0.45 : 0.30) : (isHighMyth ? 0.25 : 0);
-          if (hasPactPierce && !a.parried) basePierce = Math.max(basePierce, 0.30);
-          var piercePct = (!a.parried && sk.shieldPierce) ? Math.max(basePierce, sk.shieldPierce) : basePierce;
-          var dmgTag = a.parried ? (isMultiParry ? '' : 'БЛОК!') : (dInfo.crit ? 'КРИТ!' : '');
+          var basePierce = (actor.isBoss && (a.skillIdx > 0 || sk.isCataclysm) && !a.parried) ? (isHighMyth ? 0.45 : 0.30) : (isHighMyth ? 0.25 : 0);
+          if (hasPactPierce && !a.parried) basePierce = Math.min(0.75, basePierce + 0.35);
+          var piercePct = a.parried ? 0 : ((sk.shieldPierce) ? Math.max(basePierce, sk.shieldPierce) : basePierce);
+          var dmgTag = a.parried ? (isMultiParry ? '' : 'БЛОК!') : ((!a.parried && isBossSpec && hasPactParryDmg) ? 'ПРОБИТ!' : (dInfo.crit ? 'КРИТ!' : ''));
           self._floatStaggerY = isMultiParry ? (tIdx * 16 - 24) : (eTargets.length > 1 ? (tIdx * 14 - 18) : 0);
           self.applyDirectDmg(h, finalDmg, a.parried ? '#24d8ff' : '#ff4f62', dmgTag, piercePct);
           self._floatStaggerY = 0;
@@ -1427,12 +1459,12 @@ Object.assign(FCL.BATTLE, {
             self.spawnFloat(h.x, h.y - 62, 'РЕЗОНАНС +12!', '#4ce8ff', false);
           }
           if (a.parried && h === a.target && h.alive && actor.alive) {
-            var cntDmg = Math.max(45, Math.round(h.atk * 1.15));
-            self.spawnSlash(actor.x, actor.y - 26, '#24d8ff', 1.15);
-            self.applyDirectDmg(actor, cntDmg, '#24d8ff', 'КОНТР!');
+            var cntDmg = Math.max(65, Math.round(h.atk * 1.55));
+            self.spawnSlash(actor.x, actor.y - 26, '#4ce8ff', 1.25);
+            self.applyDirectDmg(actor, cntDmg, '#4ce8ff', 'КОНТРУДАР!');
             self.hitBossBreak(actor, 1.0, actor.id === 'boss_prime' || actor.id === 'boss_astral');
           }
-          if (sk.apply && Math.random() < sk.apply.chance) {
+          if (!a.parried && sk.apply && Math.random() < sk.apply.chance) {
             self.addStatus(h, sk.apply.id, sk.apply.dur);
           }
           // Lord Lava counter-burn passive
@@ -1559,7 +1591,7 @@ Object.assign(FCL.BATTLE, {
     if (this.getUnitStatus(attacker, 'weak')) atk *= 0.75;
     if (attacker.side === 'hero' && this.forgeFlameBuff) atk *= 1.40;
     if (attacker.id === 'vulcan' && (this.heat || 0) >= 60) atk *= 1.16;
-    if (attacker.isBoss && this.bossTotem && this.bossTotem.hp > 0 && this.bossTotem.kind === 'atk') atk *= 1.22;
+    if (attacker.isBoss && this.bossTotem && this.bossTotem.hp > 0 && this.bossTotem.kind === 'atk') atk *= 1.35;
     if (attacker.side === 'hero' && this.comboChain >= 2) atk *= (1 + Math.min(4, this.comboChain - 1) * 0.06);
     if (attacker.side === 'hero' && attacker.id === 'alchemist' && attacker.stars >= 2) {
       var debCnt = defender.statuses.filter(function(s) { return FCL.CONFIG.STATUSES[s.id] && FCL.CONFIG.STATUSES[s.id].isDebuff; }).length;
@@ -1747,7 +1779,25 @@ Object.assign(FCL.BATTLE, {
     if (target.omen && this.advanceBossOmen) {
       this.advanceBossOmen(target, isSh ? 'force' : 'break', isSh ? 99 : pts);
     }
-    this.spawnShards(target.x, target.y - 42, '#ffd826', isSh ? 22 : 6, isSh, target.y + 6);
+    this.spawnShards(target.x, target.y - 42, '#ffd826', isSh ? 22 : 8, isSh, target.y + 6);
+    if (!isSh) {
+      // v18.5.10 Sekiro / Monster Hunter Armor-Chip Feedback: escalating metallic clang, white-hot sparks & shudder!
+      var maxB = Math.max(1, target.maxBreak || 5);
+      var crackRatio = Math.max(0, Math.min(1, 1 - target.breakPts / maxB));
+      target.hitSquash = Math.max(target.hitSquash || 0, 0.44);
+      target.recoilX = (target.recoilX || 0) + 6.5;
+      this.spawnShards(target.x - 10, target.y - 48, '#fff7d6', 5, false, target.y + 4);
+      this.spawnImpactNeedle(target.x - 6, target.y - 44, target.breakPts === 1 ? '#ffe878' : '#ffd294', target.breakPts === 1 ? 1.15 : 0.82, -0.35 + (Math.random() - 0.5) * 0.45);
+      if (FCL.AUDIO && FCL.AUDIO.playBuf) {
+        var clangRate = +(0.94 + crackRatio * 0.34).toFixed(2);
+        FCL.AUDIO.playBuf('parry', 0.36 + crackRatio * 0.14, clangRate, 0, this.unitPan(target), 0.28);
+        if (target.breakPts === 1) {
+          FCL.AUDIO.playBuf('anvil', 0.34, 1.24, 0.03, this.unitPan(target), 0.34);
+          this.spawnRing(target.x, target.y - 40, '#ffe478', 12, 74);
+          this.spawnFloat(target.x, target.y - 76, '1 ДО ПРОБОЯ!', '#ffe878', false);
+        }
+      }
+    }
     if (isSh) {
       target.broken = true;
       target.armorCracked = true;
@@ -1763,6 +1813,7 @@ Object.assign(FCL.BATTLE, {
       this.addStatus(target, 'stun', 1);
       this.impactFlash = 0.52;
       this.impactFrameT = 0.078;
+      this.impactKind = 'gold';
       this.chromaT = 0.16;
       this.impactX = target.x;
       this.impactY = target.y - 36;
@@ -2018,6 +2069,21 @@ Object.assign(FCL.BATTLE, {
       else if (tag.length <= 10) shortTag = ' ' + tag;
     }
     this.spawnFloat(u.x, u.y - 46, '-' + dispDmg + (phaseGateBrokenNow ? ' ФАЗА!' : shortTag), phaseGateBrokenNow ? '#ff5c78' : (col || '#fff'), Boolean(tag || phaseGateBrokenNow));
+    if (phaseGateBrokenNow) {
+      // v18.5.12 FGO / Monster Hunter Ruby-Gold Phase Lock Crystal Shatter!
+      this.hitStop = Math.max(this.hitStop || 0, 0.088);
+      this.shake = Math.max(this.shake || 0, 14);
+      this.impactFlash = Math.max(this.impactFlash || 0, 0.42);
+      this.spawnShards(u.x, u.y - 38, '#ff3858', 18, true, u.y + 6);
+      this.spawnShards(u.x, u.y - 42, '#ffe878', 10, false, u.y + 6);
+      this.spawnRing(u.x, u.y - 36, '#ff3858', 16, 118);
+      this.spawnRing(u.x, u.y - 36, '#ffe878', 10, 82);
+      this.spawnImpactNeedle(u.x, u.y - 38, '#ff3858', 1.45, -0.35);
+      if (this.enqueueCombatEvent) this.enqueueCombatEvent('ЗАМОК ФАЗЫ СОРВАН!', '#ff5c78');
+      if (FCL.AUDIO && FCL.AUDIO.playBuf) {
+        FCL.AUDIO.playBuf('break_shatter', 0.76, 1.12, 0, this.unitPan(u), 0.42);
+      }
+    }
     if (u.side === 'enemy' && dmg > this.battleStats.maxHit) this.battleStats.maxHit = dmg;
     if (this.ensureUnitMetric) {
       var att = (this.anim && this.anim.actor) || this.activeUnit;
@@ -2091,6 +2157,7 @@ Object.assign(FCL.BATTLE, {
           this.shake = Math.max(this.shake, 12);
           this.impactFlash = Math.max(this.impactFlash || 0, 0.38);
           this.impactFrameT = Math.max(this.impactFrameT || 0, 0.088);
+          this.impactKind = 'mythic';
           this.impactX = u.x;
           this.impactY = u.y - 32;
           this.chromaT = Math.max(this.chromaT || 0, 0.16);
@@ -2137,13 +2204,15 @@ Object.assign(FCL.BATTLE, {
         this.lastKillDmg = Math.max(1, Math.round(dmg || 0));
         if (u.isBoss || remFoes === 0) {
           this.impactFrameT = 0.095;
+          this.impactKind = 'gold';
           this.chromaT = 0.18;
           if (FCL.AUDIO && FCL.AUDIO.pulseLowPass) FCL.AUDIO.pulseLowPass(640, 0.65);
           this.impactX = u.x;
           this.impactY = u.y - 38;
-          this.killCamT = 0.36;
-          this.shake = Math.max(this.shake, 16);
-          if (this.setCamFocus) this.setCamFocus(u.x, u.y - 34, 1.24);
+          this._bossKillSlow = Boolean(u.isBoss);
+          this.killCamT = u.isBoss ? 0.44 : 0.32;
+          this.shake = Math.max(this.shake, u.isBoss ? 19 : 14);
+          if (this.setCamFocus) this.setCamFocus(u.x, u.y - 34, u.isBoss ? 1.26 : 1.18);
         }
       }
       this.spawnDust(u.x + u.koDir * 14, u.y + 6, 'rgba(225,190,155,0.85)', 8);

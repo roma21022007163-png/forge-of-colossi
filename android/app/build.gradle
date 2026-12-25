@@ -10,8 +10,8 @@ android {
         applicationId "com.forgeofcolossi.legends"
         minSdk 24
         targetSdk 34
-        versionCode 181
-        versionName "18.0.1"
+        versionCode 207
+        versionName "18.5.12"
     }
 
     signingConfigs {
@@ -54,4 +54,3 @@ android {
 dependencies {
     implementation 'androidx.webkit:webkit:1.11.0'
 }
-
