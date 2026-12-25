@@ -1,5 +1,5 @@
-// === Service Worker: Forge of Colossi Legends v18.0.1-apk ===
-const CACHE_NAME = 'fcl-v18.5.12-apk';
+// === Service Worker: Forge of Colossi Legends v18.5.15-apk ===
+const CACHE_NAME = 'fcl-v18.5.15-apk';
 const CORE_SHELL = [
   "./",
   "./index.html",
@@ -107,7 +107,49 @@ const CORE_SHELL = [
   "./assets/sprites/story/story_anvil.webp",
   "./assets/sprites/story/story_colossus.webp",
   "./assets/sprites/story/story_mentor.webp",
-  "./assets/sprites/arenas/citadel_ruin.webp"
+  "./assets/sprites/arenas/citadel_ruin.webp",
+  "./assets/ui/css_bg_hall.webp",
+  "./assets/ui/css_bg_main_stage.webp",
+  "./assets/ui/css_bg_relic_workshop.webp",
+  "./assets/ui/css_bg_roster.webp",
+  "./assets/ui/css_bg_shop.webp",
+  "./assets/ui/css_boot_splash.webp",
+  "./assets/ui/css_btn_cyan.webp",
+  "./assets/ui/css_btn_gold.webp",
+  "./assets/ui/css_btn_lime.webp",
+  "./assets/ui/css_btn_purple.webp",
+  "./assets/ui/css_btn_red.webp",
+  "./assets/ui/css_frame_bronze.webp",
+  "./assets/ui/css_frame_gold.webp",
+  "./assets/ui/css_frame_silver.webp",
+  "./assets/ui/css_panel_obsidian.webp",
+  "./assets/ui/forged_btn_dark.webp",
+  "./assets/ui/forged_close_btn.webp",
+  "./assets/ui/forged_modal_panel.webp",
+  "./assets/ui/portrait_frame_hollow.webp",
+  "./assets/ui/atlases/fcl_atl_art1.webp",
+  "./assets/ui/atlases/fcl_atl_art2.webp",
+  "./assets/ui/atlases/fcl_atl_nav.webp",
+  "./assets/ui/atlases/fcl_atl_rel1.webp",
+  "./assets/ui/atlases/fcl_atl_rel2.webp",
+  "./assets/ui/atlases/fcl_atl_res1.webp",
+  "./assets/ui/atlases/fcl_atl_res2.webp",
+  "./assets/ui/atlases/fcl_atl_sk1.webp",
+  "./assets/ui/atlases/fcl_atl_sk2.webp",
+  "./assets/ui/atlases/fcl_atl_sk3.webp",
+  "./assets/ui/atlases/fcl_atl_sk4.webp",
+  "./assets/ui/atlases/fcl_atl_sk5.webp",
+  "./assets/ui/atlases/fcl_atl_sk6.webp",
+  "./assets/ui/atlases/fcl_atl_sk7.webp",
+  "./assets/ui/atlases/fcl_atl_sk8.webp",
+  "./assets/audio/sfx/astral_pulse.mp3",
+  "./assets/audio/sfx/boss_enrage.mp3",
+  "./assets/audio/sfx/duo_ult.mp3",
+  "./assets/audio/sfx/orb_pickup.mp3",
+  "./assets/audio/sfx/reaction_boom.mp3",
+  "./assets/audio/sfx/vs_clash.mp3",
+  "./assets/icons/apple-touch-icon.png",
+  "./assets/icons/icon-maskable-512.png"
 ];
 
 self.addEventListener('install', (event) => {

@@ -1377,13 +1377,68 @@ Object.assign(FCL.BATTLE, {
           }
         }
 
-        // Subtle outer cinematic framing vignette (center 65% remains 100% pure vivid flipbook art!)
-        var dvg = ctx.createRadialGradient(w * 0.5, h * 0.48, h * 0.34, w * 0.5, h * 0.5, w * 0.68);
-        dvg.addColorStop(0, 'rgba(8, 4, 6, 0)');
-        dvg.addColorStop(0.75, 'rgba(8, 4, 6, 0.18)');
-        dvg.addColorStop(1, 'rgba(6, 3, 4, 0.62)');
-        ctx.fillStyle = dvg;
+        // v18.5.13 Cached cinematic framing vignette (0 per-frame gradient allocs) + Dual Hero Cut-In Slash Intro!
+        if (!this._duoVigGrad || this._duoVigW !== w || this._duoVigH !== h) {
+          var dvg = ctx.createRadialGradient(w * 0.5, h * 0.48, h * 0.34, w * 0.5, h * 0.5, w * 0.68);
+          dvg.addColorStop(0, 'rgba(8, 4, 6, 0)');
+          dvg.addColorStop(0.75, 'rgba(8, 4, 6, 0.18)');
+          dvg.addColorStop(1, 'rgba(6, 3, 4, 0.62)');
+          this._duoVigGrad = dvg; this._duoVigW = w; this._duoVigH = h;
+        }
+        ctx.fillStyle = this._duoVigGrad;
         ctx.fillRect(0, 0, w, h);
+
+        // Crisp diagonal dual-portrait slash-in during first 0.44s of Duo Ultimate
+        if (dc.t < 0.44 && dc.hA && dc.hB && this.imgs) {
+          var sIn = Math.min(1, dc.t / 0.11);
+          var sOut = dc.t > 0.30 ? Math.max(0, 1 - (dc.t - 0.30) / 0.14) : 1;
+          var slAl = Math.min(1, sIn * sOut);
+          var slEase = 1 - Math.pow(1 - sIn, 3);
+          var kA = 'cutin_' + dc.hA.asset;
+          if (!this.imgs[kA] && /^hero_/.test(dc.hA.asset)) kA = 'cutin_' + dc.hA.asset.replace(/^hero_/, 'boss_');
+          var kB = 'cutin_' + dc.hB.asset;
+          if (!this.imgs[kB] && /^hero_/.test(dc.hB.asset)) kB = 'cutin_' + dc.hB.asset.replace(/^hero_/, 'boss_');
+          var imgA = this.imgs[kA] || this.imgs[dc.hA.asset];
+          var imgB = this.imgs[kB] || this.imgs[dc.hB.asset];
+          var bandH = Math.round(h * 0.24);
+          var bandW = Math.round(w * 0.44);
+          if (slAl > 0.02 && imgA && imgA.complete && imgA.naturalWidth > 0) {
+            ctx.save();
+            ctx.globalAlpha = slAl * 0.94;
+            var ax = -bandW * (1 - slEase) - 10;
+            var ay = 22;
+            ctx.beginPath();
+            ctx.moveTo(ax, ay); ctx.lineTo(ax + bandW, ay); ctx.lineTo(ax + bandW - 28, ay + bandH); ctx.lineTo(ax, ay + bandH); ctx.closePath();
+            ctx.clip();
+            ctx.fillStyle = '#12080a'; ctx.fillRect(ax, ay, bandW, bandH);
+            var scA = Math.max(bandW / imgA.naturalWidth, bandH / imgA.naturalHeight);
+            ctx.drawImage(imgA, ax + (bandW - imgA.naturalWidth * scA) * 0.5, ay + (bandH - imgA.naturalHeight * scA) * 0.35, imgA.naturalWidth * scA, imgA.naturalHeight * scA);
+            ctx.restore();
+            ctx.save();
+            ctx.globalAlpha = slAl;
+            ctx.strokeStyle = colA; ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.moveTo(ax, ay + bandH); ctx.lineTo(ax + bandW - 28, ay + bandH); ctx.lineTo(ax + bandW, ay); ctx.stroke();
+            ctx.restore();
+          }
+          if (slAl > 0.02 && imgB && imgB.complete && imgB.naturalWidth > 0) {
+            ctx.save();
+            ctx.globalAlpha = slAl * 0.94;
+            var bx = w - bandW * slEase + 10;
+            var by = h - bandH - 28;
+            ctx.beginPath();
+            ctx.moveTo(bx + 28, by); ctx.lineTo(bx + bandW, by); ctx.lineTo(bx + bandW, by + bandH); ctx.lineTo(bx, by + bandH); ctx.closePath();
+            ctx.clip();
+            ctx.fillStyle = '#12080a'; ctx.fillRect(bx, by, bandW, bandH);
+            var scB = Math.max(bandW / imgB.naturalWidth, bandH / imgB.naturalHeight);
+            ctx.drawImage(imgB, bx + (bandW - imgB.naturalWidth * scB) * 0.5, by + (bandH - imgB.naturalHeight * scB) * 0.35, imgB.naturalWidth * scB, imgB.naturalHeight * scB);
+            ctx.restore();
+            ctx.save();
+            ctx.globalAlpha = slAl;
+            ctx.strokeStyle = colB; ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.moveTo(bx + bandW, by); ctx.lineTo(bx + 28, by); ctx.lineTo(bx, by + bandH); ctx.stroke();
+            ctx.restore();
+          }
+        }
 
         // Edge-only additive kinetic sparks + impact bloom pulse (never obscures the flipbook center)
         ctx.save();

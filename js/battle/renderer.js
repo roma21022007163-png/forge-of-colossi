@@ -918,18 +918,25 @@ Object.assign(FCL.BATTLE, {
         var hfA = Math.sin(Math.min(1, (1 - hfF) * 5.0) * Math.PI * 0.5) * Math.min(1, hfF * 2.2);
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        var fgSky = ctx.createRadialGradient(w * 0.65, h * 0.66, 12, w * 0.65, h * 0.66, Math.max(w, h) * 0.56);
-        fgSky.addColorStop(0, 'rgba(255, 226, 108, ' + (0.46 * hfA).toFixed(3) + ')');
-        fgSky.addColorStop(0.45, 'rgba(255, 104, 24, ' + (0.28 * hfA).toFixed(3) + ')');
-        fgSky.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = fgSky;
+        ctx.globalAlpha = hfA;
+        var hfKey = w + 'x' + h;
+        if (!this._hfSkyGrad || this._hfGradKey !== hfKey) {
+          var fgSky = ctx.createRadialGradient(w * 0.65, h * 0.66, 12, w * 0.65, h * 0.66, Math.max(w, h) * 0.56);
+          fgSky.addColorStop(0, 'rgba(255, 226, 108, 0.46)');
+          fgSky.addColorStop(0.45, 'rgba(255, 104, 24, 0.28)');
+          fgSky.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          var rayGrad = ctx.createLinearGradient(0, 0, 0, h * 0.82);
+          rayGrad.addColorStop(0, 'rgba(255, 224, 118, 0.28)');
+          rayGrad.addColorStop(0.55, 'rgba(255, 138, 36, 0.14)');
+          rayGrad.addColorStop(1, 'rgba(255, 96, 18, 0)');
+          this._hfSkyGrad = fgSky;
+          this._hfRayGrad = rayGrad;
+          this._hfGradKey = hfKey;
+        }
+        ctx.fillStyle = this._hfSkyGrad;
         ctx.fillRect(0, 0, w, h);
-        // 3 soft tapered diagonal molten forge god-rays (smooth alpha fade to 0 — zero boxy edges!)
-        var rayGrad = ctx.createLinearGradient(0, 0, 0, h * 0.82);
-        rayGrad.addColorStop(0, 'rgba(255, 224, 118, ' + (0.28 * hfA).toFixed(3) + ')');
-        rayGrad.addColorStop(0.55, 'rgba(255, 138, 36, ' + (0.14 * hfA).toFixed(3) + ')');
-        rayGrad.addColorStop(1, 'rgba(255, 96, 18, 0)');
-        ctx.fillStyle = rayGrad;
+        // 3 soft tapered diagonal molten forge god-rays (cached gradient, 0 allocs!)
+        ctx.fillStyle = this._hfRayGrad;
         for (var fpI = 0; fpI < 3; fpI++) {
           var topX = w * (0.48 + fpI * 0.16);
           var botX = topX + w * 0.07;
@@ -1057,10 +1064,17 @@ Object.assign(FCL.BATTLE, {
       var dfrac = df.t / Math.max(0.01, df.max || 2.35);
       var dA = Math.sin(Math.min(1, (1 - dfrac) * 5.0) * Math.PI * 0.5) * Math.min(1, dfrac * 2.2);
       ctx.save();
-      var domG = ctx.createRadialGradient(w * 0.52, h * 0.48, Math.min(w, h) * 0.18, w * 0.52, h * 0.48, Math.max(w, h) * 0.72);
-      domG.addColorStop(0, 'rgba(0,0,0,0)');
-      domG.addColorStop(0.70, (df.kind === 'mythic_morra' ? 'rgba(130,12,38,' : (df.kind === 'mythic_hephaestion' ? 'rgba(168,54,8,' : 'rgba(18,52,118,')) + (0.28 * dA).toFixed(3) + ')');
-      domG.addColorStop(1, (df.kind === 'mythic_morra' ? 'rgba(42,6,18,' : (df.kind === 'mythic_hephaestion' ? 'rgba(64,18,4,' : 'rgba(14,16,58,')) + (0.58 * dA).toFixed(3) + ')');
+      var domKey = (df.kind || 'def') + '_' + w + 'x' + h;
+      if (!this._domGradCache) this._domGradCache = {};
+      var domG = this._domGradCache[domKey];
+      if (!domG) {
+        domG = ctx.createRadialGradient(w * 0.52, h * 0.48, Math.min(w, h) * 0.18, w * 0.52, h * 0.48, Math.max(w, h) * 0.72);
+        domG.addColorStop(0, 'rgba(0,0,0,0)');
+        domG.addColorStop(0.70, df.kind === 'mythic_morra' ? 'rgba(130,12,38,0.28)' : (df.kind === 'mythic_hephaestion' ? 'rgba(168,54,8,0.28)' : 'rgba(18,52,118,0.28)'));
+        domG.addColorStop(1, df.kind === 'mythic_morra' ? 'rgba(42,6,18,0.58)' : (df.kind === 'mythic_hephaestion' ? 'rgba(64,18,4,0.58)' : 'rgba(14,16,58,0.58)'));
+        this._domGradCache[domKey] = domG;
+      }
+      ctx.globalAlpha = dA;
       ctx.fillStyle = domG;
       ctx.fillRect(0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';
@@ -1375,12 +1389,20 @@ Object.assign(FCL.BATTLE, {
     var colMain = isAstral ? '#c45cff' : (isCryo ? '#48e8ff' : '#ff4b24');
     var pulse = 0.66 + 0.34 * Math.sin(this.t * 4.8);
     ctx.save();
-    // Subtle elemental radial edge tension wash
-    var eg = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.36, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
-    eg.addColorStop(0, 'rgba(0,0,0,0)');
-    eg.addColorStop(1, isAstral ? ('rgba(120,24,185,' + (0.28 * pulse).toFixed(3) + ')') : (isCryo ? ('rgba(24,160,210,' + (0.26 * pulse).toFixed(3) + ')') : ('rgba(190,28,16,' + (0.26 * pulse).toFixed(3) + ')')));
+    // Subtle elemental radial edge tension wash (cached, 0 allocs/frame)
+    var egKey = (isAstral ? 'a' : (isCryo ? 'c' : 'f')) + '_' + w + 'x' + h;
+    if (!this._p2EdgeCache) this._p2EdgeCache = {};
+    var eg = this._p2EdgeCache[egKey];
+    if (!eg) {
+      eg = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.36, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
+      eg.addColorStop(0, 'rgba(0,0,0,0)');
+      eg.addColorStop(1, isAstral ? 'rgba(120,24,185,0.28)' : (isCryo ? 'rgba(24,160,210,0.26)' : 'rgba(190,28,16,0.26)'));
+      this._p2EdgeCache[egKey] = eg;
+    }
+    ctx.globalAlpha = pulse;
     ctx.fillStyle = eg;
     ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 1;
 
     var rageImg = this.imgs && this.imgs.ui_boss_rage_overlay;
     if (rageImg && rageImg.complete && rageImg.naturalWidth > 0) {
@@ -1463,11 +1485,16 @@ Object.assign(FCL.BATTLE, {
     ctx.lineTo(0, bandBot + 18);
     ctx.closePath();
     ctx.clip();
-    var bgG = ctx.createLinearGradient(0, bandTop, w, bandBot);
-    bgG.addColorStop(0, '#1c0908');
-    bgG.addColorStop(0.55, '#3b110d');
-    bgG.addColorStop(1, '#120612');
-    ctx.fillStyle = bgG;
+    var finKey = w + '_' + Math.round(bandTop) + '_' + Math.round(bandBot);
+    if (!this._finBgGrad || this._finBgKey !== finKey) {
+      var bgG = ctx.createLinearGradient(0, bandTop, w, bandBot);
+      bgG.addColorStop(0, '#1c0908');
+      bgG.addColorStop(0.55, '#3b110d');
+      bgG.addColorStop(1, '#120612');
+      this._finBgGrad = bgG;
+      this._finBgKey = finKey;
+    }
+    ctx.fillStyle = this._finBgGrad;
     ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = 'rgba(255, 212, 72, 0.24)';
     ctx.lineWidth = 2;
@@ -1513,11 +1540,14 @@ Object.assign(FCL.BATTLE, {
     ctx.lineWidth = 8;
     ctx.strokeStyle = '#090306';
     ctx.strokeText(titleTxt, 0, 0);
-    var tg = ctx.createLinearGradient(0, -22, 0, 22);
-    tg.addColorStop(0, '#fff7c2');
-    tg.addColorStop(0.55, '#ffd84a');
-    tg.addColorStop(1, '#ff7b1c');
-    ctx.fillStyle = tg;
+    if (!this._finisherTitleGrad) {
+      var tg = ctx.createLinearGradient(0, -22, 0, 22);
+      tg.addColorStop(0, '#fff7c2');
+      tg.addColorStop(0.55, '#ffd84a');
+      tg.addColorStop(1, '#ff7b1c');
+      this._finisherTitleGrad = tg;
+    }
+    ctx.fillStyle = this._finisherTitleGrad;
     ctx.fillText(titleTxt, 0, 0);
     var dmgVal = this.lastKillDmg || (this.battleStats && this.battleStats.maxHit) || 0;
     var subTxt = 'ФИНАЛЬНЫЙ УДАР: -' + dmgVal.toLocaleString('ru-RU');
@@ -1552,7 +1582,7 @@ Object.assign(FCL.BATTLE, {
     var jy = crk > 0 ? Math.cos(this.t * 96) * 2.5 * crk : 0;
 
     var mx = 38 + jx;
-    var my = 67 + jy;
+    var my = 80 + jy;
     var rad = 22;
 
     ctx.save();
@@ -2312,27 +2342,33 @@ Object.assign(FCL.BATTLE, {
           ctx.stroke();
         }
         if (isTgt) {
-          // Crisp forged crimson lock-on corner brackets + pointer above targeted enemy
-          var bxR = sprSize * 0.43 * pulseR;
-          var byTop = -sprSize * 0.88;
-          var byBot = -6;
-          var arm = 9;
-          ctx.strokeStyle = 'rgba(8, 4, 6, 0.85)';
-          ctx.lineWidth = 4.6;
+          // v18.5.13 Forged Runic Ground Sigil + Spearhead Lock-On (replaces sci-fi [] brackets)
+          var runR = sprSize * 0.46 * pulseR;
+          var runRy = runR * 0.30;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = 'rgba(255, 76, 54, 0.85)';
+          ctx.lineWidth = 2.2;
           ctx.beginPath();
-          ctx.moveTo(-bxR, byTop + arm); ctx.lineTo(-bxR, byTop); ctx.lineTo(-bxR + arm, byTop);
-          ctx.moveTo(bxR - arm, byTop); ctx.lineTo(bxR, byTop); ctx.lineTo(bxR, byTop + arm);
-          ctx.moveTo(-bxR, byBot - arm); ctx.lineTo(-bxR, byBot); ctx.lineTo(-bxR + arm, byBot);
-          ctx.moveTo(bxR - arm, byBot); ctx.lineTo(bxR, byBot); ctx.lineTo(bxR, byBot - arm);
+          ctx.ellipse(0, 4, runR, runRy, 0, 0, Math.PI * 2);
           ctx.stroke();
-          ctx.strokeStyle = '#ff4458';
-          ctx.lineWidth = 2.4;
-          ctx.stroke();
-          var chY = byTop - 10 + Math.sin(self.t * 8.5) * 3;
+          ctx.strokeStyle = 'rgba(255, 212, 108, 0.78)';
+          ctx.lineWidth = 1.4;
+          for (var rn = 0; rn < 4; rn++) {
+            var rAng = self.t * 1.4 + rn * Math.PI * 0.5;
+            var rx0 = Math.cos(rAng) * runR * 0.82, ry0 = 4 + Math.sin(rAng) * runRy * 0.82;
+            var rx1 = Math.cos(rAng) * runR * 1.18, ry1 = 4 + Math.sin(rAng) * runRy * 1.18;
+            ctx.beginPath(); ctx.moveTo(rx0, ry0); ctx.lineTo(rx1, ry1); ctx.stroke();
+          }
+          ctx.restore();
+          var byTop = -sprSize * 0.90;
+          var chY = byTop - 9 + Math.sin(self.t * 8.0) * 3;
           ctx.fillStyle = '#080406';
-          ctx.beginPath(); ctx.moveTo(0, chY + 9); ctx.lineTo(-8.5, chY - 3); ctx.lineTo(8.5, chY - 3); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#ff5264';
-          ctx.beginPath(); ctx.moveTo(0, chY + 6.5); ctx.lineTo(-6, chY - 1.5); ctx.lineTo(6, chY - 1.5); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(0, chY + 11); ctx.lineTo(-9, chY - 4); ctx.lineTo(0, chY - 1); ctx.lineTo(9, chY - 4); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#ff5442';
+          ctx.beginPath(); ctx.moveTo(0, chY + 8); ctx.lineTo(-6.5, chY - 2); ctx.lineTo(0, chY + 0.5); ctx.lineTo(6.5, chY - 2); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#ffe596';
+          ctx.beginPath(); ctx.arc(0, chY + 1.5, 1.8, 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
       }
@@ -2957,7 +2993,7 @@ Object.assign(FCL.BATTLE, {
         ctx.lineTo(bx + fillW, by + barH);
         ctx.lineTo(bx - 2, by + barH);
         ctx.closePath();
-        ctx.fillStyle = u.isBoss ? (hpFrac > 0.35 ? '#e8341c' : '#ff6b26') : (hpFrac > 0.30 ? '#44eb26' : '#ff4738');
+        ctx.fillStyle = (u.isBoss || u.side === 'enemy') ? (hpFrac > 0.35 ? '#e8341c' : '#ff6b26') : (hpFrac > 0.30 ? '#44eb26' : '#ff4738');
         ctx.fill();
         ctx.fillStyle = 'rgba(255,255,255,0.32)';
         ctx.fillRect(bx, by, fillW, 2.5);

@@ -1104,30 +1104,45 @@ Object.assign(FCL.BATTLE, {
       }
     });
 
-    // v6.3 Shattering Boss Armor Plates & Shards (beveled metallic flash + floor bounce!)
+    // v18.5.13 Forged Metallic Splinters & Velocity-Aligned Molten Sparks (replaces cartoonish blocks)
     this.shards.forEach(function(sd) {
+      var aSh = Math.max(0, Math.min(1, (sd.life / sd.max) * 1.2));
       ctx.save();
-      ctx.globalAlpha = Math.max(0, Math.min(1, (sd.life / sd.max) * 1.25));
       ctx.translate(sd.x, sd.y);
-      ctx.rotate(sd.rot);
-      ctx.fillStyle = sd.plate ? '#3a2216' : sd.col;
-      ctx.strokeStyle = sd.plate ? '#ffd826' : '#080412';
-      ctx.lineWidth = sd.plate ? 2.0 : 1.6;
-      ctx.beginPath();
-      ctx.moveTo(0, -sd.sz);
-      ctx.lineTo(sd.sz * 0.92, -sd.sz * 0.15);
-      ctx.lineTo(sd.sz * 0.45, sd.sz * 0.85);
-      ctx.lineTo(-sd.sz * 0.82, sd.sz * 0.25);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
       if (sd.plate) {
-        ctx.fillStyle = 'rgba(255,244,185,0.65)';
+        ctx.globalAlpha = aSh;
+        ctx.rotate(sd.rot);
+        ctx.fillStyle = '#241815';
+        ctx.strokeStyle = '#d99a3c';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(0, -sd.sz * 0.82);
-        ctx.lineTo(sd.sz * 0.52, -sd.sz * 0.12);
-        ctx.lineTo(-sd.sz * 0.25, 0);
+        ctx.moveTo(-sd.sz * 0.9, -sd.sz * 0.25);
+        ctx.lineTo(sd.sz * 0.75, -sd.sz * 0.45);
+        ctx.lineTo(sd.sz * 0.95, sd.sz * 0.30);
+        ctx.lineTo(-sd.sz * 0.45, sd.sz * 0.55);
         ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 228, 162, 0.55)';
+        ctx.fillRect(-sd.sz * 0.5, -sd.sz * 0.28, sd.sz * 0.95, 1.4);
+      } else {
+        var spAng = Math.atan2(sd.vy || 0, sd.vx || 1);
+        var slLen = Math.max(5.5, sd.sz * 2.1);
+        ctx.rotate(spAng);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = aSh * 0.92;
+        ctx.fillStyle = sd.col || '#ffaa38';
+        ctx.beginPath();
+        ctx.moveTo(slLen, 0);
+        ctx.lineTo(0, sd.sz * 0.28);
+        ctx.lineTo(-slLen * 0.75, 0);
+        ctx.lineTo(0, -sd.sz * 0.28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fff9df';
+        ctx.globalAlpha = aSh;
+        ctx.beginPath();
+        ctx.ellipse(slLen * 0.18, 0, slLen * 0.36, sd.sz * 0.14, 0, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();

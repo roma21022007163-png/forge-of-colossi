@@ -96,7 +96,7 @@ Object.assign(FCL.UI, {
 
       var starsStr = '';
       for (var s = 1; s <= 5; s++) {
-        starsStr += '<span class="rc-st' + (s <= (st.unlocked ? st.stars : cfg.startStars) ? ' on' : '') + '">★</span>';
+        starsStr += '<span class="rc-st' + (s <= (st.unlocked ? st.stars : 0) ? ' on' : '') + '">' + (st.unlocked ? '★' : '☆') + '</span>';
       }
 
       var hStats = st.unlocked ? FCL.STATE.calcHeroStats(cfg.id) : null;
@@ -249,7 +249,7 @@ Object.assign(FCL.UI, {
               '<img class="rc-img-bleed rc-mythic-sil" src="' + FCL.CONFIG.ASSETS[cfg.asset] + '" alt="" style="filter:brightness(0.05) contrast(1.6) drop-shadow(0 0 8px ' + mCol + ')">' +
               '<span class="rc-mythic-tag">★ МИФИК</span>' +
               '<div class="rc-mythic-qmark" style="color:' + mCol + '">?</div>' +
-              '<div class="rc-stars-ov"><span class="rc-st on">★</span><span class="rc-st on">★</span><span class="rc-st on">★</span><span class="rc-st">★</span><span class="rc-st">★</span></div>' +
+              '<div class="rc-stars-ov"><span class="rc-st">☆</span><span class="rc-st">☆</span><span class="rc-st">☆</span><span class="rc-st">☆</span><span class="rc-st">☆</span></div>' +
               (ready ? '<div class="rc-quick-ov"><button type="button" class="cbtn cbtn-lime rc-q-btn" data-act="summon-mythic">★ ПРИЗВАТЬ МИФИКА</button></div>' : '') +
             '</div>' +
             '<div class="rc-shard-bar">' +
@@ -311,7 +311,7 @@ Object.assign(FCL.UI, {
 
     var starsHtml = '';
     for (var s = 1; s <= 5; s++) {
-      starsHtml += '<span class="hd-star' + (s <= (st.unlocked ? st.stars : cfg.startStars) ? ' on' : '') + '">★</span>';
+      starsHtml += '<span class="hd-star' + (s <= (st.unlocked ? st.stars : 0) ? ' on' : '') + '">' + (st.unlocked ? '★' : '☆') + '</span>';
     }
 
     var rel = st.unlocked ? FCL.STATE.getHeroRelic(cfg.id) : null;

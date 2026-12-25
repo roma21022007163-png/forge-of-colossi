@@ -874,17 +874,18 @@ Object.assign(FCL.BATTLE, {
   layoutUnits() {
     var w = this.w, h = this.h;
     // v16.7 Spacious 2-Row Vanguard/Backline Valley Formation: zero left-rock clip, zero HP-bar collision!
+    // v18.5.13 20:9 Safe Valley Formation: bottom row lifted cleanly above #battle-dock
     var hPos = [
-      { rx: 0.455, ry: 0.850, d: 1.02 },
-      { rx: 0.365, ry: 0.660, d: 0.93 },
-      { rx: 0.198, ry: 0.655, d: 0.90 },
-      { rx: 0.270, ry: 0.865, d: 0.98 }
+      { rx: 0.455, ry: 0.785, d: 1.02 },
+      { rx: 0.365, ry: 0.635, d: 0.93 },
+      { rx: 0.198, ry: 0.630, d: 0.90 },
+      { rx: 0.270, ry: 0.792, d: 0.98 }
     ];
     if (this.heroes.length <= 3) {
       hPos = [
-        { rx: 0.440, ry: 0.830, d: 1.05 },
-        { rx: 0.320, ry: 0.670, d: 0.96 },
-        { rx: 0.195, ry: 0.785, d: 1.00 }
+        { rx: 0.440, ry: 0.780, d: 1.05 },
+        { rx: 0.320, ry: 0.640, d: 0.96 },
+        { rx: 0.195, ry: 0.745, d: 1.00 }
       ];
     }
     this.heroes.forEach(function(u, i) {
@@ -1329,6 +1330,8 @@ Object.assign(FCL.BATTLE, {
         this.armorSplinters = [];
         for (var hi2 = 0; hi2 < aliveH.length; hi2++) aliveH[hi2].airY = 0;
         this.phase = 'finisher';
+        var vbFin = document.getElementById('view-battle');
+        if (vbFin) vbFin.classList.add('in-cine');
         this.finisherMaxT = 1.25;
         this.finisherT = 1.25;
         this.syncHud();
@@ -1793,6 +1796,8 @@ Object.assign(FCL.BATTLE, {
         }
         return;
       }
+      var vbLose = document.getElementById('view-battle');
+      if (vbLose) vbLose.classList.add('in-cine');
       FCL.AUDIO.lose();
       this.syncHud();
       if (this.cfg && this.cfg.onFinish) this.cfg.onFinish({ win: false, stars: 0, stats: this.battleStats });
@@ -1852,6 +1857,8 @@ Object.assign(FCL.BATTLE, {
         var stars = fallen === 0 ? 3 : (fallen === 1 ? 2 : 1);
         var lastFoe = this.enemies[this.enemies.length - 1];
         this.phase = 'victory_salute';
+        var vbVic = document.getElementById('view-battle');
+        if (vbVic) vbVic.classList.add('in-cine');
         this.victorySaluteMaxT = 0.78;
         this.victorySaluteT = 0.78;
         this.finisherMaxT = 1.25;
@@ -2366,9 +2373,13 @@ Object.assign(FCL.BATTLE, {
     if (!dock || !info) return;
 
     var u = this.activeUnit;
+    if (u && u.side === 'hero' && u.alive) this._lastActiveHero = u;
     if (!u || u.side !== 'hero' || this.phase !== 'player_input') {
-      var leadHero = this.heroes.find(function(hh) { return hh.alive; }) || this.heroes[0];
-      var showU = (u && (u.alive || this.phase === 'animating')) ? u : (leadHero || this.getValidTarget());
+      var leadHero = (this._lastActiveHero && this._lastActiveHero.alive)
+        ? this._lastActiveHero
+        : (this.heroes.find(function(hh) { return hh.alive; }) || this.heroes[0]);
+      // v18.5.13 Keep left squad HUD strictly bound to ally hero (never swap to enemy portrait/HP)
+      var showU = (u && u.side === 'hero' && (u.alive || this.phase === 'animating')) ? u : leadHero;
       if (showU) {
         var sCls = FCL.CONFIG.CLASSES[showU.cls] || FCL.CONFIG.CLASSES.might;
         var sHpPct = Math.max(0, Math.min(100, Math.round((showU.hp / Math.max(1, showU.maxHp)) * 100)));
@@ -2417,10 +2428,18 @@ Object.assign(FCL.BATTLE, {
           '<div><b>ИДЕАЛЬНЫЙ УДАР! ТАПНИ В ЗОЛОТОЙ КРУГ!</b><span>+25% к урону, +50% крита и +24% к Ярости Дуэта</span></div>';
       } else if (this.anim && this.anim.actor && this.anim.sk) {
         var isEn = (this.anim.actor.side === 'enemy');
+        var skTgt = this.anim.sk.target || '';
+        var tgtLabel = (skTgt === 'all_allies')
+          ? (isEn ? 'Усиление отряда врагов' : 'Цель: Весь отряд (Поддержка)')
+          : (skTgt === 'self')
+            ? ('Цель: ' + this.anim.actor.name + ' (На себя)')
+            : (skTgt === 'all_enemies')
+              ? (isEn ? 'Массовая атака по отряду' : 'Цель: Все враги')
+              : (this.anim.target ? ('Цель: ' + this.anim.target.name) : 'Массовое действие по арене');
         bannerCls += isEn ? ' is-enemy' : ' is-ally';
         bannerHtml = FCL.ICONS.get(isEn ? 'cls_might' : 'cls_agility', 'ico-sm') +
           '<div><b>' + (isEn ? 'АТАКУЕТ ВРАГ: ' : 'ПРИЁМ: ') + this.anim.sk.name.toUpperCase() + '</b>' +
-          '<span>' + (this.anim.target ? ('Цель: ' + this.anim.target.name) : 'Массовое действие по арене') + '</span></div>';
+          '<span>' + tgtLabel + '</span></div>';
       } else {
         var synTxt = (this.activeSynergies && this.activeSynergies.length)
           ? ('Синергии: ' + this.activeSynergies.map(function(s){ return s.name.replace(/^[^\wА-Яа-я]+/,''); }).join(' • '))
