@@ -136,7 +136,7 @@ FCL.LOADER = {
     var map = (FCL.CONFIG && FCL.CONFIG.ASSETS) || {};
     if (matchCfg.bg) {
       keys.push(matchCfg.bg);
-      var bSuffix = (matchCfg.bg === 'ui_bg_rift') ? 'astral' : matchCfg.bg.replace(/^bg_/, '');
+      var bSuffix = (matchCfg.bg === 'ui_bg_rift') ? 'astral' : (matchCfg.bg === 'bg_lair' ? 'lava' : matchCfg.bg.replace(/^bg_/, ''));
       if (map[matchCfg.bg + '_bg']) keys.push(matchCfg.bg + '_bg');
       if (map[matchCfg.bg + '_mid']) keys.push(matchCfg.bg + '_mid');
       if (map[matchCfg.bg + '_floor']) keys.push(matchCfg.bg + '_floor');

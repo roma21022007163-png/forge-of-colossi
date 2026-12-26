@@ -445,23 +445,47 @@ FCL.AUDIO = {
     this.tone(142 * j, 0.036, 'triangle', 0.14, 58, 0, false, { cutoff: 480, rev: 0.06 });
   },
 
-  tab() {
-    if (!this.canPlay('tab', 55)) return;
-    var j = 0.95 + Math.random() * 0.10;
-    this.noise(0.048, 1150 * j, 1680 * j, 0.09, 0, false, { q: 1.3, rev: 0.14 });
-    this.tone(168 * j, 0.060, 'triangle', 0.11, 212 * j, 0, false, { cutoff: 620, rev: 0.14 });
+  tab(delaySec) {
+    if (!delaySec && FCL.MOBILE && FCL.MOBILE.tap) FCL.MOBILE.tap();
+    if (!delaySec && !this.canPlay('tab', 45)) return;
+    var dl = delaySec || 0;
+    var j = 0.96 + Math.random() * 0.08;
+    // Ultra-crisp 18ms tactile forged click + subtle brushed steel slide (non-fatiguing on phone speakers)
+    this.tone(780 * j, 0.022, 'sine', 0.11, 310 * j, dl, false, { atk: 0.002, cutoff: 1400, rev: 0.08 });
+    this.noise(0.036, 1200 * j, 1620 * j, 0.065, dl, false, { q: 1.4, rev: 0.10 });
+    this.tone(174 * j, 0.048, 'triangle', 0.095, 224 * j, dl, false, { cutoff: 580, rev: 0.12 });
   },
 
-  coin() {
-    if (!this.canPlay('coin', 70)) return;
+  coin(delaySec) {
+    if (!delaySec && !this.canPlay('coin', 45)) return;
+    var dl = delaySec || 0;
     var now = Date.now();
-    if (now - this._coinAt > 520) this._coinStep = 0;
-    this._coinAt = now;
-    var scale = [440.0, 493.88, 554.37, 659.25, 739.99];
+    if (!delaySec && (now - this._coinAt > 520)) this._coinStep = 0;
+    if (!delaySec) this._coinAt = now;
+    // Bright pentatonic pitch-climbing cascade (C5 -> D5 -> E5 -> G5 -> A5 -> C6)
+    var scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
     var step = this._coinStep++;
     var f = scale[Math.min(scale.length - 1, step)];
     var cp = (step % 2 === 0) ? -0.26 : 0.26;
-    this.ironRing(f, 0.19, 0.085, 0, cp, 0.30);
+    this.tone(f, 0.13, 'sine', 0.175, f * 1.006, dl, false, { atk: 0.003, pan: cp, rev: 0.26 });
+    this.tone(f * 2.0, 0.095, 'triangle', 0.058, f * 2.01, dl + 0.004, false, { atk: 0.002, cutoff: 2200, pan: -cp * 0.5, rev: 0.30 });
+  },
+
+  upgradePop(isMilestone, delaySec) {
+    if (!delaySec && !this.canPlay('upg_pop', 75)) return;
+    if (!delaySec && FCL.MOBILE) { if (isMilestone) FCL.MOBILE.crit(); else FCL.MOBILE.tap(); }
+    var dl = delaySec || 0;
+    if (isMilestone) {
+      var arp = [523.25, 659.25, 783.99, 1046.5];
+      for (var i = 0; i < arp.length; i++) {
+        var pan = -0.24 + (i / 3) * 0.48;
+        this.tone(arp[i], 0.16, 'triangle', 0.11, arp[i] * 1.005, dl + i * 0.055, false, { atk: 0.004, cutoff: 2100, pan: pan, rev: 0.38 });
+      }
+      this.subDrop(130, 62, 0.18, 0.18, dl, 0);
+    } else {
+      this.tone(523.25, 0.09, 'triangle', 0.165, 528, dl, false, { atk: 0.003, cutoff: 1800, pan: -0.14, rev: 0.22 });
+      this.tone(783.99, 0.12, 'triangle', 0.175, 790, dl + 0.075, false, { atk: 0.003, cutoff: 2100, pan: 0.14, rev: 0.28 });
+    }
   },
 
   hit(heavy, pan, comboStep) {
@@ -620,14 +644,16 @@ FCL.AUDIO = {
     this.noise(0.28, 1650, 260, 0.20, 0, false, { filterType: 'bandpass', q: 0.85, pan: p, rev: 0.42 });
   },
 
+  // v19.5.0 Mastered Duo Ultimate: balanced headroom (0 clipping), wide stereo anvil + fifth brass + deep sub
   duoUlt() {
     if (!this.canPlay('duo_ult', 300)) return;
     if (FCL.MOBILE && FCL.MOBILE.duo) FCL.MOBILE.duo();
-    this.duckBgm(1200, 0.42);
-    this.playBuf('duo_ult', 0.82, 0.96, 0, 0, 0.48);
-    this.playBuf('anvil', 0.62, 0.82, 0.09, 0.38, 0.54);
-    this.warHorn(0.46, 0.88, 0.03, -0.30);
-    this.subDrop(118, 32, 0.48, 0.38, 0.05, 0);
+    this.duckBgm(1350, 0.38);
+    this.playBuf('duo_ult', 0.68, 0.96, 0, 0, 0.44);
+    this.playBuf('anvil', 0.50, 0.82, 0.08, 0.36, 0.48);
+    this.warHorn(0.36, 0.88, 0.03, -0.32);
+    this.ironRing(523.25, 0.42, 0.09, 0.14, 0.24, 0.48);
+    this.subDrop(114, 34, 0.46, 0.28, 0.04, 0);
   },
 
   footstep(stepIdx, pan) {
@@ -647,15 +673,16 @@ FCL.AUDIO = {
     this.subDrop(140, 72, 0.14, 0.14, 0, p);
   },
 
+  // v19.5.0 Mastered Boss Entrance / Enrage: weighted bass horn + metallic roar, 0 clipping
   bossEnrage(pan) {
     if (!this.canPlay('boss_enr', 260)) return;
     if (FCL.MOBILE && FCL.MOBILE.heavy) FCL.MOBILE.heavy();
-    this.duckBgm(980, 0.44);
-    var p = (pan !== undefined) ? pan : 0.42;
-    this.playBuf('boss_enrage', 0.80, 0.94, 0, p, 0.48);
-    this.playBuf('crush', 0.52, 0.72, 0.09, p, 0.44);
-    this.warHorn(0.44, 0.72, 0.04, p);
-    this.subDrop(96, 30, 0.54, 0.36, 0, p);
+    this.duckBgm(1050, 0.40);
+    var p = (pan !== undefined) ? pan : 0.38;
+    this.playBuf('boss_enrage', 0.66, 0.94, 0, p, 0.44);
+    this.playBuf('crush', 0.44, 0.74, 0.08, p, 0.42);
+    this.warHorn(0.36, 0.72, 0.04, p);
+    this.subDrop(94, 32, 0.50, 0.28, 0, p);
   },
 
   primeAnvil(pan) {
@@ -745,14 +772,17 @@ FCL.AUDIO = {
     this.noise(0.28, 1900, 480, 0.16, 0.03, false, { pan: 0.22, rev: 0.36 });
   },
 
+  // v19.5.0 Mastered Chest & Pack Vault Reveal: crystalline harmonic chime + clean horn swell
   chestReveal(rarity) {
     if (!this.canPlay('chest_rev', 110)) return;
     var isLeg = (rarity === 'legendary' || rarity === 'mythic' || rarity >= 3);
-    if (isLeg) this.duckBgm(960, 0.46);
-    this.playBuf('chest_reveal', isLeg ? 0.80 : 0.62, isLeg ? 0.98 : 0.94, 0, 0, 0.44);
+    if (isLeg) this.duckBgm(980, 0.44);
+    this.playBuf('chest_reveal', isLeg ? 0.68 : 0.56, isLeg ? 0.98 : 0.94, 0, 0, 0.42);
+    this.ironRing(isLeg ? 783.99 : 659.25, 0.34, isLeg ? 0.095 : 0.075, 0.06, -0.20, 0.46);
     if (isLeg) {
-      this.warHorn(0.42, 1.0, 0.03, 0);
-      this.subDrop(110, 40, 0.40, 0.28, 0, 0);
+      this.ironRing(1046.5, 0.44, 0.085, 0.14, 0.22, 0.50);
+      this.warHorn(0.34, 1.0, 0.04, 0);
+      this.subDrop(110, 42, 0.36, 0.22, 0, 0);
     }
   },
 

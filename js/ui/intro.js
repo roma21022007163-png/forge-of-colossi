@@ -471,20 +471,27 @@ FCL.INTRO = {
     }
     ctx.restore();
 
-    // Soft cinema vignette + bottom legibility scrim
-    var vg = ctx.createRadialGradient(w * 0.5, h * 0.48, viewH * 0.30, w * 0.5, h * 0.5, w * 0.62);
-    vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(6,3,4,0.58)');
-    ctx.fillStyle = vg;
+    // v18.5.16 Cached moody cinema vignette + deeper legibility scrim (0 per-frame gradient allocs)
+    var gKey = w + 'x' + h + '_' + barH;
+    if (!this._introVigGrad || this._introGradKey !== gKey) {
+      var vg = ctx.createRadialGradient(w * 0.5, h * 0.46, viewH * 0.26, w * 0.5, h * 0.5, w * 0.60);
+      vg.addColorStop(0, 'rgba(4,2,3,0.08)');
+      vg.addColorStop(0.62, 'rgba(6,3,4,0.28)');
+      vg.addColorStop(1, 'rgba(5,2,3,0.72)');
+      var scrim = ctx.createLinearGradient(0, h - barH - 114, 0, h - barH);
+      scrim.addColorStop(0, 'rgba(6,3,4,0)');
+      scrim.addColorStop(0.38, 'rgba(6,3,4,0.76)');
+      scrim.addColorStop(1, 'rgba(5,2,3,0.96)');
+      this._introVigGrad = vg;
+      this._introScrimGrad = scrim;
+      this._introGradKey = gKey;
+    }
+    ctx.fillStyle = this._introVigGrad;
     ctx.fillRect(0, barH, w, viewH);
 
     if (!sc.isTitle) {
-      var scrim = ctx.createLinearGradient(0, h - barH - 96, 0, h - barH);
-      scrim.addColorStop(0, 'rgba(8,4,4,0)');
-      scrim.addColorStop(0.42, 'rgba(8,4,4,0.72)');
-      scrim.addColorStop(1, 'rgba(6,3,4,0.94)');
-      ctx.fillStyle = scrim;
-      ctx.fillRect(0, h - barH - 96, w, 96);
+      ctx.fillStyle = this._introScrimGrad;
+      ctx.fillRect(0, h - barH - 114, w, 114);
     }
 
     ctx.restore();

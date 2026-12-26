@@ -259,6 +259,7 @@ window.addEventListener('DOMContentLoaded', function() {
         FCL.AUDIO.click();
         mel.classList.remove('open');
         if (mid === 'cards-modal' && FCL.UI && FCL.UI._cardsCloseCb) { var cb2 = FCL.UI._cardsCloseCb; FCL.UI._cardsCloseCb = null; cb2(); }
+        if (mid === 'story-book-modal' && FCL.UI && FCL.UI.stopStoryModalFx) { FCL.UI.stopStoryModalFx(); FCL.UI.stopTypewriter(); }
       }
     });
   });

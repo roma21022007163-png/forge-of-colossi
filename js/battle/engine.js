@@ -242,6 +242,7 @@ Object.assign(FCL.BATTLE, {
     this.eventQueue = [];
     this.rings = [];
     this.bursts = [];
+    this.animBursts = [];
     this.projectiles = [];
     this.slashes = [];
     this.needles = [];
@@ -325,7 +326,13 @@ Object.assign(FCL.BATTLE, {
     this.styleCrackT = 0;
     this._styleDropCd = 0;
     this._styleCritCd = 0;
-    this.battleStats = { maxHit: 0, maxCombo: 0, orbsCollected: 0, armorSplinters: 0, starEssenceEarned: 0, smeltedGold: 0, smeltedMats: {}, peakStyleIdx: 0, peakStyleRank: 'D', styleLootPct: 0, styleStarEss: 0, parries: 0, duosUsed: 0, quenches: 0, weakHits: 0, orderProcs: 0, banterCount: 0, cardProcs: 0, reactions: 0, unitMetrics: {} };
+    this._synBurnHits = 0;
+    this._synIronCd = 0;
+    this._synVanguardUsed = false;
+    this._synTimeUsed = false;
+    this._inSynProc = false;
+    this._dailyTitanEssGiven = false;
+    this.battleStats = { maxHit: 0, maxCombo: 0, orbsCollected: 0, armorSplinters: 0, starEssenceEarned: 0, smeltedGold: 0, smeltedMats: {}, peakStyleIdx: 0, peakStyleRank: 'D', styleLootPct: 0, styleStarEss: 0, parries: 0, duosUsed: 0, quenches: 0, weakHits: 0, orderProcs: 0, synProcs: 0, usedAuto: false, banterCount: 0, cardProcs: 0, reactions: 0, unitMetrics: {} };
     if (this.cardsLv.card_order_charm) {
       var charmHeat = 20 + (this.cardsLv.card_order_charm - 1) * 5;
       this.heat = Math.min(this.heatMax || 100, (this.heat || 0) + charmHeat);
@@ -662,13 +669,17 @@ Object.assign(FCL.BATTLE, {
       var pactHpMult = 1 + pactCnt * 0.10;
       var pactAtkMult = 1 + pactCnt * 0.12;
       var hardAtkMult = (self.cfg && self.cfg.hard && tpl.isBoss) ? 1.14 : 1.0;
-      var hp = (self.isRaid && tpl.isBoss) ? Math.max(4500, Math.round((self.cfg.raidPhaseHp || 9000) * pactHpMult)) : Math.round(tpl.hp * scale * pactHpMult);
+      var dOrd = self.cfg && self.cfg.dailyOrderId;
+      var dHpMul = (dOrd === 'day_frost_rift') ? 1.15 : 1.0;
+      var dAtkMul = (dOrd === 'day_inferno') ? 1.15 : 1.0;
+      var hp = (self.isRaid && tpl.isBoss) ? Math.max(4500, Math.round((self.cfg.raidPhaseHp || 9000) * pactHpMult)) : Math.round(tpl.hp * scale * pactHpMult * dHpMul);
       var mythAtkB = (self.cfg && self.cfg.towerFloor >= 26) ? 1.55 : ((self.cfg && self.cfg.towerFloor >= 21) ? 1.24 : 1.0);
-      var atk = Math.round(tpl.atk * scale * mythAtkB * pactAtkMult * hardAtkMult * (self.riftEnemyAtkMult || 1.0) * (mut === 'boss_rush' ? 1.15 : (mut === 'tower_overheat' ? 1.10 : 1.0)));
+      var baseThreatMul = (!self.isDummy && !(self.cfg && self.cfg.isPrologue)) ? 1.12 : 1.0;
+      var atk = Math.round(tpl.atk * scale * baseThreatMul * mythAtkB * pactAtkMult * hardAtkMult * dAtkMul * (self.riftEnemyAtkMult || 1.0) * (mut === 'boss_rush' ? 1.15 : (mut === 'tower_overheat' ? 1.10 : 1.0)));
       var def = Math.round(tpl.def * (0.75 + scale * 0.25) * (mut === 'tower_break' && !tpl.isBoss ? 1.12 : 1.0));
       var hasPactOmen = Boolean(self.activePactSeals && self.activePactSeals.indexOf('pact_omen') !== -1);
       var hasPactHaste = Boolean(self.activePactSeals && self.activePactSeals.indexOf('pact_haste') !== -1);
-      var brkMax = tpl.isBoss ? Math.max(2, (tpl.maxBreak || 5) + (mut === 'tower_break' ? 2 : 0) + (hasPactOmen ? 1 : 0) - (self.riftBreakBonus || 0)) : 0;
+      var brkMax = tpl.isBoss ? Math.max(2, (tpl.maxBreak || 5) + (mut === 'tower_break' ? 2 : 0) + (hasPactOmen ? 1 : 0) + (dOrd === 'day_titan_hunt' ? 1 : 0) - (self.riftBreakBonus || 0)) : 0;
       var useLocks = Boolean(tpl.isBoss && !self.isRaid && !self.isDummy && !(self.cfg && self.cfg.isPrologue));
       var pGates = useLocks ? ((tpl.id === 'boss_prime' || tpl.id === 'boss_astral') ? [0.60, 0.25] : [0.50]) : [];
       return {
@@ -691,7 +702,7 @@ Object.assign(FCL.BATTLE, {
         bossTurns: 0,
         omen: null,
         omenBrokenBonusTurns: 0,
-        lv: Math.max(1, Math.round(scale * (tpl.isBoss ? 12 : 9) + idx)),
+        lv: (FCL.STATE && FCL.STATE.calcEnemyLevel) ? FCL.STATE.calcEnemyLevel(scale, tpl.isBoss, idx, tpl.isDummy) : Math.max(1, Math.round((scale - 0.64) * 5.65 + (tpl.isBoss ? 1.2 : 0) + idx * 0.45)),
         maxHp: hp,
         hp: hp,
         hpGhost: hp,
@@ -699,7 +710,7 @@ Object.assign(FCL.BATTLE, {
         shield: 0,
         atk: atk,
         def: def,
-        spd: Math.round((tpl.spd + ((self.cfg && self.cfg.towerFloor >= 26) ? 28 : ((self.cfg && self.cfg.towerFloor >= 21) ? 16 : 0))) * (hasPactHaste ? 1.30 : 1.0) * (self.riftEnemySpdMult || 1.0)),
+        spd: Math.round((tpl.spd + ((self.cfg && self.cfg.towerFloor >= 26) ? 28 : ((self.cfg && self.cfg.towerFloor >= 21) ? 16 : 0))) * (hasPactHaste ? 1.30 : 1.0) * (dOrd === 'day_overclock' ? 1.18 : 1.0) * (self.riftEnemySpdMult || 1.0)),
         crit: 10,
         tm: Math.min(95, Math.max(0, (tpl.isBoss ? 62 : (38 + i * 11)) - (self.bannerId === 'tr_tower' ? 8 : 0) + (hasPactHaste ? 15 : 0))),
         alive: true,
@@ -724,6 +735,9 @@ Object.assign(FCL.BATTLE, {
       this.enemies.forEach(function(e) { e.shield = Math.round(e.maxHp * 0.18); });
     } else if (this.cfg.mutator === 'tower_haste') {
       this.enemies.forEach(function(e) { e.spd += 25; });
+    }
+    if (this.cfg && this.cfg.dailyOrderId === 'day_iron_parry') {
+      this.enemies.forEach(function(e) { e.shield = Math.max(e.shield || 0, Math.round(e.maxHp * 0.15)); });
     }
 
     // Cryo-Colossus passive slows enemies at wave start
@@ -980,6 +994,25 @@ Object.assign(FCL.BATTLE, {
     if (!this._inReaction && u.side === 'enemy' && this.checkElementalReaction) {
       this.checkElementalReaction(u, stId);
     }
+    // v18.5.17 Rule-Breaker Synergy: Vanguard Forge -> Applying Mark triggers free Drone Salvo (once/hero turn)!
+    if (!this._inReaction && !this._inSynProc && !this._synVanguardUsed && stId === 'mark' && u.side === 'enemy' && u.alive && this.hasSynergy && this.hasSynergy('vanguard_forge')) {
+      var vShooter = (this.activeUnit && this.activeUnit.side === 'hero' && this.activeUnit.alive)
+        ? this.activeUnit
+        : (this.heroes && this.heroes.find(function(hh) { return hh.alive && (hh.id === 'vector' || hh.id === 'vulcan' || hh.id === 'selena' || hh.id === 'freya'); }));
+      if (vShooter) {
+        this._synVanguardUsed = true;
+        this._inSynProc = true;
+        try {
+          var sDmg = Math.max(32, Math.round((vShooter.atk || 150) * 0.45));
+          if (u.isBoss) sDmg = Math.min(sDmg, Math.max(90, Math.round(u.maxHp * 0.10)));
+          if (this.spawnBolt) this.spawnBolt(vShooter.x + 16, vShooter.y - 42, u.x, u.y - 26, '#38e8ff', 3);
+          if (this.applyDirectDmg) this.applyDirectDmg(u, sDmg, '#38e8ff', 'ЗАЛП АВАНГАРДА!');
+          if (this.addFury) this.addFury(8);
+          if (this.battleStats) this.battleStats.synProcs = (this.battleStats.synProcs || 0) + 1;
+          if (this.spawnFloat) this.spawnFloat(vShooter.x, vShooter.y - 76, 'ЗАЛП ДРОНА +8 ЯР.!', '#38e8ff', false);
+        } finally { this._inSynProc = false; }
+      }
+    }
   },
 
   ensureUnitMetric(unit) {
@@ -1022,6 +1055,7 @@ Object.assign(FCL.BATTLE, {
           if (this.riftReactMult) rxMult += this.riftReactMult;
           if (this.bannerId === 'tr_astral') rxMult += 0.12;
           if (this.cfg && this.cfg.mutator === 'astral_surge') rxMult += 0.35;
+          if (this.cfg && this.cfg.dailyOrderId === 'day_frost_rift') rxMult += 0.45;
           if (this.cfg && this.cfg.reactBoost) rxMult *= this.cfg.reactBoost;
           dmg = Math.round(dmg * rxMult);
         }
@@ -1029,6 +1063,18 @@ Object.assign(FCL.BATTLE, {
         else this.spawnFloat(target.x, target.y - 68, rx.word, rx.col, true);
 
         this.spawnComicWord(target.x, target.y - 78, rx.word, rx.col);
+        if (this.spawnAnimBurst) {
+          var rxSheetMap = {
+            thermal_shock:  'anim_rx_thermal_shock',
+            overload:       'anim_rx_overload',
+            superconductor: 'anim_rx_superconductor',
+            void_eclipse:   'anim_rx_void_eclipse',
+            cryo_plague:    'anim_rx_cryo_plague',
+            execution_seal: 'anim_rx_execution_seal'
+          };
+          var rxKey = rxSheetMap[rx.id];
+          if (rxKey) this.spawnAnimBurst(rxKey, target.x, target.y - (target.isBoss ? 52 : 36), target.isBoss ? 275 : 225, 0.62, 0, 1.0);
+        }
         this.spawnRing(target.x, target.y - 26, rx.col, 16, 118);
         this.spawnShards(target.x, target.y - 32, rx.col, 14, true, target.y + 4);
         this.shake = Math.max(this.shake, 11);
@@ -1041,6 +1087,9 @@ Object.assign(FCL.BATTLE, {
         if (rx.heatGain) this.heat = Math.min(this.heatMax || 100, (this.heat || 0) + rx.heatGain);
         if (rx.tmBoost) {
           this.heroes.forEach(function(h) { if (h.alive) h.tm = Math.min(99, h.tm + rx.tmBoost); });
+        }
+        if (this.cfg && this.cfg.dailyOrderId === 'day_frost_rift' && this.spawnForgeOrb) {
+          this.spawnForgeOrb('cryo');
         }
         if (rx.statuses.indexOf('burn') !== -1) {
           var lavaU = this.heroes.find(function(h) { return h.alive && h.id === 'lord_lava'; });
@@ -1208,26 +1257,55 @@ Object.assign(FCL.BATTLE, {
       var dc = this.duoCine;
       var cRate = (this.speedMult > 1) ? 1.22 : 1.0;
       dc.t += rawDt * cRate;
-      var fIdx = Math.min(dc.fb.frames - 1, Math.floor(dc.t * dc.fb.fps));
-      if (fIdx !== dc.lastFrame) {
-        dc.lastFrame = fIdx;
-        var isPrimeFb = (dc.fb.asset === 'ult_duo_prime' || dc.fb.asset === 'ult_duo_anvil');
-        var fCharge = Math.max(1, Math.floor(dc.fb.frames * 0.12));
-        var fBuild  = Math.max(2, Math.floor(dc.fb.frames * 0.34));
-        var fHorn   = Math.max(3, Math.floor(dc.fb.frames * 0.56));
-        if (fIdx === dc.fb.impactFrame) {
-          if (isPrimeFb && FCL.AUDIO.primeAnvil) FCL.AUDIO.primeAnvil(0);
-          FCL.AUDIO.playBuf('anvil', 0.74, isPrimeFb ? 0.76 : 0.82);
-          FCL.AUDIO.playBuf('crush', 0.70, 0.76);
-          this.shake = isPrimeFb ? 16 : 14;
-          this.chromaT = 0.14;
-        } else if (fIdx === fCharge) {
-          FCL.AUDIO.playBuf('parry', 0.62, isPrimeFb ? 0.96 : 0.88);
-        } else if (fIdx === fBuild) {
-          if (isPrimeFb && FCL.AUDIO.resonance) FCL.AUDIO.resonance(0);
-          else if (FCL.AUDIO.vfxSfx) FCL.AUDIO.vfxSfx('fireball');
-        } else if (fIdx === fHorn) {
-          FCL.AUDIO.playBuf('horn', 0.48, isPrimeFb ? 1.04 : 1.16);
+      var isPrimeFb = (dc.fb.asset === 'ult_duo_prime' || dc.fb.asset === 'ult_duo_anvil');
+      if (dc.fb.isHdScene) {
+        if (!dc.chargeDone && dc.t >= 0.08) {
+          dc.chargeDone = true;
+          if (FCL.AUDIO && FCL.AUDIO.playBuf) FCL.AUDIO.playBuf('parry', 0.66, isPrimeFb ? 0.96 : 0.88);
+        }
+        if (!dc.buildDone && dc.t >= 0.46) {
+          dc.buildDone = true;
+          if (isPrimeFb && FCL.AUDIO && FCL.AUDIO.resonance) FCL.AUDIO.resonance(0);
+          else if (FCL.AUDIO && FCL.AUDIO.vfxSfx) FCL.AUDIO.vfxSfx('fireball');
+        }
+        if (!dc.hornDone && dc.t >= 0.72) {
+          dc.hornDone = true;
+          if (FCL.AUDIO && FCL.AUDIO.playBuf) FCL.AUDIO.playBuf('horn', 0.50, isPrimeFb ? 1.04 : 1.16);
+        }
+        var impAt = dc.fb.impactAt || (dc.dur * 0.60);
+        if (!dc.impactTriggered && dc.t >= impAt) {
+          dc.impactTriggered = true;
+          dc.impactFrameLeft = 2;
+          if (isPrimeFb && FCL.AUDIO && FCL.AUDIO.primeAnvil) FCL.AUDIO.primeAnvil(0);
+          if (FCL.AUDIO && FCL.AUDIO.playBuf) {
+            FCL.AUDIO.playBuf('anvil', 0.76, isPrimeFb ? 0.76 : 0.82);
+            FCL.AUDIO.playBuf('crush', 0.74, 0.76);
+          }
+          this.shake = isPrimeFb ? 18 : 16;
+          this.chromaT = 0.16;
+        }
+      } else {
+        var fIdx = Math.min(dc.fb.frames - 1, Math.floor(dc.t * dc.fb.fps));
+        if (fIdx !== dc.lastFrame) {
+          dc.lastFrame = fIdx;
+          var fCharge = Math.max(1, Math.floor(dc.fb.frames * 0.12));
+          var fBuild  = Math.max(2, Math.floor(dc.fb.frames * 0.34));
+          var fHorn   = Math.max(3, Math.floor(dc.fb.frames * 0.56));
+          if (fIdx === dc.fb.impactFrame) {
+            dc.impactFrameLeft = 2;
+            if (isPrimeFb && FCL.AUDIO.primeAnvil) FCL.AUDIO.primeAnvil(0);
+            FCL.AUDIO.playBuf('anvil', 0.74, isPrimeFb ? 0.76 : 0.82);
+            FCL.AUDIO.playBuf('crush', 0.70, 0.76);
+            this.shake = isPrimeFb ? 16 : 14;
+            this.chromaT = 0.14;
+          } else if (fIdx === fCharge) {
+            FCL.AUDIO.playBuf('parry', 0.62, isPrimeFb ? 0.96 : 0.88);
+          } else if (fIdx === fBuild) {
+            if (isPrimeFb && FCL.AUDIO.resonance) FCL.AUDIO.resonance(0);
+            else if (FCL.AUDIO.vfxSfx) FCL.AUDIO.vfxSfx('fireball');
+          } else if (fIdx === fHorn) {
+            FCL.AUDIO.playBuf('horn', 0.48, isPrimeFb ? 1.04 : 1.16);
+          }
         }
       }
       if (dc.t >= dc.dur) {
@@ -1397,18 +1475,34 @@ Object.assign(FCL.BATTLE, {
         bi.slammed = true;
         bU.oy = 0;
         bU.airY = 0;
-        this.spawnDecal(bU.x, bU.y + 6, 62, null, '#ff8826');
-        bU.hitSquash = 0.85;
-        this.shake = 16;
-        this.impactFlash = 0.42;
-        this.speedLinesT = 0.55;
-        this.speedLinesCol = '#ff6a24';
-        FCL.AUDIO.playBuf('anvil', 0.65, 0.78);
-        FCL.AUDIO.playBuf('crush', 0.68, 0.74);
-        this.spawnRing(bU.x, bU.y + 4, '#ffd826', 24, 155);
-        this.spawnRing(bU.x, bU.y + 4, '#ff4726', 14, 108);
-        this.spawnDust(bU.x, bU.y + 6, '#e8c49a', 12);
-        this.spawnParticles(bU.x, bU.y - 12, '#ff8c24', 22);
+        var bScarMap = {
+          boss_lava: { k: 'lava', c: '#ff7b1c' },
+          boss_cryo: { k: 'ice', c: '#4ce8ff' },
+          boss_dragon: { k: 'dragon', c: '#ff9426' },
+          boss_void: { k: 'void', c: '#c45cff' },
+          boss_prime: { k: 'prime', c: '#ffd84a' },
+          boss_astral: { k: 'astral', c: '#b868ff' }
+        };
+        var bSc = bScarMap[bU.id] || { k: 'lava', c: '#ff8826' };
+        this.spawnDecal(bU.x, bU.y + 8, 78, bSc.k, bSc.c, { permanent: true });
+        bU.hitSquash = 0.88;
+        this.shake = 18;
+        this.impactFlash = 0.48;
+        this.impactFrameT = 0.064;
+        this.impactKind = (bSc.k === 'void' || bSc.k === 'astral') ? 'mythic' : (bSc.k === 'ice' ? 'parry' : 'gold');
+        this.impactX = bU.x;
+        this.impactY = bU.y - 34;
+        this.speedLinesT = 0.58;
+        this.speedLinesCol = bSc.c;
+        if (this.spawnAnimBurst) {
+          this.spawnAnimBurst('anim_shockwave_ring', bU.x, bU.y + 4, 240, 0.56, 0, 0.92);
+        }
+        FCL.AUDIO.playBuf('anvil', 0.68, 0.76);
+        FCL.AUDIO.playBuf('crush', 0.72, 0.72);
+        this.spawnRing(bU.x, bU.y + 4, '#ffd826', 24, 165);
+        this.spawnRing(bU.x, bU.y + 4, bSc.c, 14, 118);
+        this.spawnDust(bU.x, bU.y + 6, '#e8c49a', 14);
+        this.spawnParticles(bU.x, bU.y - 12, bSc.c, 26);
       }
       if (bi.t >= bi.dur) {
         bU.oy = 0; bU.airY = 0;
@@ -1609,6 +1703,7 @@ Object.assign(FCL.BATTLE, {
       if (pickV) {
         var vd = Math.max(30, Math.min(240, Math.round(pickV.maxHp * 0.06)));
         this.applyDirectDmg(pickV, vd, '#c45cff', 'МОЛНИЯ РАЗЛОМА!');
+        if (this.spawnAnimBurst) this.spawnAnimBurst('anim_sky_thunder', pickV.x, pickV.y - 84, 250, 0.58, 0, 0.98);
         this.fury = Math.min(100, (this.fury || 0) + 15);
         this.spawnFloat(hero.x, hero.y - 68, '+15% ДУЭТ', '#c45cff', false);
       }
@@ -1727,6 +1822,8 @@ Object.assign(FCL.BATTLE, {
         if (lethalEn) FCL.AUDIO.lethalWarn(this.unitPan(lethalEn));
       }
       this.maybeSpawnWeakZone();
+      this._synVanguardUsed = false;
+      this._synTimeUsed = false;
       this.getValidTarget();
       this.phase = 'player_input';
       this.camZoomTarget = 1.0;
@@ -1932,7 +2029,11 @@ Object.assign(FCL.BATTLE, {
       var okParry = (pf >= loP && pf <= hiP);
       this.parryRing = null;
       if (okParry) {
-        FCL.AUDIO.parryDeflect(this.unitPan(pr.target || pr.enemy));
+        var pU = pr.target || pr.enemy;
+        if (this.spawnAnimBurst && pU) {
+          this.spawnAnimBurst('anim_parry_clash', pU.x + (pU.side === 'hero' ? 18 : 0), pU.y - 40, 235, 0.46, 0, 1.0);
+        }
+        FCL.AUDIO.parryDeflect(this.unitPan(pU));
         this.addFury(30);
         this.heroes.forEach(function(hh) {
           if (hh && hh.alive) hh.tm = Math.min(99, (hh.tm || 0) + 15);
@@ -1972,6 +2073,15 @@ Object.assign(FCL.BATTLE, {
         this.spawnRing(pr.x, pr.y, '#24d8ff', 14, 78);
         this.spawnBurst(pr.x, pr.y, '#24d8ff', 54);
         this.spawnComicWord(this.w * 0.32, this.h * 0.32, 'ИДЕАЛЬНЫЙ БЛОК! -75% • +15% ХОД', '#4ce8ff');
+        if (this.cfg && this.cfg.dailyOrderId === 'day_iron_parry') {
+          var selfIp = this;
+          this.heroes.forEach(function(hh) { if (hh.alive && selfIp.addShield) selfIp.addShield(hh, Math.round(hh.maxHp * 0.12)); });
+          var ipHero = (pr.target && pr.target.alive) ? pr.target : this.heroes.find(function(hh){ return hh.alive; });
+          if (ipHero && pr.enemy && pr.enemy.alive) {
+            var ipDmg = Math.max(60, Math.round(ipHero.atk * 1.60));
+            this.applyDirectDmg(pr.enemy, ipDmg, '#62d4ff', 'ЗАКАЗ ДНЯ: КОНТР ×2!');
+          }
+        }
         if (this.orderId === 'anvil' && pr.enemy && pr.enemy.alive) {
           var defHero = (pr.target && pr.target.alive) ? pr.target : this.heroes.find(function(hh){ return hh.alive; });
           if (defHero) {
@@ -2605,6 +2715,7 @@ Object.assign(FCL.BATTLE, {
       rv.hpGhost = rv.hp;
       rv.statuses = [];
       this.spawnFloat(rv.x, rv.y - 60, 'ВОСКРЕС!', '#ffae38', true);
+      if (this.spawnAnimBurst) this.spawnAnimBurst('anim_resurrect_wings', rv.x, rv.y - 54, 240, 0.78, 0, 1.0);
       this.spawnRing(rv.x, rv.y - 24, '#ffd84a', 14, 72);
       return;
     }

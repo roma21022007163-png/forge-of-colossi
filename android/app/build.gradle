@@ -10,8 +10,8 @@ android {
         applicationId "com.forgeofcolossi.legends"
         minSdk 24
         targetSdk 34
-        versionCode 210
-        versionName "18.5.15"
+        versionCode 229
+        versionName "19.5.1"
     }
 
     signingConfigs {
@@ -47,7 +47,7 @@ android {
     }
 
     androidResources {
-        noCompress 'webp', 'mp3', 'woff2'
+        noCompress 'webp', 'mp3', 'wav', 'woff2'
     }
 }
 

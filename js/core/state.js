@@ -87,6 +87,8 @@ FCL.STATE = {
       questsClaimed: {},
       shopDay: '',
       shopBought: {},
+      dailyOrder: { day: '', claimed: false },
+      styleHunt: { streak: 0, chestsOpened: 0 },
       sfxOn: true,
       bgmOn: true,
       sfxVol: 0.85,
@@ -130,6 +132,10 @@ FCL.STATE = {
     if (typeof def.mythicPity !== 'number' || isNaN(def.mythicPity)) def.mythicPity = 0;
     if (!Array.isArray(def.pactSeals)) def.pactSeals = [];
     if (!def.relicMasterworks || typeof def.relicMasterworks !== 'object') def.relicMasterworks = {};
+    if (!def.dailyOrder || typeof def.dailyOrder !== 'object') def.dailyOrder = { day: '', claimed: false };
+    if (!def.styleHunt || typeof def.styleHunt !== 'object') def.styleHunt = { streak: 0, chestsOpened: 0 };
+    if (typeof def.styleHunt.streak !== 'number' || isNaN(def.styleHunt.streak)) def.styleHunt.streak = 0;
+    if (typeof def.styleHunt.chestsOpened !== 'number' || isNaN(def.styleHunt.chestsOpened)) def.styleHunt.chestsOpened = 0;
     this.meta = def;
     this.refreshDailyShop();
     FCL.AUDIO.sfxOn = this.meta.sfxOn !== false;
@@ -160,6 +166,23 @@ FCL.STATE = {
       this.meta.shopDay = k;
       this.meta.shopBought = {};
     }
+    if (!this.meta.dailyOrder || this.meta.dailyOrder.day !== k) {
+      this.meta.dailyOrder = { day: k, claimed: false };
+    }
+  },
+
+  getTodayForgeOrder() {
+    var list = (FCL.CONFIG && FCL.CONFIG.DAILY_FORGE_ORDERS) || [];
+    if (!list.length) return null;
+    var k = this.todayKey();
+    var parts = k.split('-');
+    var num = (parseInt(parts[0], 10) || 2026) * 372 + (parseInt(parts[1], 10) || 1) * 31 + (parseInt(parts[2], 10) || 1);
+    return list[Math.abs(num) % list.length];
+  },
+
+  isTodayOrderClaimed() {
+    var k = this.todayKey();
+    return Boolean(this.meta && this.meta.dailyOrder && this.meta.dailyOrder.day === k && this.meta.dailyOrder.claimed);
   },
 
   getPortraitSrc(assetKey) {
@@ -355,6 +378,15 @@ FCL.STATE = {
   },
 
 
+  // v19.5.1 Balance: Honest Enemy Level curve aligned to Hero MAX_LEVEL=30 (Ch1-1 -> Lv.1-2, Ch2-3 -> Lv.7-8, Ch6-4 -> Lv.30)
+  calcEnemyLevel(scale, isBoss, waveIdx, isDummy) {
+    if (isDummy) return 10;
+    var sc = Number(scale || 1.0);
+    var w = Math.min(2, Math.max(0, waveIdx || 0));
+    var lv = Math.round((sc - 0.64) * 5.65 + (isBoss ? 1.2 : 0) + w * 0.45);
+    return Math.max(1, Math.min(35, lv));
+  },
+
   calcMatchEnemySummary(matchCfg) {
     var waves = (matchCfg && matchCfg.waves) || [];
     var scale = (matchCfg && matchCfg.scale) || 1.0;
@@ -372,7 +404,8 @@ FCL.STATE = {
         var tpl = FCL.CONFIG.ENEMIES[eid] || FCL.CONFIG.ENEMIES.goblin;
         var hp = (matchCfg && matchCfg.mode === 'raid' && tpl.isBoss && matchCfg.raidPhaseHp) ? matchCfg.raidPhaseHp : Math.round(tpl.hp * scale);
         var mythAtkB = (matchCfg && matchCfg.towerFloor >= 26) ? 1.55 : ((matchCfg && matchCfg.towerFloor >= 21) ? 1.24 : 1.0);
-        var atkMult = mythAtkB * (bossRush ? 1.15 : (mut === 'tower_overheat' ? 1.10 : 1.0));
+        var isLiveFoe = Boolean(!tpl.isDummy && !(matchCfg && matchCfg.isPrologue));
+        var atkMult = mythAtkB * (isLiveFoe ? 1.12 : 1.0) * (bossRush ? 1.15 : (mut === 'tower_overheat' ? 1.10 : 1.0));
         var atk = Math.round(tpl.atk * scale * atkMult);
         var def = Math.round(tpl.def * (0.75 + scale * 0.25) * (mut === 'tower_break' && !tpl.isBoss ? 1.12 : 1.0));
         var spd = tpl.spd + (mut === 'tower_haste' ? 25 : 0);
@@ -383,7 +416,7 @@ FCL.STATE = {
         if (classWeights[tpl.cls] !== undefined) {
           classWeights[tpl.cls] += tpl.isBoss ? 2.5 : 1.0;
         }
-        var lvNow = Math.max(1, Math.round(scale * (tpl.isBoss ? 12 : 9) + wIdx));
+        var lvNow = FCL.STATE.calcEnemyLevel(scale, tpl.isBoss, wIdx, tpl.isDummy);
         if (!unitMap[tpl.id]) {
           unitMap[tpl.id] = {
             id: tpl.id, name: tpl.name, asset: tpl.asset, cls: tpl.cls,
@@ -405,13 +438,15 @@ FCL.STATE = {
       return b.baseHp - a.baseHp;
     });
 
+    var maxEnemyLv = units.reduce(function(mx, u) { return Math.max(mx, u.lv || 1); }, 1);
     return {
       enemyPower: enemyPower,
       waveCount: waves.length,
       totalEnemies: totalEnemies,
       units: units,
       classWeights: classWeights,
-      bossCls: bossCls
+      bossCls: bossCls,
+      maxEnemyLv: maxEnemyLv
     };
   },
 

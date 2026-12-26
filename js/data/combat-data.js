@@ -52,57 +52,51 @@ Object.assign(FCL.CONFIG, {
     { fallback: true, flipbook: 'ult_duo_legend',              name: 'ЛЕГЕНДАРНЫЙ ДУЭТ',   colA: '#ffd826', colB: '#ff521c', mult: 2.35, breakPts: 2, apply: 'break', tmBoost: 0.25, word: 'ДУЭТ-УЛЬТА!' }
   ],
 
-  // Phase 3 (v11.3): All 9 Duo Ultimates configured for 16:9 4x4 frameless flipbooks
-  // Legacy 5x5 / 4x2 sheets auto-resolved seamlessly by cinema.js via naturalWidth/Height
+  // v19.3.0 Director Remaster S3: All 9 Duo Ultimates upgraded to 1440x617 21:9 HD Cinema Scenes + 2-Layer 4x2 VFX
   DUO_FLIPBOOKS: {
     ult_duo_hammer: {
-      asset: 'ult_duo_hammer',
-      cols: 4, rows: 4, frames: 16, fps: 11.5, impactFrame: 12,
-      legacyGrid: { w: 1600, h: 860, cols: 5, rows: 5, frames: 25, fps: 12.5, impactFrame: 19 },
+      asset: 'ult_duo_hammer', mode: 'hd_cinema', dur: 1.58, impactAt: 0.94,
+      vfxA: 'anim_hit_slash', vfxB: 'anim_shockwave_ring', tiltDir: -1,
       title: 'МОЛОТ И ПЛАМЯ'
     },
     ult_duo_anvil: {
-      asset: 'ult_duo_anvil',
-      cols: 4, rows: 4, frames: 16, fps: 11.5, impactFrame: 12,
-      legacyGrid: { w: 1280, h: 688, cols: 4, rows: 2, frames: 8, fps: 4.8, impactFrame: 4 },
+      asset: 'ult_duo_anvil', mode: 'hd_cinema', dur: 1.62, impactAt: 0.96,
+      vfxA: 'anim_anvil_upgrade', vfxB: 'anim_lightning_beam', tiltDir: 1,
       title: 'ВЕЧНАЯ НАКОВАЛЬНЯ'
     },
     ult_duo_storm: {
-      asset: 'ult_duo_storm',
-      cols: 4, rows: 4, frames: 16, fps: 11.5, impactFrame: 12,
-      legacyGrid: { w: 1280, h: 688, cols: 4, rows: 2, frames: 8, fps: 4.8, impactFrame: 4 },
+      asset: 'ult_duo_storm', mode: 'hd_cinema', dur: 1.58, impactAt: 0.94,
+      vfxA: 'anim_rx_thermal_shock', vfxB: 'anim_sky_thunder', tiltDir: -1,
       title: 'ОГНЕННЫЙ ШТОРМ'
     },
     ult_duo_bastion_storm: {
-      asset: 'ult_duo_bastion_storm',
-      cols: 4, rows: 4, frames: 16, fps: 11.5, impactFrame: 12,
+      asset: 'ult_duo_bastion_storm', mode: 'hd_cinema', dur: 1.58, impactAt: 0.94,
+      vfxA: 'anim_shield_dome', vfxB: 'anim_lightning_beam', tiltDir: 1,
       title: 'ГРОЗОВОЙ БАСТИОН'
     },
     ult_duo_valkyrie: {
-      asset: 'ult_duo_valkyrie',
-      cols: 4, rows: 4, frames: 16, fps: 11.5, impactFrame: 12,
+      asset: 'ult_duo_valkyrie', mode: 'hd_cinema', dur: 1.58, impactAt: 0.94,
+      vfxA: 'anim_ult_aura', vfxB: 'anim_hit_slash', tiltDir: -1,
       title: 'КРЫЛЬЯ ВОЗМЕЗДИЯ'
     },
     ult_duo_phoenix: {
-      asset: 'ult_duo_phoenix',
-      cols: 4, rows: 4, frames: 16, fps: 11.5, impactFrame: 12,
-      legacyGrid: { w: 1280, h: 688, cols: 4, rows: 2, frames: 8, fps: 4.8, impactFrame: 5 },
+      asset: 'ult_duo_phoenix', mode: 'hd_cinema', dur: 1.60, impactAt: 0.96,
+      vfxA: 'anim_resurrect_wings', vfxB: 'anim_heal_pillar', tiltDir: 1,
       title: 'РАССВЕТ ФЕНИКСА'
     },
     ult_duo_dragon: {
-      asset: 'ult_duo_dragon',
-      cols: 4, rows: 4, frames: 16, fps: 11.5, impactFrame: 12,
-      legacyGrid: { w: 1280, h: 688, cols: 4, rows: 2, frames: 8, fps: 4.8, impactFrame: 5 },
+      asset: 'ult_duo_dragon', mode: 'hd_cinema', dur: 1.60, impactAt: 0.95,
+      vfxA: 'anim_forge_fire', vfxB: 'anim_boss_rage_burst', tiltDir: -1,
       title: 'ПЛАМЯ ДРАКОНА'
     },
     ult_duo_colossus: {
-      asset: 'ult_duo_colossus',
-      cols: 4, rows: 4, frames: 16, fps: 11.5, impactFrame: 12,
+      asset: 'ult_duo_colossus', mode: 'hd_cinema', dur: 1.62, impactAt: 0.96,
+      vfxA: 'anim_shockwave_ring', vfxB: 'anim_armor_shatter', tiltDir: 1,
       title: 'КАТАКЛИЗМ КОЛОССОВ'
     },
     ult_duo_legend: {
-      asset: 'ult_duo_legend',
-      cols: 4, rows: 4, frames: 16, fps: 11.5, impactFrame: 12,
+      asset: 'ult_duo_legend', mode: 'hd_cinema', dur: 1.56, impactAt: 0.92,
+      vfxA: 'anim_hit_slash', vfxB: 'anim_ult_aura', tiltDir: -1,
       title: 'ЛЕГЕНДАРНЫЙ ДУЭТ'
     }
   },
@@ -285,18 +279,17 @@ Object.assign(FCL.CONFIG, {
   },
 
   SYNERGIES: [
-    { id: 'fire_front', name: 'Огненный Фронт', desc: '+15% урона по врагам с Горением (2+ огненных бойца)', check: 'fire' },
-    { id: 'iron_bastion', name: 'Стальной Бастион', desc: '+15% к силе Щитов и лечения (Бастион + Серафима/Крио)', check: 'bastion' },
-    { id: 'combo_storm', name: 'Шторм Комбо', desc: '+12% к урону всех КОМБО-детонаций (3+ разных класса)', check: 'diverse' },
+    { id: 'fire_front', name: 'Огненный Фронт', desc: '+15% по Горению • Каждый 3-й удар по горящему вызывает AoE ВЗРЫВ ШЛАКА (28% АТК, +10 Стиля)', check: 'fire' },
+    { id: 'iron_bastion', name: 'Стальной Бастион', desc: '+15% щит/хил • Блок щитом запускает КОНТР-МОЛОТ по врагу и +8 Ярости (1 раз в 2 хода врагов)', check: 'bastion' },
+    { id: 'combo_storm', name: 'Шторм Комбо', desc: '+12% КОМБО • Детонация бьёт цепью по врагам, даёт -1 КД герою и +18% хода самому медленному союзнику', check: 'diverse' },
     { id: 'colossus_council', name: 'Совет Колоссов', desc: '+12% АТК и +10 СКР всему отряду (2+ босса в отряде)', check: 'bosses' },
     { id: 'ash_wings', name: 'Крылья Пепла', desc: '+18% крит-урона и Сфера Пламени на старте боя (Дракон + Валькирия/Рагнар)', check: 'dragon' },
-    { id: 'elemental_lords', name: 'Повелители Стихий', desc: 'Все статусы держатся +1 ход и +15% шанса наложения (Искра + Алхимик/Серафима)', check: 'elemental' }
-,
-    { id: 'vanguard_forge', name: 'Авангард Горна', desc: '+18% урона Стихийных Реакций и +15% крит-урона (2+ из Вулкан/Вектор/Селена/Фрейя)', check: 'vanguard' },
-    { id: 'frost_eclipse', name: 'Ледяное Затмение', desc: '+16% урона по целям с Заморозкой/Меткой и +8 Ярости при крите (Фрейя + Селена/Искра/Крио)', check: 'frost_eclipse' },
+    { id: 'elemental_lords', name: 'Повелители Стихий', desc: 'Все статусы держатся +1 ход и +15% шанса наложения (Искра + Алхимик/Серафима)', check: 'elemental' },
+    { id: 'vanguard_forge', name: 'Авангард Горна', desc: '+18% Реакций • Наложение Метки запускает бесплатный ЗАЛП ДРОНА (45% АТК, +8 Ярости)', check: 'vanguard' },
+    { id: 'frost_eclipse', name: 'Ледяное Затмение', desc: '+16% по Заморозке/Метке • Крит вызывает ЛЕДЯНОЙ РАСКОЛ в соседа (32% АТК + Метка) и +8 Ярости', check: 'frost_eclipse' },
     { id: 'astral_axis', name: 'Ось Разлома', desc: '+15% урона Стихийных Реакций, +10% к стартовой Ярости и +10 СКР отряду (Архитектор + Колосс/Авангард)', check: 'astral_axis' },
     { id: 'pantheon_forge', name: 'Пантеон Первогорна', desc: '+18% к скорости набора Стиля и +12% крит-урона всему отряду (2+ Секретных Мифика)', check: 'pantheon_forge' },
-    { id: 'time_lords', name: 'Владыки Времени', desc: 'Старт волны: +20% шкалы хода отряду и -15% хода врагам (Хронос-0 + Вектор/Селена/Архитектор)', check: 'time_lords' },
+    { id: 'time_lords', name: 'Владыки Времени', desc: 'Старт: +20% хода отряду • Крит по врагу >=45% хода крадёт 22% хода, даёт +14% хода, -1 КД и +10 Ярости', check: 'time_lords' },
     { id: 'blood_ash', name: 'Кровь и Пепел', desc: 'При HP <65%: +18% шанса крита и +20% урона по Горящим (Морра + Рагнар/Дракон/Гефестион)', check: 'blood_ash' }
   ],
 

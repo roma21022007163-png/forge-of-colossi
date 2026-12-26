@@ -194,12 +194,22 @@ Object.assign(FCL.UI, {
         }
       }
 
-      // Widescreen 16:9 Illustration Stage
+      // Widescreen 21:9 HD Illustration Stage with Live Ken Burns + Embers/Ash Canvas!
       var stageEl = document.getElementById('sb-art-stage');
+      var kenEl = document.getElementById('sb-ken-bg');
       var bgUrl = A[entry.art] || A[entry.fallbackBg] || A.story_anvil || '';
       if (stageEl) {
-        stageEl.style.backgroundImage = 'linear-gradient(180deg, rgba(10,5,4,0.22) 0%, rgba(10,5,4,0.08) 52%, rgba(10,5,4,0.88) 100%), url(' + bgUrl + ')';
         stageEl.style.borderColor = entry.accent || '#e0a42b';
+      }
+      if (kenEl) {
+        kenEl.style.backgroundImage = 'url(' + bgUrl + ')';
+        kenEl.classList.remove('is-ken-alt');
+        if (curEntryIdx % 2 === 1) kenEl.classList.add('is-ken-alt');
+      } else if (stageEl) {
+        stageEl.style.backgroundImage = 'linear-gradient(180deg, rgba(10,5,4,0.22) 0%, rgba(10,5,4,0.08) 52%, rgba(10,5,4,0.88) 100%), url(' + bgUrl + ')';
+      }
+      if (self.startStoryModalFx) {
+        self.startStoryModalFx('sb-fx-canvas', 'story-book-modal', entry.accent || '#ffd84a', entry.art || '');
       }
       var tagEl = document.getElementById('sb-chapter-tag');
       if (tagEl) {
@@ -321,6 +331,7 @@ Object.assign(FCL.UI, {
           renderBook();
         } else {
           self.stopTypewriter();
+          if (self.stopStoryModalFx) self.stopStoryModalFx();
           modal.classList.remove('open');
         }
       };
@@ -330,12 +341,291 @@ Object.assign(FCL.UI, {
       bClose.onclick = function() {
         FCL.AUDIO.click();
         self.stopTypewriter();
+        if (self.stopStoryModalFx) self.stopStoryModalFx();
         modal.classList.remove('open');
       };
     }
 
-    renderBook();
     modal.classList.add('open');
+    renderBook();
+  },
+
+  _storyFxRaf: null,
+  _storyFxState: null,
+
+  stopStoryModalFx() {
+    if (this._storyFxRaf) {
+      cancelAnimationFrame(this._storyFxRaf);
+      this._storyFxRaf = null;
+    }
+    this._storyFxState = null;
+  },
+
+  // v19.4.0 Director Remaster S4: Living Embers, Ash & Elemental Motes for #story-book-modal & #cutscene-modal (0 per-frame gradients!)
+  startStoryModalFx(canvasId, modalId, accentHex, artKey) {
+    var cvs = document.getElementById(canvasId);
+    if (!cvs) return;
+    var ctx = cvs.getContext('2d');
+    if (!ctx) return;
+    var self = this;
+
+    var ak = String(artKey || '');
+    var mood = 'ember';
+    if (ak.indexOf('clue2') !== -1 || ak.indexOf('exile') !== -1 || ak.indexOf('cryo') !== -1 || accentHex === '#4ce8ff') mood = 'frost';
+    else if (ak.indexOf('ch6') !== -1 || ak.indexOf('void') !== -1 || ak.indexOf('astral') !== -1 || accentHex === '#c45cff') mood = 'astral';
+    else if (ak.indexOf('true_ending') !== -1 || ak.indexOf('epilogue') !== -1 || ak.indexOf('forgive') !== -1) mood = 'gold';
+
+    if (this._storyFxState && this._storyFxState.canvasId === canvasId && this._storyFxState.modalId === modalId) {
+      this._storyFxState.mood = mood;
+      this._storyFxState.accent = accentHex || '#ffd84a';
+      return;
+    }
+    this.stopStoryModalFx();
+
+    var s = 6192347;
+    function rnd() {
+      s = (s + 0x6D2B79F5) | 0;
+      var t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    var parts = [];
+    for (var i = 0; i < 28; i++) {
+      parts.push({
+        x: rnd(),
+        y: rnd(),
+        vx: (rnd() - 0.42) * 0.045,
+        vy: -(0.045 + rnd() * 0.085),
+        r: 1.4 + rnd() * 2.2,
+        ph: rnd() * 6.28,
+        isAsh: (i % 4 === 0)
+      });
+    }
+    this._storyFxState = { canvasId: canvasId, modalId: modalId, mood: mood, accent: accentHex || '#ffd84a', parts: parts, t: 0 };
+    var st = this._storyFxState;
+    var last = performance.now();
+
+    function getStamp(col) {
+      if (!self._storyFxStamps) self._storyFxStamps = {};
+      if (self._storyFxStamps[col]) return self._storyFxStamps[col];
+      var sc = document.createElement('canvas'); sc.width = 32; sc.height = 32;
+      var sx = sc.getContext('2d');
+      var sg = sx.createRadialGradient(16, 16, 1, 16, 16, 16);
+      sg.addColorStop(0, col);
+      sg.addColorStop(0.45, col);
+      sg.addColorStop(1, 'rgba(0,0,0,0)');
+      sx.fillStyle = sg; sx.fillRect(0, 0, 32, 32);
+      self._storyFxStamps[col] = sc;
+      return sc;
+    }
+
+    function drawFrame(dt) {
+      var host = cvs.parentElement;
+      if (!host) return;
+      var w = Math.max(160, host.clientWidth || 520);
+      var h = Math.max(96, host.clientHeight || 220);
+      var dpr = Math.min(1.5, window.devicePixelRatio || 1);
+      var tw = Math.round(w * dpr), th = Math.round(h * dpr);
+      if (cvs.width !== tw || cvs.height !== th) { cvs.width = tw; cvs.height = th; }
+      st.t += dt;
+
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      var m = st.mood;
+      var colGlow = m === 'frost' ? 'rgba(92,232,255,0.85)' : (m === 'astral' ? 'rgba(198,108,255,0.85)' : (m === 'gold' ? 'rgba(255,222,96,0.88)' : 'rgba(255,134,42,0.88)'));
+      var colCore = m === 'frost' ? '#e8fdff' : (m === 'astral' ? '#f6e4ff' : '#fffbe0');
+      var glowImg = getStamp(colGlow);
+
+      for (var i = 0; i < st.parts.length; i++) {
+        var p = st.parts[i];
+        var dvx = m === 'frost' ? (-Math.abs(p.vx) * 1.4 - 0.025) : (p.vx + Math.sin(st.t * 1.8 + p.ph) * 0.016);
+        var dvy = m === 'frost' ? (Math.abs(p.vy) * 0.65) : p.vy;
+        p.x += dvx * dt;
+        p.y += dvy * dt;
+        if (m === 'frost' && p.y > 1.04) { p.y = -0.04; p.x = (p.x + 0.37) % 1; }
+        else if (m !== 'frost' && p.y < -0.04) { p.y = 1.04; p.x = (p.x + 0.31) % 1; }
+        if (p.x < -0.03) p.x = 1.03; else if (p.x > 1.03) p.x = -0.03;
+
+        var px = p.x * w, py = p.y * h;
+        var fade = Math.min(1, Math.min((p.y + 0.02) * 5.5, (1.02 - p.y) * 5.5));
+        var twk = 0.48 + 0.52 * Math.sin(st.t * 4.4 + p.ph);
+        var al = Math.max(0, Math.min(0.92, fade * twk * 0.86));
+        if (al <= 0.04) continue;
+
+        if (p.isAsh && m !== 'gold') {
+          ctx.save();
+          ctx.globalAlpha = al * 0.62;
+          ctx.translate(px, py);
+          ctx.rotate(st.t * 1.6 + p.ph);
+          ctx.fillStyle = m === 'frost' ? '#b8f0ff' : '#1b1110';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.r * 1.65, p.r * 0.55, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          var hr = p.r * 3.6;
+          ctx.globalAlpha = al * 0.72;
+          ctx.drawImage(glowImg, px - hr, py - hr, hr * 2, hr * 2);
+          ctx.globalAlpha = al;
+          ctx.fillStyle = colCore;
+          ctx.beginPath();
+          ctx.arc(px, py, p.r * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    this._stepStoryModalFx = drawFrame;
+    drawFrame(0.016);
+
+    function tick(now) {
+      var mod = document.getElementById(st.modalId);
+      if (!self._storyFxState || !mod || !mod.classList.contains('open') || document.hidden) {
+        self._storyFxRaf = null;
+        return;
+      }
+      var dt = Math.min(0.05, Math.max(0.005, (now - last) / 1000));
+      last = now;
+      drawFrame(dt);
+      self._storyFxRaf = requestAnimationFrame(tick);
+    }
+    if (!this._storyFxVisBound && typeof document !== 'undefined') {
+      this._storyFxVisBound = true;
+      document.addEventListener('visibilitychange', function() {
+        if (document.hidden) {
+          if (self._storyFxRaf) { cancelAnimationFrame(self._storyFxRaf); self._storyFxRaf = null; }
+        } else if (self._storyFxState && !self._storyFxRaf) {
+          var mEl = document.getElementById(self._storyFxState.modalId);
+          if (mEl && mEl.classList.contains('open')) {
+            self.startStoryModalFx(self._storyFxState.canvasId, self._storyFxState.modalId, self._storyFxState.accent, '');
+          }
+        }
+      });
+    }
+    if (!document.hidden) {
+      this._storyFxRaf = requestAnimationFrame(tick);
+    }
+  },
+
+  stopPrologueFx() {
+    if (this._prFxRaf) {
+      cancelAnimationFrame(this._prFxRaf);
+      this._prFxRaf = null;
+    }
+    this._prFxActive = false;
+  },
+
+  startPrologueFx(accentCol) {
+    this.stopPrologueFx();
+    var cvs = document.getElementById('pr-fx-canvas');
+    if (!cvs) return;
+    var ctx = cvs.getContext('2d');
+    if (!ctx) return;
+    var self = this;
+    this._prFxCol = accentCol || '#f0a838';
+    this._prFxActive = true;
+
+    var w = Math.max(320, cvs.clientWidth || window.innerWidth || 844);
+    var h = Math.max(200, cvs.clientHeight || window.innerHeight || 390);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cvs.width = Math.round(w * dpr);
+    cvs.height = Math.round(h * dpr);
+
+    // Pre-allocated zero-GC particle pool (26 embers + 14 dark ash flakes)
+    var pts = [];
+    for (var i = 0; i < 40; i++) {
+      var isAsh = (i >= 26);
+      pts.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: (isAsh ? -14 : 6) + (Math.random() - 0.5) * 18,
+        vy: isAsh ? (12 + Math.random() * 18) : -(18 + Math.random() * 34),
+        r: isAsh ? (1.8 + Math.random() * 2.4) : (1.1 + Math.random() * 2.1),
+        ph: Math.random() * 6.28,
+        ash: isAsh
+      });
+    }
+    var lastTs = performance.now();
+    var elapsed = 0;
+
+    function tick(ts) {
+      if (!self._prFxActive) return;
+      var modalEl = document.getElementById('prologue-modal');
+      if (!modalEl || !modalEl.classList.contains('open')) {
+        self.stopPrologueFx();
+        return;
+      }
+      var dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+      elapsed += dt;
+
+      var cw = Math.max(320, cvs.clientWidth || w);
+      var ch = Math.max(200, cvs.clientHeight || h);
+      if (Math.abs(cw - w) > 2 || Math.abs(ch - h) > 2) {
+        w = cw; h = ch;
+        cvs.width = Math.round(w * dpr);
+        cvs.height = Math.round(h * dpr);
+      }
+
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      var col = self._prFxCol || '#f0a838';
+      for (var p = 0; p < pts.length; p++) {
+        var pt = pts[p];
+        pt.x += (pt.vx + Math.sin(elapsed * 1.4 + pt.ph) * 9) * dt;
+        pt.y += pt.vy * dt;
+        if (pt.y < -12) { pt.y = h + 10; pt.x = Math.random() * w; }
+        if (pt.y > h + 12) { pt.y = -10; pt.x = Math.random() * w; }
+        if (pt.x < -12) pt.x = w + 10;
+        if (pt.x > w + 12) pt.x = -10;
+
+        // Keep center face/dialogue zone softer so text stays razor-sharp
+        var edgeK = 0.38 + 0.62 * Math.min(1, Math.abs(pt.x / w - 0.5) * 2.0);
+        if (pt.ash) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = 0.42 * edgeK;
+          ctx.translate(pt.x, pt.y);
+          ctx.rotate(elapsed * 1.3 + pt.ph);
+          ctx.fillStyle = '#120806';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, pt.r * 1.3, pt.r * 0.48, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          var tw = 0.45 + 0.55 * Math.sin(elapsed * 5.6 + pt.ph);
+          var ang = Math.atan2(pt.vy, pt.vx);
+          var sLen = 2.6 + pt.r * 2.2;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.78 * edgeK * tw;
+          ctx.translate(pt.x, pt.y);
+          ctx.rotate(ang);
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.moveTo(sLen, 0);
+          ctx.lineTo(0, pt.r * 0.36);
+          ctx.lineTo(-sLen * 0.8, 0);
+          ctx.lineTo(0, -pt.r * 0.36);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#fff6d6';
+          ctx.fillRect(-0.5, -0.5, sLen * 0.45, 1.0);
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+      self._prFxRaf = requestAnimationFrame(tick);
+    }
+    this._prFxRaf = requestAnimationFrame(tick);
   },
 
   openPrologue(replay) {
@@ -344,6 +634,7 @@ Object.assign(FCL.UI, {
     var modal = document.getElementById('prologue-modal');
     var box = document.getElementById('pr-box');
     var idx = 0;
+    var lastBgKey = '';
     var self = this;
 
     // Preload all Prologue backgrounds & Mentor emotion sheet immediately so zero black screen!
@@ -357,13 +648,17 @@ Object.assign(FCL.UI, {
       var A = (FCL.CONFIG && FCL.CONFIG.ASSETS) || {};
       var bgUrl = A[s.bg] || A.story_anvil || A.bg_lava || '';
       var bgLayer = document.getElementById('pr-bg-layer');
+      self._prFxCol = s.accent || '#f0a838';
       if (bgLayer && bgUrl) {
         bgLayer.style.backgroundImage = 'url(' + bgUrl + ')';
-        bgLayer.classList.remove('is-drift');
-        void bgLayer.offsetWidth;
-        bgLayer.classList.add('is-drift');
+        if (s.bg !== lastBgKey) {
+          lastBgKey = s.bg || '';
+          bgLayer.classList.remove('is-drift', 'is-fade-in');
+          void bgLayer.offsetWidth;
+          bgLayer.classList.add('is-drift', 'is-fade-in');
+        }
       } else if (bgUrl) {
-        box.style.backgroundImage = 'linear-gradient(180deg, rgba(10,6,5,0.34), rgba(8,4,4,0.88)), url(' + bgUrl + ')';
+        box.style.backgroundImage = 'linear-gradient(180deg, rgba(10,6,5,0.42), rgba(8,4,4,0.92)), url(' + bgUrl + ')';
       }
 
       document.getElementById('pr-kicker').textContent = 'ПРОЛОГ • ' + s.title;
@@ -436,6 +731,7 @@ Object.assign(FCL.UI, {
         renderSlide();
       } else {
         self.stopTypewriter();
+        self.stopPrologueFx();
         modal.classList.remove('open');
         self.startPrologueBattle(replay);
       }
@@ -444,6 +740,7 @@ Object.assign(FCL.UI, {
       FCL.AUDIO.init();
       FCL.AUDIO.click();
       self.stopTypewriter();
+      self.stopPrologueFx();
       modal.classList.remove('open');
       if (!FCL.STATE.meta.prologueDone) {
         FCL.STATE.meta.prologueDone = true;
@@ -455,6 +752,7 @@ Object.assign(FCL.UI, {
 
     renderSlide();
     modal.classList.add('open');
+    self.startPrologueFx((slides[0] && slides[0].accent) || '#f0a838');
   },
 
   startPrologueBattle(replay) {
@@ -495,8 +793,14 @@ Object.assign(FCL.UI, {
     var self = this;
     var modal = document.getElementById('cutscene-modal');
     var box = document.getElementById('cs-box');
+    var csKen = document.getElementById('cs-ken-bg');
     var csArtUrl = (intro.art && FCL.CONFIG.ASSETS[intro.art]) ? FCL.CONFIG.ASSETS[intro.art] : FCL.CONFIG.ASSETS[intro.bg];
-    box.style.backgroundImage = 'linear-gradient(180deg, rgba(16,9,6,0.40), rgba(12,7,5,0.90)), url(' + csArtUrl + ')';
+    if (csKen) {
+      csKen.style.backgroundImage = 'url(' + csArtUrl + ')';
+      box.style.backgroundImage = 'none';
+    } else {
+      box.style.backgroundImage = 'linear-gradient(180deg, rgba(16,9,6,0.40), rgba(12,7,5,0.90)), url(' + csArtUrl + ')';
+    }
     var rawBossTitle = String(intro.bossName || '');
     var titlePrefix = opts.isOutro ? (rawBossTitle.indexOf('ЭПИЛОГ') === 0 ? '' : 'ЭПИЛОГ • ') : 'БОСС ГЛАВЫ • ';
     document.getElementById('cs-title').textContent = titlePrefix + rawBossTitle;
@@ -538,6 +842,7 @@ Object.assign(FCL.UI, {
         FCL.STATE.meta.endingChoice = 'forgive';
         FCL.STATE.save();
         self.syncTopBar();
+        if (self.stopStoryModalFx) self.stopStoryModalFx();
         modal.classList.remove('open');
         self.showToast('Титул: ХРАНИТЕЛЬ ПЛАМЕНИ — Бастион: «Старик выстоит. Вместе отстроим Верхнюю Кузню.»', '#ffd826');
         if (onDone) onDone();
@@ -547,6 +852,7 @@ Object.assign(FCL.UI, {
         FCL.STATE.meta.endingChoice = 'exile';
         FCL.STATE.save();
         self.syncTopBar();
+        if (self.stopStoryModalFx) self.stopStoryModalFx();
         modal.classList.remove('open');
         self.showToast('Титул: ЖЕЛЕЗНЫЙ СУДЬЯ — Бастион: «Справедливо. Больше никто не будет врать у Горна.»', '#4ce8ff');
         if (onDone) onDone();
@@ -556,6 +862,7 @@ Object.assign(FCL.UI, {
       document.getElementById('btn-cs-go').onclick = function() {
         if (!opts.isOutro) FCL.AUDIO.playBuf('horn', 0.45, 1.0);
         else FCL.AUDIO.click();
+        if (self.stopStoryModalFx) self.stopStoryModalFx();
         modal.classList.remove('open');
         if (onDone) onDone();
       };
@@ -572,6 +879,9 @@ Object.assign(FCL.UI, {
       }
     }
     modal.classList.add('open');
+    if (this.startStoryModalFx) {
+      this.startStoryModalFx('cs-fx-canvas', 'cutscene-modal', intro.accent || '#ffd84a', intro.art || intro.bg || '');
+    }
   },
 
   openHelpModal(tab) {

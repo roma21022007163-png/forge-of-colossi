@@ -150,7 +150,8 @@ Object.assign(FCL.UI, {
         if (blv) blv.addEventListener('click', function(ev) {
           ev.stopPropagation();
           if (FCL.STATE.levelUpHero(cfg.id)) {
-            FCL.AUDIO.upgrade();
+            var upSt = FCL.STATE.getHeroState(cfg.id);
+            if (FCL.AUDIO.upgradePop) FCL.AUDIO.upgradePop(Boolean(upSt && upSt.lv % 5 === 0)); else FCL.AUDIO.upgrade();
             self.showToast('▲ ' + cfg.name + ' → УР. ' + FCL.STATE.getHeroState(cfg.id).lv + '!', '#8affb8');
             self.syncTopBar(); self.renderRoster();
           }
@@ -292,7 +293,7 @@ Object.assign(FCL.UI, {
     var vHr = document.getElementById('view-hero');
     if (vHr) {
       var hrBg = FCL.CONFIG.ASSETS.ui_bg_hero || FCL.CONFIG.ASSETS.bg_lair || FCL.CONFIG.ASSETS.bg_lava;
-      vHr.style.backgroundImage = 'linear-gradient(180deg, rgba(10,6,5,0.68) 0%, rgba(10,6,4,0.86) 100%), url(' + hrBg + ')';
+      vHr.style.backgroundImage = 'linear-gradient(180deg, rgba(10,6,5,0.28) 0%, rgba(10,6,4,0.44) 52%, rgba(10,6,4,0.68) 100%), url(' + hrBg + ')';
     }
     var cfg = FCL.STATE.getHeroCfg(this.curHeroId);
     var st = FCL.STATE.getHeroState(this.curHeroId);
@@ -398,6 +399,7 @@ Object.assign(FCL.UI, {
           var prevS2 = st.unlocked ? FCL.STATE.calcHeroStats(cfg.id) : null;
           var res = FCL.STATE.unlockOrStarUpHero(cfg.id);
           if (res) {
+            if (self.triggerAnvilUpgradeBurst) self.triggerAnvilUpgradeBurst();
             self.syncTopBar();
             self.renderHeroDetail();
             self.openHeroReveal(cfg.id, res === 'unlocked' ? 'unlock' : 'star', prevS2);
@@ -427,6 +429,7 @@ Object.assign(FCL.UI, {
         var prevLv = prevSt.effLv || st.lv;
         var got = FCL.STATE.levelUpHeroMulti(cfg.id, 5);
         if (got > 0) {
+          if (self.triggerAnvilUpgradeBurst) self.triggerAnvilUpgradeBurst();
           var newSt = FCL.STATE.calcHeroStats(cfg.id);
           var dHp = Math.max(0, newSt.hp - prevSt.hp);
           var dAtk = Math.max(0, newSt.atk - prevSt.atk);
@@ -450,6 +453,7 @@ Object.assign(FCL.UI, {
         var prevSt = FCL.STATE.calcHeroStats(cfg.id);
         var prevLv = prevSt.effLv || st.lv;
         if (FCL.STATE.levelUpHero(cfg.id)) {
+          if (self.triggerAnvilUpgradeBurst) self.triggerAnvilUpgradeBurst();
           var newSt = FCL.STATE.calcHeroStats(cfg.id);
           var dHp = Math.max(0, newSt.hp - prevSt.hp);
           var dAtk = Math.max(0, newSt.atk - prevSt.atk);
@@ -945,6 +949,15 @@ Object.assign(FCL.UI, {
       : (FCL.CONFIG.ASSETS[cfg.asset + '_atk'] ? (cfg.asset + '_atk') : idleKey);
     var idleImg = this._loadHeroFxImg(idleKey);
     var atkImg = this._loadHeroFxImg(atkKey);
+    var pedRuneImg = this._loadHeroFxImg('anim_pedestal_rune');
+    var tapSlashImg = this._loadHeroFxImg('anim_hit_slash');
+    var mythicShimImg = cfg.isMythic ? this._loadHeroFxImg('anim_mythic_shimmer') : null;
+    var elemAuraKey = (cfg.id === 'iskra' || cfg.id === 'cryo_colossus' || cfg.id === 'freya')
+      ? 'anim_aura_freeze'
+      : ((cfg.id === 'void_lord' || cfg.id === 'astral_architect' || cfg.id === 'selena' || cfg.id === 'morra')
+        ? 'anim_void_portal'
+        : ((cfg.id === 'alchemist') ? 'anim_aura_poison' : (cfg.isMythic ? 'anim_ult_aura' : 'anim_forge_fire')));
+    var elemAuraImg = this._loadHeroFxImg(elemAuraKey);
     var unlocked = Boolean(st && st.unlocked);
 
     // Build deterministic 18-spark ambient elemental mote pool
@@ -1069,25 +1082,31 @@ Object.assign(FCL.UI, {
       ctx.globalAlpha = 0.34 + pedPulse * 0.14 + hs.flash * 0.32;
       ctx.drawImage(stMain, cx - w * 0.32, footY - 26, w * 0.64, 42);
 
-      ctx.translate(cx, footY - 2);
-      ctx.scale(1, 0.28);
-      ctx.rotate(hs.t * 0.45);
-      ctx.strokeStyle = hs.col;
-      ctx.lineWidth = 2.6;
-      ctx.globalAlpha = 0.52 + pedPulse * 0.22;
-      ctx.beginPath();
-      ctx.arc(0, 0, Math.min(w * 0.27, 86), 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.rotate(-hs.t * 0.9);
-      ctx.strokeStyle = hs.col2;
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([12, 10]);
-      ctx.globalAlpha = 0.45 + pedPulse * 0.18;
-      ctx.beginPath();
-      ctx.arc(0, 0, Math.min(w * 0.21, 66), 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      var activePedSheet = (hs.isMythic && mythicShimImg && mythicShimImg.complete && mythicShimImg.naturalWidth > 0) ? mythicShimImg : pedRuneImg;
+      if (activePedSheet && activePedSheet.complete && activePedSheet.naturalWidth > 0) {
+        var prW = Math.min(w * 0.68, 220);
+        var prH = prW * 0.66;
+        var pcw = activePedSheet.naturalWidth * 0.25, pch = activePedSheet.naturalHeight * 0.5;
+        var pRaw = (hs.t * 10) % 8;
+        var pf0 = Math.floor(pRaw) & 7, pf1 = (pf0 + 1) & 7, pFr = pRaw - Math.floor(pRaw);
+        var pAl = 0.72 + pedPulse * 0.20 + hs.flash * 0.25;
+        ctx.globalAlpha = Math.min(1, pAl * (1 - pFr * 0.42));
+        ctx.drawImage(activePedSheet, (pf0 & 3) * pcw, (pf0 >> 2) * pch, pcw, pch, cx - prW * 0.5, footY - prH * 0.56, prW, prH);
+        if (pFr > 0.06) {
+          ctx.globalAlpha = Math.min(1, pAl * pFr * 0.62);
+          ctx.drawImage(activePedSheet, (pf1 & 3) * pcw, (pf1 >> 2) * pch, pcw, pch, cx - prW * 0.5, footY - prH * 0.56, prW, prH);
+        }
+      } else {
+        ctx.translate(cx, footY - 2);
+        ctx.scale(1, 0.28);
+        ctx.rotate(hs.t * 0.45);
+        ctx.strokeStyle = hs.col;
+        ctx.lineWidth = 2.6;
+        ctx.globalAlpha = 0.52 + pedPulse * 0.22;
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.min(w * 0.27, 86), 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
 
       // 2. Hero Sprite with 12-Strip Breathing + Instant Tap-to-Strike _atk Pose!
@@ -1110,12 +1129,30 @@ Object.assign(FCL.UI, {
           drawH = Math.round(drawW / Math.max(0.2, asp));
         }
 
-        // Subtle colored rim glow behind hero
+        // v19.4.0 Director Remaster S4: Layered Elemental Showcase Aura (Dual Glow + Animated 4x2 Elemental Sheet!)
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = 0.26 + pedPulse * 0.10 + strikeEase * 0.34;
-        var auraR = Math.max(drawW, drawH) * 0.54;
-        ctx.drawImage(stMain, cx - auraR, (footY - drawH * 0.50) - auraR, auraR * 2, auraR * 2);
+        var auraY = footY - drawH * 0.48;
+        var auraR = Math.max(drawW, drawH) * 0.62;
+        ctx.globalAlpha = 0.36 + pedPulse * 0.16 + strikeEase * 0.32;
+        ctx.drawImage(stMain, cx - auraR, auraY - auraR, auraR * 2, auraR * 2);
+        var altR = auraR * (0.72 + pedPulse * 0.10);
+        ctx.globalAlpha = 0.24 + (1 - pedPulse) * 0.14 + strikeEase * 0.24;
+        ctx.drawImage(stAlt, cx - altR, auraY - altR * 0.92, altR * 2, altR * 1.84);
+        if (elemAuraImg && elemAuraImg.complete && elemAuraImg.naturalWidth > 0) {
+          var eaW = Math.min(w * 0.86, drawW * 1.48);
+          var eaH = Math.min(h * 0.92, drawH * 1.18);
+          var ecw = elemAuraImg.naturalWidth * 0.25, ech = elemAuraImg.naturalHeight * 0.5;
+          var eRaw = (hs.t * 9.5) % 8;
+          var ef0 = Math.floor(eRaw) & 7, ef1 = (ef0 + 1) & 7, eFr = eRaw - Math.floor(eRaw);
+          var eAl = (hs.isMythic ? 0.54 : 0.42) + pedPulse * 0.14 + strikeEase * 0.28;
+          ctx.globalAlpha = Math.min(0.92, eAl * (1 - eFr * 0.40));
+          ctx.drawImage(elemAuraImg, (ef0 & 3) * ecw, (ef0 >> 2) * ech, ecw, ech, cx - eaW * 0.5, auraY - eaH * 0.50, eaW, eaH);
+          if (eFr > 0.08) {
+            ctx.globalAlpha = Math.min(0.92, eAl * eFr * 0.58);
+            ctx.drawImage(elemAuraImg, (ef1 & 3) * ecw, (ef1 >> 2) * ech, ecw, ech, cx - eaW * 0.5, auraY - eaH * 0.50, eaW, eaH);
+          }
+        }
         ctx.restore();
 
         // Elastic breathing + tap strike transform (boots stay planted!)
@@ -1132,56 +1169,44 @@ Object.assign(FCL.UI, {
         var waveAmp = useAtk ? 2.4 : (hs.isMythic ? 2.0 : 1.5);
         self._drawHeroStrips(ctx, curImg, -drawW * ancX, -drawH, drawW, drawH, bendPx, waveAmp, hs.t * (useAtk ? 6.5 : 3.0));
         ctx.restore();
-
-        // 3. Diagonal Elemental Weapon Slash Arc + Impact Cross-Flare during Tap-Strike!
-        if (hs.strikeT > 0.14) {
-          var slP = Math.min(1, (hs.strikeMax - hs.strikeT) / 0.36);
-          var slA = Math.sin(slP * Math.PI);
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.translate(cx + 8 * hs.slashDir, footY - drawH * 0.54);
-          ctx.rotate((-0.42 + slP * 0.35) * hs.slashDir);
-          ctx.scale(hs.slashDir, 1);
-          ctx.globalAlpha = slA * 0.86;
-          ctx.strokeStyle = hs.col;
-          ctx.lineWidth = 8 * slA + 2;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.arc(-14, 16, Math.min(w * 0.28, 74), -1.15, 0.58);
-          ctx.stroke();
-          ctx.strokeStyle = '#fff9e6';
-          ctx.lineWidth = 3.2 * slA + 1;
-          ctx.beginPath();
-          ctx.arc(-14, 16, Math.min(w * 0.28, 74), -1.02, 0.45);
-          ctx.stroke();
-
-          // Sharp anime impact cross-star at strike apex
-          var starR = 26 * slA;
-          ctx.fillStyle = '#fffbe6';
-          ctx.beginPath();
-          ctx.moveTo(46 - starR, -12); ctx.lineTo(46 + starR, -12);
-          ctx.moveTo(46, -12 - starR * 0.72); ctx.lineTo(46, -12 + starR * 0.72);
-          ctx.lineWidth = 2.4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-          ctx.restore();
-        }
       }
 
       // 3.5. Vertical Molten Anvil Strike Beam on Upgrade!
+      if (hs.strikeT > 0.02 && tapSlashImg && tapSlashImg.complete && tapSlashImg.naturalWidth > 0) {
+        var spT = 1 - hs.strikeT / Math.max(0.01, hs.strikeMax);
+        var sfi = Math.min(7, Math.floor(spT * 8));
+        var tcw = tapSlashImg.naturalWidth * 0.25, tch = tapSlashImg.naturalHeight * 0.5;
+        var tsSz = Math.min(w, h) * 0.72;
+        ctx.save();
+        ctx.translate(cx + 18, footY - h * 0.40);
+        ctx.scale(hs.slashDir || 1, 1);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.max(0, 1 - spT * 0.65);
+        ctx.drawImage(tapSlashImg, (sfi & 3) * tcw, (sfi >> 2) * tch, tcw, tch, -tsSz * 0.5, -tsSz * 0.5, tsSz, tsSz);
+        ctx.restore();
+      }
       if (hs.beamT > 0) {
         var bp = hs.beamT / Math.max(0.01, hs.beamMax || 0.44);
         var bCol = hs.beamCol || '#ffd84a';
         var bW = (24 + bp * 58);
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        var bg = ctx.createLinearGradient(cx - bW, 0, cx + bW, 0);
-        bg.addColorStop(0, 'rgba(255,216,74,0)');
-        bg.addColorStop(0.32, bCol + '99');
-        bg.addColorStop(0.5, '#fffbe6');
-        bg.addColorStop(0.68, bCol + '99');
-        bg.addColorStop(1, 'rgba(255,216,74,0)');
+        if (!self._heroBeamStamps) self._heroBeamStamps = {};
+        var bSt = self._heroBeamStamps[bCol];
+        if (!bSt) {
+          var bc = document.createElement('canvas'); bc.width = 64; bc.height = 8;
+          var bx = bc.getContext('2d');
+          var bg = bx.createLinearGradient(0, 0, 64, 0);
+          bg.addColorStop(0, 'rgba(255,216,74,0)');
+          bg.addColorStop(0.32, bCol + '99');
+          bg.addColorStop(0.5, '#fffbe6');
+          bg.addColorStop(0.68, bCol + '99');
+          bg.addColorStop(1, 'rgba(255,216,74,0)');
+          bx.fillStyle = bg; bx.fillRect(0, 0, 64, 8);
+          bSt = self._heroBeamStamps[bCol] = bc;
+        }
         ctx.globalAlpha = Math.min(0.92, bp * 1.15);
-        ctx.fillStyle = bg;
-        ctx.fillRect(cx - bW, 0, bW * 2, footY + 6);
+        ctx.drawImage(bSt, cx - bW, 0, bW * 2, footY + 6);
         // Anvil floor flare burst
         ctx.globalAlpha = bp * 0.85;
         var stBeam = self._getUiGlowStamp(bCol);
@@ -1327,7 +1352,7 @@ Object.assign(FCL.UI, {
     drawFrame(0.016);
 
     function tick(now) {
-      if (self.curScreen !== 'hero' || !document.body.contains(cvs)) {
+      if (self.curScreen !== 'hero' || !document.body.contains(cvs) || document.hidden) {
         self._heroFxRaf = null;
         return;
       }
@@ -1370,9 +1395,9 @@ Object.assign(FCL.UI, {
     stage.classList.toggle('has-drawer', Boolean(this.baseSelBld || this.baseSmeltOpen || this.baseOrderOpen));
 
     var pinMeta = {
-      bastion: { x: 16, y: 58, ico: 'cls_steel', col: '#4ce8ff' },
-      spire:   { x: 36, y: 35, ico: 'ether_eye', col: '#70e8ff' },
-      forge:   { x: 62, y: 38, ico: 'anvil',     col: '#ff942e' },
+      bastion: { x: 16, y: 62, ico: 'cls_steel', col: '#4ce8ff' },
+      spire:   { x: 46, y: 34, ico: 'ether_eye', col: '#70e8ff' },
+      forge:   { x: 66, y: 46, ico: 'anvil',     col: '#ff942e' },
       mine:    { x: 84, y: 58, ico: 'gold',      col: '#ffd84a' }
     };
 
@@ -1516,20 +1541,10 @@ Object.assign(FCL.UI, {
       var ordIco = curOrd0 ? curOrd0.ico : 'crown';
       var ordCol = curOrd0 ? curOrd0.col : '#ffd84a';
       bottomHtml =
-        '<div class="base-bottom-dock">' +
+        '<div class="base-bottom-dock is-clean-citadel">' +
           '<div class="base-dock-left">' +
-            '<button type="button" class="cbtn base-forged-btn base-order-btn" id="btn-base-order-open">' +
-              '<i class="bf-gem" style="background:' + ordCol + '"></i>' + FCL.ICONS.get(ordIco, 'ico-xs') + ' <span>' + ordLbl + '</span>' +
-            '</button>' +
-            '<button type="button" class="cbtn base-packs-btn is-art-gold-cta" id="btn-base-packs-open">' +
-              '<img class="cta-art-bg" src="assets/ui/forged_btn_gold.webp" alt="" draggable="false">' +
-              '<span class="cta-art-inner">' + FCL.ICONS.get('star', 'ico-xs') + ' <b>ПАКИ</b></span>' +
-            '</button>' +
-            '<button type="button" class="cbtn base-forged-btn base-cards-btn" id="btn-base-cards-open">' +
-              FCL.ICONS.get('art_compass', 'ico-xs') + ' <span>КОЛОДА</span>' +
-            '</button>' +
-            '<button type="button" class="cbtn base-forged-btn base-smelt-open-btn' + (anySmelt ? ' has-ready' : '') + '" id="btn-base-smelt-open">' +
-              FCL.ICONS.get('ember', 'ico-xs') + ' <span>ТИГЕЛЬ</span>' + (anySmelt ? '<i class="bpin-dot">!</i>' : '') +
+            '<button type="button" class="cbtn base-forged-btn base-forge-jump-btn' + (anySmelt ? ' has-ready' : '') + '" id="btn-base-to-forge" title="Паки, Колода, Орден и Тигель перенесены в Кузню">' +
+              FCL.ICONS.get('anvil', 'ico-xs') + ' <span>В КУЗНЮ: ПАКИ • КОЛОДА • ТИГЕЛЬ ›</span>' + (anySmelt ? '<i class="bpin-dot">!</i>' : '') +
             '</button>' +
           '</div>' +
           '<div class="base-tribute-box is-forged-tribute' + (tribGold > 0 ? ' is-ready' : ' is-empty') + '">' +
@@ -1576,7 +1591,7 @@ Object.assign(FCL.UI, {
           '<img class="base-crest-thumb" src="' + FCL.CONFIG.ASSETS[crestKey] + '" alt="">' +
           '<span>' + stageName + ' • УР. ' + totalLv + '/' + maxTotalLv + '</span>' +
         '</div>' +
-        (resLv > 0 ? ('<div class="base-res-pill is-forged-top" title="Резонанс Шпиля поднимает слабых героев до Ур.' + resLv + ' (предел: Ур.' + ((m.base.spire || 1) * 6) + ')">' + FCL.ICONS.get('ether_eye', 'ico-xs') + ' <span>СИНХР. УР.' + resLv + ' <em>(до ' + ((m.base.spire || 1) * 6) + ')</em></span></div>') : '<div class="base-hint-pill is-forged-top">Выбери здание Цитадели для возведения</div>') +
+        (resLv > 0 ? ('<div class="base-res-pill is-forged-top" title="Резонанс Шпиля поднимает слабых героев до Ур.' + resLv + ' (предел: Ур.' + ((m.base.spire || 1) * 6) + ')">' + FCL.ICONS.get('ether_eye', 'ico-xs') + ' <span>СИНХР. УР.' + resLv + ' <em>(до ' + ((m.base.spire || 1) * 6) + ')</em></span></div>') : '') +
         (choicePerk ? ('<button type="button" class="base-choice-pill is-' + choicePerk.id + '" id="btn-base-choice-perk" title="' + choicePerk.short + '">' + FCL.ICONS.get(choicePerk.id === 'forgive' ? 'ember' : 'anvil', 'ico-xs') + ' <span>' + choicePerk.name.toUpperCase() + '</span></button>') : '') +
         '<button type="button" class="cbtn cbtn-gold base-dps-btn" id="btn-base-dummy" title="Тест отряда, пресетов и стихийных реакций на 10 ходов">' + FCL.ICONS.get('swords', 'ico-xs') + ' ПОЛИГОН DPS' + ((m.bestDummyDmg || 0) > 0 ? (' • ' + (m.bestDummyDmg >= 1000 ? (m.bestDummyDmg / 1000).toFixed(1) + 'K' : m.bestDummyDmg)) : '') + '</button>' +
       '</div>' +
@@ -1650,6 +1665,14 @@ Object.assign(FCL.UI, {
       });
     }
 
+    var btnToForge = document.getElementById('btn-base-to-forge');
+    if (btnToForge) {
+      btnToForge.addEventListener('click', function() {
+        FCL.AUDIO.click();
+        self._shopHubTab = 'packs';
+        self.go('shop');
+      });
+    }
     var btnOrdOpen = document.getElementById('btn-base-order-open');
     if (btnOrdOpen) {
       btnOrdOpen.addEventListener('click', function() {
@@ -1691,6 +1714,7 @@ Object.assign(FCL.UI, {
         var bCfg = FCL.CONFIG.BASE_BUILDINGS.find(function(x) { return x.id === bid; });
         var prevLv = m.base[bid] || 0;
         if (FCL.STATE.upgradeBaseBuilding(bid)) {
+          if (self.triggerAnvilUpgradeBurst) self.triggerAnvilUpgradeBurst();
           var newLv = prevLv + 1;
           var posMap = { bastion: { x: 0.18, y: 0.55, col: '#4ce8ff' }, spire: { x: 0.36, y: 0.30, col: '#70e8ff' }, forge: { x: 0.66, y: 0.45, col: '#ff942e' }, mine: { x: 0.83, y: 0.53, col: '#ffd84a' } };
           var bpPos = posMap[bid] || { x: 0.50, y: 0.45, col: '#ffd84a' };
@@ -1761,44 +1785,164 @@ Object.assign(FCL.UI, {
   },
 
   _baseFxRaf: null,
+  _basePropImgs: null,
+  _baseGlowStamps: null,
+  _baseTapHandler: null,
 
   stopBaseFx() {
     if (this._baseFxRaf) {
       cancelAnimationFrame(this._baseFxRaf);
       this._baseFxRaf = null;
     }
+    this._stepBaseFx = null;
+    if (this._baseTapHandler) {
+      var stg = document.getElementById('base-map-stage');
+      if (stg) stg.removeEventListener('pointerdown', this._baseTapHandler);
+      this._baseTapHandler = null;
+    }
   },
 
-  // Phase 4 (v11.4): Living Citadel Ambient Canvas (Lava Sparks, Spire Resonance Rings, Bastion Torches, Treasury Glints)
+  _ensureBaseProps() {
+    if (!this._basePropImgs) {
+      this._basePropImgs = {};
+      var keys = ['prop_hanging_brazier', 'prop_forge_flame', 'prop_forge_gear', 'prop_spire_crystal', 'prop_spire_ring', 'anim_forge_fire', 'anim_void_portal', 'anim_citadel_crystal', 'anim_citadel_gear', 'anim_lava_fall', 'anim_hanging_brazier'];
+      var A = (FCL.CONFIG && FCL.CONFIG.ASSETS) || {};
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        var im = new Image();
+        im.src = A[k] || ('assets/sprites/vfx/' + k + '.webp');
+        this._basePropImgs[k] = im;
+      }
+    }
+    if (!this._baseGlowStamps) {
+      this._baseGlowStamps = {};
+      var defs = {
+        cyan:   ['rgba(128, 246, 255, 0.85)', 'rgba(56, 200, 255, 0.34)'],
+        orange: ['rgba(255, 186, 68, 0.85)',  'rgba(255, 86, 22, 0.34)'],
+        blue:   ['rgba(96, 228, 255, 0.82)',  'rgba(32, 136, 255, 0.28)'],
+        gold:   ['rgba(255, 228, 108, 0.84)', 'rgba(224, 148, 24, 0.28)']
+      };
+      var dKeys = Object.keys(defs);
+      for (var di = 0; di < dKeys.length; di++) {
+        var dk = dKeys[di];
+        var c = document.createElement('canvas');
+        c.width = 64; c.height = 64;
+        var gctx = c.getContext('2d');
+        if (gctx) {
+          var gr = gctx.createRadialGradient(32, 32, 2, 32, 32, 31);
+          gr.addColorStop(0, defs[dk][0]);
+          gr.addColorStop(0.48, defs[dk][1]);
+          gr.addColorStop(1, 'rgba(0,0,0,0)');
+          gctx.fillStyle = gr;
+          gctx.fillRect(0, 0, 64, 64);
+        }
+        this._baseGlowStamps[dk] = c;
+      }
+    }
+  },
+
+  // Stage 3 (v18.5.19): Living Citadel Diorama Canvas — 0 per-frame gradients, real painted animated props!
   startBaseFx(meta) {
     this.stopBaseFx();
     var cvs = document.getElementById('base-fx-canvas');
     if (!cvs) return;
     var ctx = cvs.getContext('2d');
     if (!ctx) return;
+    this._ensureBaseProps();
     var self = this;
-    var spireLv = (meta && meta.base && meta.base.spire) || 0;
-    var forgeLv = (meta && meta.base && meta.base.forge) || 0;
-    var mineLv  = (meta && meta.base && meta.base.mine) || 0;
+    var props = this._basePropImgs;
+    var glows = this._baseGlowStamps;
 
+    var spireLv   = (meta && meta.base && meta.base.spire) || 0;
+    var forgeLv   = (meta && meta.base && meta.base.forge) || 0;
+    var mineLv    = (meta && meta.base && meta.base.mine) || 0;
+    var bastionLv = (meta && meta.base && meta.base.bastion) || 0;
+    var totalLv   = spireLv + forgeLv + mineLv + bastionLv;
+    var epochIdx  = totalLv >= 12 ? 2 : (totalLv >= 5 ? 1 : 0);
+
+    // Pre-allocated zero-GC pools: ambient sparks (34), chimney smoke puffs (12), lava cascade droplets (14)
     var sparks = [];
-    for (var i = 0; i < 32; i++) {
+    for (var i = 0; i < 34; i++) {
       var fromForge = i < 16;
       sparks.push({
-        x: fromForge ? (0.56 + Math.random() * 0.14) : Math.random(),
-        y: fromForge ? (0.30 + Math.random() * 0.25) : Math.random(),
-        vx: (Math.random() - 0.5) * 0.014,
-        vy: -(0.025 + Math.random() * 0.048),
-        sz: 1.4 + Math.random() * 2.4,
-        a: 0.35 + Math.random() * 0.55,
-        kind: fromForge ? 'forge' : (i < 24 ? 'spire' : 'gold'),
+        x: fromForge ? (0.62 + Math.random() * 0.12) : Math.random(),
+        y: fromForge ? (0.28 + Math.random() * 0.24) : Math.random(),
+        vx: (Math.random() - 0.5) * 0.015,
+        vy: -(0.028 + Math.random() * 0.052),
+        sz: 1.4 + Math.random() * 2.3,
+        a: 0.36 + Math.random() * 0.54,
+        kind: fromForge ? 'forge' : (i < 25 ? 'spire' : 'gold'),
         ph: Math.random() * 6.28
+      });
+    }
+
+    var smokes = [];
+    for (var sm = 0; sm < 12; sm++) {
+      var mainCh = sm < 8;
+      smokes.push({
+        x: (mainCh ? 0.70 : 0.76) + (Math.random() - 0.5) * 0.02,
+        y: (mainCh ? 0.16 : 0.25) - Math.random() * 0.20,
+        vx: 0.010 + Math.random() * 0.016,
+        vy: -(0.032 + Math.random() * 0.028),
+        r: 10 + Math.random() * 14,
+        life: Math.random(),
+        main: mainCh
+      });
+    }
+
+    var lavaDrops = [];
+    for (var ld = 0; ld < 14; ld++) {
+      var leftFall = ld < 6;
+      lavaDrops.push({
+        lane: leftFall ? 0 : 1,
+        p: Math.random(),
+        spd: 0.42 + Math.random() * 0.36,
+        sz: 1.8 + Math.random() * 2.2,
+        off: (Math.random() - 0.5) * 0.014
       });
     }
 
     var blasts = [];
     var bSparks = [];
     var bFloats = [];
+    var tapRings = [];
+
+    // Interactive Citadel Tap Feedback (tapping empty diorama spawns forged sparks — zero clicker exploit!)
+    var spawnTapBurst = function(nx, ny) {
+      if (tapRings.length >= 6) tapRings.shift();
+      tapRings.push({ x: nx, y: ny, life: 0.46, max: 0.46, col: '#ffd866' });
+      for (var ti = 0; ti < 14; ti++) {
+        if (bSparks.length >= 64) bSparks.shift();
+        var ang = (Math.PI * 2 * ti) / 14 + (Math.random() - 0.5) * 0.35;
+        var sp = 45 + Math.random() * 105;
+        bSparks.push({
+          x: nx, y: ny,
+          vx: Math.cos(ang) * sp,
+          vy: Math.sin(ang) * sp - 42,
+          r: 1.6 + Math.random() * 2.0,
+          life: 0.38 + Math.random() * 0.26,
+          max: 0.64,
+          col: (ti % 3 === 0) ? '#fff7d6' : '#ff9c32'
+        });
+      }
+      if (FCL.AUDIO && FCL.AUDIO.tab) FCL.AUDIO.tab();
+    };
+    this._triggerCitadelTapSpark = spawnTapBurst;
+
+    var mapStage = document.getElementById('base-map-stage');
+    if (mapStage) {
+      this._baseTapHandler = function(ev) {
+        if (!ev || !ev.target) return;
+        if (ev.target.closest && ev.target.closest('button, .base-drawer, .base-top-hud, .base-trophy-rack, .base-bot-bar')) return;
+        var r = cvs.getBoundingClientRect();
+        if (!r || r.width < 20 || r.height < 20) return;
+        var nx = Math.max(0.04, Math.min(0.96, (ev.clientX - r.left) / r.width));
+        var ny = Math.max(0.06, Math.min(0.94, (ev.clientY - r.top) / r.height));
+        spawnTapBurst(nx, ny);
+      };
+      mapStage.addEventListener('pointerdown', this._baseTapHandler, { passive: true });
+    }
+
     if (this._pendingBaseBlast) {
       var pb = this._pendingBaseBlast;
       this._pendingBaseBlast = null;
@@ -1818,13 +1962,19 @@ Object.assign(FCL.UI, {
       }
       bFloats.push({ txt: '▲ ' + pb.name + ' • УР. ' + pb.lv + '!', col: '#ffe266', big: true, x: pb.x, y: Math.max(0.24, pb.y - 0.08), vy: -30, life: 1.55, max: 1.55 });
       bFloats.push({ txt: pb.statLine, col: '#6effa4', big: false, x: pb.x, y: Math.max(0.31, pb.y - 0.01), vy: -26, life: 1.65, max: 1.65 });
-      var mapStage = document.getElementById('base-map-stage');
       if (mapStage) {
         mapStage.classList.remove('citadel-forge-shake');
         void mapStage.offsetWidth;
         mapStage.classList.add('citadel-forge-shake');
       }
     }
+
+    var drawGlow = function(key, cx, cy, rad, alpha) {
+      var st = glows[key];
+      if (!st || alpha <= 0.01) return;
+      ctx.globalAlpha = Math.min(1, alpha);
+      ctx.drawImage(st, cx - rad, cy - rad, rad * 2, rad * 2);
+    };
 
     var tAcc = 0;
     var last = performance.now();
@@ -1834,60 +1984,171 @@ Object.assign(FCL.UI, {
       var rect = cvs.getBoundingClientRect();
       var w = Math.max(240, Math.round(rect.width));
       var h = Math.max(160, Math.round(rect.height));
-      if (cvs.width !== w || cvs.height !== h) {
-        cvs.width = w;
-        cvs.height = h;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var tw = Math.round(w * dpr), th = Math.round(h * dpr);
+      if (cvs.width !== tw || cvs.height !== th) {
+        cvs.width = tw;
+        cvs.height = th;
       }
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
+      // LAYER 1 (Back): Rising Forge Chimney Smoke Plumes (source-over)
+      ctx.save();
+      var smokeBaseA = epochIdx === 0 ? 0.16 : (epochIdx === 1 ? 0.24 : 0.28);
+      for (var si = 0; si < smokes.length; si++) {
+        var smk = smokes[si];
+        smk.life += dt * 0.28;
+        smk.x += (smk.vx + Math.sin(t * 0.9 + si) * 0.005) * dt;
+        smk.y += smk.vy * dt;
+        if (smk.life >= 1 || smk.y < -0.08) {
+          smk.life = 0;
+          smk.x = (smk.main ? 0.70 : 0.76) + (Math.random() - 0.5) * 0.016;
+          smk.y = smk.main ? 0.15 : 0.24;
+        }
+        var sa = Math.sin(smk.life * Math.PI) * smokeBaseA;
+        var sr = smk.r * (0.65 + smk.life * 1.15);
+        ctx.globalAlpha = sa;
+        ctx.fillStyle = epochIdx >= 2 ? '#3e2c24' : '#261e1c';
+        ctx.beginPath();
+        ctx.arc(smk.x * w, smk.y * h, sr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // LAYER 2: 8-Frame Animated Molten Forge Clockwork Gear beside Great Forge!
+      var gx = w * 0.798, gy = h * 0.405;
+      var gSz = Math.max(34, Math.min(60, h * 0.135));
+      var gAnim = props.anim_citadel_gear;
+      if (gAnim && gAnim.complete && gAnim.naturalWidth > 0) {
+        var gcw = gAnim.naturalWidth * 0.25, gch = gAnim.naturalHeight * 0.5;
+        var gFps = 4.5 + forgeLv * 0.9 + epochIdx * 1.4;
+        var gRaw = (t * gFps) % 8;
+        var gf0 = Math.floor(gRaw) & 7;
+        ctx.save();
+        ctx.globalAlpha = epochIdx === 0 ? 0.78 : 0.96;
+        ctx.drawImage(gAnim, (gf0 & 3) * gcw, (gf0 >> 2) * gch, gcw, gch, gx - gSz * 0.5, gy - gSz * 0.5, gSz, gSz);
+        ctx.restore();
+      } else if (props.prop_forge_gear && props.prop_forge_gear.complete && props.prop_forge_gear.naturalWidth > 0) {
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.rotate(t * (0.35 + forgeLv * 0.12 + epochIdx * 0.18));
+        ctx.globalAlpha = epochIdx === 0 ? 0.72 : 0.94;
+        ctx.drawImage(props.prop_forge_gear, -gSz * 0.5, -gSz * 0.5, gSz, gSz);
+        ctx.restore();
+      }
+
+      // LAYER 3: Animated Resonance Spire 2.5D Rotating Rune Ring + Levitating Crystal!
+      var sx = w * 0.35, sy = h * 0.21;
+      var spPulse = 0.62 + Math.sin(t * 2.8) * 0.28;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      drawGlow('cyan', sx, sy, (34 + spireLv * 5 + epochIdx * 8), 0.42 * spPulse);
+      ctx.restore();
+
+      function drawBaseAnim4x2(im, ax, ay, aw, ah, fps, tS, alp, ph) {
+        if (!im || !im.complete || !im.naturalWidth) return false;
+        var cw = im.naturalWidth * 0.25, ch = im.naturalHeight * 0.5;
+        var raw = (tS * fps + (ph || 0)) % 8;
+        var f0 = Math.floor(raw) & 7, f1 = (f0 + 1) & 7, fr = raw - Math.floor(raw);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = alp * (1 - fr * 0.42);
+        ctx.drawImage(im, (f0 & 3) * cw, (f0 >> 2) * ch, cw, ch, ax - aw * 0.5, ay - ah * 0.5, aw, ah);
+        if (fr > 0.06) {
+          ctx.globalAlpha = alp * fr * 0.62;
+          ctx.drawImage(im, (f1 & 3) * cw, (f1 >> 2) * ch, cw, ch, ax - aw * 0.5, ay - ah * 0.5, aw, ah);
+        }
+        ctx.restore();
+        return true;
+      }
+      var vpSz = Math.max(52, Math.min(98, h * (0.17 + epochIdx * 0.025)));
+      drawBaseAnim4x2(props.anim_void_portal, sx, sy - 4, vpSz, vpSz, 9, t, (0.48 + epochIdx * 0.16) * spPulse, 0);
+
+      var ringImg = props.prop_spire_ring;
+      if (ringImg && ringImg.complete && ringImg.naturalWidth > 0 && (epochIdx >= 1 || spireLv >= 1)) {
+        var rSz = Math.max(58, Math.min(108, h * (0.20 + epochIdx * 0.025)));
+        ctx.save();
+        ctx.translate(sx, sy + 2);
+        ctx.scale(1.0, 0.36);
+        ctx.rotate(t * (0.65 + spireLv * 0.10));
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.72 + spPulse * 0.22;
+        ctx.drawImage(ringImg, -rSz * 0.5, -rSz * 0.5, rSz, rSz);
+        ctx.restore();
+      }
+      var cAnim = props.anim_citadel_crystal;
+      var cSz = Math.max(38, Math.min(68, h * (0.13 + epochIdx * 0.016)));
+      var cBob = Math.sin(t * 2.2) * 4.0;
+      if (cAnim && cAnim.complete && cAnim.naturalWidth > 0) {
+        var ccw = cAnim.naturalWidth * 0.25, cch = cAnim.naturalHeight * 0.5;
+        var cRaw = (t * 8.5) % 8;
+        var cf0 = Math.floor(cRaw) & 7, cf1 = (cf0 + 1) & 7, cFr = cRaw - Math.floor(cRaw);
+        var cAlp = epochIdx === 0 ? 0.80 : 0.98;
+        ctx.save();
+        ctx.globalAlpha = cAlp;
+        ctx.drawImage(cAnim, (cf0 & 3) * ccw, (cf0 >> 2) * cch, ccw, cch, sx - cSz * 0.5, sy - cSz * 0.64 + cBob, cSz, cSz);
+        if (cFr > 0.12) {
+          ctx.globalAlpha = cAlp * cFr * 0.65;
+          ctx.drawImage(cAnim, (cf1 & 3) * ccw, (cf1 >> 2) * cch, ccw, cch, sx - cSz * 0.5, sy - cSz * 0.64 + cBob, cSz, cSz);
+        }
+        ctx.restore();
+      } else if (props.prop_spire_crystal && props.prop_spire_crystal.complete && props.prop_spire_crystal.naturalWidth > 0) {
+        ctx.save();
+        ctx.globalAlpha = epochIdx === 0 ? 0.72 : 0.96;
+        ctx.drawImage(props.prop_spire_crystal, sx - cSz * 0.45, sy - cSz * 0.58 + cBob, cSz * 0.9, cSz * 0.9);
+        ctx.restore();
+      }
+
+      // LAYER 4: Great Forge Roaring Flame Plume + Twin Lava Waterfalls + Landmark Glows (lighter)
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
 
-      // 1. Resonance Spire pulsing cyan rings
-      var sx = w * 0.385, sy = h * 0.25;
-      var spPulse = 0.55 + Math.sin(t * 2.8) * 0.30;
-      var spR = (18 + spireLv * 4) + Math.sin(t * 2.2) * 5;
-      var gSp = ctx.createRadialGradient(sx, sy, 2, sx, sy, spR * 2.2);
-      gSp.addColorStop(0, 'rgba(120, 245, 255, ' + (0.42 * spPulse).toFixed(3) + ')');
-      gSp.addColorStop(0.5, 'rgba(56, 200, 255, ' + (0.18 * spPulse).toFixed(3) + ')');
-      gSp.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = gSp;
-      ctx.beginPath(); ctx.arc(sx, sy, spR * 2.2, 0, Math.PI * 2); ctx.fill();
-      var ringP = (t * 0.65) % 1;
-      ctx.strokeStyle = 'rgba(116, 244, 255, ' + ((1 - ringP) * (0.35 + spireLv * 0.08)).toFixed(3) + ')';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.ellipse(sx, sy + 6, 14 + ringP * 44, 6 + ringP * 16, 0, 0, Math.PI * 2); ctx.stroke();
+      var fx = w * 0.675, fy = h * 0.435;
+      var fFlick = 0.68 + Math.sin(t * 6.8) * 0.18 + Math.sin(t * 11.3) * 0.12;
+      drawGlow('orange', fx, fy, 46 + forgeLv * 6 + epochIdx * 10, (0.30 + epochIdx * 0.12) * fFlick);
 
-      // 2. Great Forge flickering lava-foundry heat halo
-      var fx = w * 0.64, fy = h * 0.33;
-      var fFlick = 0.65 + Math.sin(t * 6.8) * 0.20 + Math.sin(t * 11.3) * 0.12;
-      var fRad = 48 + forgeLv * 6;
-      var gFg = ctx.createRadialGradient(fx, fy, 4, fx, fy, fRad);
-      gFg.addColorStop(0, 'rgba(255, 178, 56, ' + (0.36 * fFlick).toFixed(3) + ')');
-      gFg.addColorStop(0.55, 'rgba(255, 88, 22, ' + (0.18 * fFlick).toFixed(3) + ')');
-      gFg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = gFg;
-      ctx.beginPath(); ctx.arc(fx, fy, fRad, 0, Math.PI * 2); ctx.fill();
+      var flSz = Math.max(40, Math.min(78, h * (0.135 + epochIdx * 0.022)));
+      if (!drawBaseAnim4x2(props.anim_forge_fire, fx, fy - flSz * 0.24, flSz, flSz * 1.08, 11, t, (epochIdx === 0 ? 0.68 : 0.94) * fFlick, 1.4)) {
+        var flImg = props.prop_forge_flame;
+        if (flImg && flImg.complete && flImg.naturalWidth > 0) {
+          var flW = Math.max(24, Math.min(46, h * (0.08 + epochIdx * 0.015)));
+          ctx.globalAlpha = (epochIdx === 0 ? 0.52 : 0.88) * fFlick;
+          ctx.drawImage(flImg, fx - flW * 0.5, fy - flW * 0.76, flW, flW * 1.06);
+        }
+      }
 
-      // 3. Bastion blue-flame torch aura
-      var bx = w * 0.15, by = h * 0.56;
-      var bFlick = 0.65 + Math.sin(t * 5.2 + 1.1) * 0.25;
-      var gBs = ctx.createRadialGradient(bx, by, 2, bx, by, 42);
-      gBs.addColorStop(0, 'rgba(92, 224, 255, ' + (0.28 * bFlick).toFixed(3) + ')');
-      gBs.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = gBs;
-      ctx.beginPath(); ctx.arc(bx, by, 42, 0, Math.PI * 2); ctx.fill();
+      // Twin 8-Frame Animated Flowing Molten Lava Waterfalls (zero procedural ellipses!)
+      if (epochIdx >= 1 || forgeLv >= 1) {
+        var lfH1 = Math.max(46, h * 0.21), lfW1 = lfH1 * 0.68;
+        var lfH2 = Math.max(58, h * 0.26), lfW2 = lfH2 * 0.70;
+        if (!drawBaseAnim4x2(props.anim_lava_fall, w * 0.554, h * 0.575, lfW1, lfH1, 12, t, 0.88, 0.0)) {
+          for (var li = 0; li < lavaDrops.length; li++) {
+            var dr = lavaDrops[li];
+            dr.p = (dr.p + dt * dr.spd) % 1;
+            var lx = (dr.lane === 0 ? 0.554 : 0.686) + dr.off;
+            var ly = (dr.lane === 0 ? (0.49 + dr.p * 0.17) : (0.52 + dr.p * 0.22));
+            ctx.globalAlpha = Math.sin(dr.p * Math.PI) * 0.88;
+            ctx.fillStyle = dr.p > 0.78 ? '#fff6c8' : '#ff9428';
+            ctx.beginPath(); ctx.ellipse(lx * w, ly * h, dr.sz * 0.75, dr.sz * 1.9, 0, 0, Math.PI * 2); ctx.fill();
+          }
+        } else {
+          drawBaseAnim4x2(props.anim_lava_fall, w * 0.686, h * 0.635, lfW2, lfH2, 12, t, 0.94, 3.2);
+        }
+        drawGlow('orange', w * 0.686, h * 0.73, 28, 0.34 * fFlick);
+      }
 
-      // 4. Treasury royal-gold vault shimmer
-      var mx = w * 0.85, my = h * 0.52;
-      var mPulse = 0.55 + Math.sin(t * 3.4 + 2.0) * 0.30;
-      var gMn = ctx.createRadialGradient(mx, my, 2, mx, my, 40 + mineLv * 4);
-      gMn.addColorStop(0, 'rgba(255, 224, 96, ' + (0.30 * mPulse).toFixed(3) + ')');
-      gMn.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = gMn;
-      ctx.beginPath(); ctx.arc(mx, my, 40 + mineLv * 4, 0, Math.PI * 2); ctx.fill();
+      // Bastion twin blue tower beacons
+      var bFlick = 0.66 + Math.sin(t * 5.2 + 1.1) * 0.24;
+      drawGlow('blue', w * 0.112, h * 0.44, 30 + bastionLv * 3, (0.28 + epochIdx * 0.10) * bFlick);
+      drawGlow('blue', w * 0.232, h * 0.45, 28 + bastionLv * 3, (0.26 + epochIdx * 0.10) * bFlick);
 
-      // 5. Floating live citadel embers, spire motes & treasury sparkles
+      // Mine / Treasury royal-gold ore shimmer
+      var mPulse = 0.58 + Math.sin(t * 3.4 + 2.0) * 0.28;
+      drawGlow('gold', w * 0.84, h * 0.70, 36 + mineLv * 4 + epochIdx * 8, (0.26 + epochIdx * 0.10) * mPulse);
+
+      // Ambient rising citadel embers, spire motes & treasury sparkles
       for (var k = 0; k < sparks.length; k++) {
         var sp = sparks[k];
         sp.ph += dt * 3.0;
@@ -1895,11 +2156,11 @@ Object.assign(FCL.UI, {
         sp.y += sp.vy * dt;
         if (sp.y < -0.04 || sp.x < -0.04 || sp.x > 1.04) {
           if (sp.kind === 'forge') {
-            sp.x = 0.56 + Math.random() * 0.16; sp.y = 0.42 + Math.random() * 0.14;
+            sp.x = 0.62 + Math.random() * 0.14; sp.y = 0.44 + Math.random() * 0.14;
           } else if (sp.kind === 'spire') {
-            sp.x = 0.30 + Math.random() * 0.11; sp.y = 0.34 + Math.random() * 0.10;
+            sp.x = 0.31 + Math.random() * 0.08; sp.y = 0.28 + Math.random() * 0.10;
           } else {
-            sp.x = Math.random(); sp.y = 0.96;
+            sp.x = 0.76 + Math.random() * 0.20; sp.y = 0.80 + Math.random() * 0.14;
           }
         }
         ctx.globalAlpha = sp.a * (0.60 + Math.sin(sp.ph * 1.4) * 0.40);
@@ -1909,7 +2170,21 @@ Object.assign(FCL.UI, {
         ctx.fill();
       }
 
-      // 6. v16.18 Step 7: Blazing Building Upgrade Fire Pillar, Shockwave Rings & Sparks!
+      // Interactive tap shockwave rings
+      for (var tri = tapRings.length - 1; tri >= 0; tri--) {
+        var tr = tapRings[tri];
+        tr.life -= dt;
+        if (tr.life <= 0) { tapRings.splice(tri, 1); continue; }
+        var tp = 1 - tr.life / tr.max;
+        ctx.globalAlpha = (1 - tp) * 0.82;
+        ctx.strokeStyle = tr.col;
+        ctx.lineWidth = 2.6 * (1 - tp) + 0.8;
+        ctx.beginPath();
+        ctx.arc(tr.x * w, tr.y * h, 8 + tp * 48, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Building Upgrade Fire Pillar, Shockwave Rings & Sparks
       for (var blI = blasts.length - 1; blI >= 0; blI--) {
         var bl = blasts[blI];
         bl.life -= dt;
@@ -1917,18 +2192,13 @@ Object.assign(FCL.UI, {
         var bp = 1 - bl.life / bl.max;
         var bFade = bl.life / bl.max;
         var bx0 = bl.x * w, by0 = bl.y * h;
-        var pilW = (18 + bFade * 46);
-        var pg = ctx.createLinearGradient(bx0 - pilW, 0, bx0 + pilW, 0);
-        pg.addColorStop(0, 'rgba(255,180,48,0)');
-        pg.addColorStop(0.32, bl.col + 'aa');
-        pg.addColorStop(0.5, '#fffbe6');
-        pg.addColorStop(0.68, bl.col + 'aa');
-        pg.addColorStop(1, 'rgba(255,180,48,0)');
-        ctx.globalAlpha = Math.min(0.95, bFade * 1.25);
-        ctx.fillStyle = pg;
-        ctx.fillRect(bx0 - pilW, 0, pilW * 2, by0 + 18);
+        var pilW = (18 + bFade * 42);
+        ctx.globalAlpha = Math.min(0.90, bFade * 1.15);
+        ctx.fillStyle = bl.col || '#ffd84a';
+        ctx.fillRect(bx0 - pilW * 0.5, 0, pilW, by0 + 14);
+        ctx.fillStyle = '#fffbe6';
+        ctx.fillRect(bx0 - pilW * 0.2, 0, pilW * 0.4, by0 + 14);
 
-        // Two expanding shockwave rings
         ctx.strokeStyle = bl.col;
         ctx.lineWidth = 4.2 * bFade + 1.2;
         ctx.globalAlpha = bFade * 0.90;
@@ -1952,7 +2222,29 @@ Object.assign(FCL.UI, {
       }
       ctx.restore();
 
-      // 7. Crisp Floating Citadel Building Upgrade Text!
+      // LAYER 5 (Foreground): Two Pendulum-Swinging Hanging Forge Braziers at top corners!
+      var brazImg = props.prop_hanging_brazier;
+      if (brazImg && brazImg.complete && brazImg.naturalWidth > 0 && w >= 420) {
+        var bSz = Math.max(54, Math.min(82, h * 0.21));
+        var sides = [
+          { x: w * 0.048, ph: 0.0, amp: 0.075 },
+          { x: w * 0.952, ph: 2.1, amp: 0.068 }
+        ];
+        for (var bsi = 0; bsi < sides.length; bsi++) {
+          var sd = sides[bsi];
+          var angB = Math.sin(t * 1.15 + sd.ph) * sd.amp;
+          ctx.save();
+          ctx.translate(sd.x, -4);
+          ctx.rotate(angB);
+          ctx.globalAlpha = 0.92;
+          ctx.drawImage(brazImg, -bSz * 0.5, 0, bSz, bSz);
+          ctx.globalCompositeOperation = 'lighter';
+          drawGlow('orange', 0, bSz * 0.62, bSz * 0.42, 0.36 * fFlick);
+          ctx.restore();
+        }
+      }
+
+      // LAYER 6 (Top): Crisp Floating Citadel Building Upgrade Text!
       if (bFloats.length) {
         ctx.save();
         ctx.textAlign = 'center';
@@ -1977,6 +2269,18 @@ Object.assign(FCL.UI, {
         }
         ctx.restore();
       }
+      var hbAnim = props.anim_hanging_brazier;
+      if (hbAnim && hbAnim.complete && hbAnim.naturalWidth > 0) {
+        var hbcw = hbAnim.naturalWidth * 0.25, hbch = hbAnim.naturalHeight * 0.5;
+        var hbSz = Math.max(46, Math.min(82, h * 0.19));
+        var hbi0 = Math.floor((t * 8) % 8), hbi1 = Math.floor((t * 8 + 3.5) % 8);
+        ctx.save();
+        ctx.globalAlpha = 0.92;
+        ctx.drawImage(hbAnim, (hbi0 & 3) * hbcw, (hbi0 >> 2) * hbch, hbcw, hbch, w * 0.055 - hbSz * 0.5, hbSz * 0.04, hbSz, hbSz);
+        ctx.drawImage(hbAnim, (hbi1 & 3) * hbcw, (hbi1 >> 2) * hbch, hbcw, hbch, w * 0.945 - hbSz * 0.5, hbSz * 0.04, hbSz, hbSz);
+        ctx.restore();
+      }
+      ctx.restore();
     }
 
     this._stepBaseFx = drawBaseFrame;
@@ -1997,16 +2301,237 @@ Object.assign(FCL.UI, {
     this._baseFxRaf = requestAnimationFrame(tick);
   },
 
-  // ===== 8. FORGE SHOP ("КУЗНЯ" — Metallic Comic Cards + Hit/Sale Ribbons!) =====
+  // ===== 8. FORGE HUB ("КУЗНЯ" — 4 Clean Tabs: Лавка | Паки | Колода и Орден | Тигель) =====
+  _shopHubTab: 'market',
+
+  openShopHub(tab) {
+    if (tab) this._shopHubTab = tab;
+    this.go('shop');
+  },
+
   renderShop() {
     var root = document.getElementById('shop-grid');
     if (!root) return;
-    var prevScroll = root.scrollTop || 0;
-    var offers = FCL.STATE.getShopOffers();
+    var tab = this._shopHubTab || 'market';
     var m = FCL.STATE.meta;
     var self = this;
-    var frag = document.createDocumentFragment();
+    var A = FCL.CONFIG.ASSETS || {};
 
+    // Bind & sync top 4-tab bar
+    var tabBar = document.getElementById('shop-hub-tabs');
+    if (tabBar) {
+      var btns = tabBar.querySelectorAll('[data-shtab]');
+      for (var ti = 0; ti < btns.length; ti++) {
+        (function(tb) {
+          var tId = tb.getAttribute('data-shtab');
+          tb.classList.toggle('active', tId === tab);
+          tb.onclick = function() {
+            if (self._shopHubTab === tId) return;
+            FCL.AUDIO.click();
+            self._shopHubTab = tId;
+            self.renderShop();
+          };
+        })(btns[ti]);
+      }
+    }
+    var titleEl = document.getElementById('shop-hub-title');
+    if (titleEl) {
+      titleEl.textContent = tab === 'packs' ? 'ХРАНИЛИЩЕ ПАКОВ' : (tab === 'loadout' ? 'КОЛОДА, ОРДЕН И ПАКТ' : (tab === 'crucible' ? 'ТИГЕЛЬ ПЕРЕПЛАВКИ' : 'ЛАВКА КУЗНИ'));
+    }
+
+    root.className = 'shop-hub-body is-tab-' + tab;
+    root.innerHTML = '';
+
+    // TAB 2: PACKS (Direct Imperial Vault Chests inside Кузня!)
+    if (tab === 'packs') {
+      var lr = FCL.STATE.getLuckRates ? FCL.STATE.getLuckRates() : { luck: 10, legPct: 10 };
+      var smArt = A.ui_chest_small || A.ui_card_art_hammer;
+      var grArt = A.ui_chest_grand || A.ui_card_art_soul_chalice;
+      var wrap = document.createElement('div');
+      wrap.className = 'sh-vault-pane';
+      wrap.style.backgroundImage = 'linear-gradient(180deg, rgba(12,6,4,0.22) 0%, rgba(12,6,4,0.44) 50%, rgba(10,5,4,0.86) 100%), url(' + (A.ui_pack_vault || '') + ')';
+      wrap.innerHTML =
+        '<div class="sh-vault-top">' +
+          '<span class="sh-v-pill">' + FCL.ICONS.get('star', 'ico-xs') + ' УДАЧА <b>' + lr.luck + '</b></span>' +
+          '<span class="sh-v-pill">ГАРАНТ <b>' + (m.packPity || 0) + '/10</b></span>' +
+          '<span class="sh-v-pill is-myth">ПРИЗМА <b>' + (m.mythicPity || 0) + '/30</b></span>' +
+          '<span class="sh-v-pill">' + FCL.ICONS.get('star_essence', 'ico-xs') + ' <b>' + (m.starEssence || 0) + '</b></span>' +
+        '</div>' +
+        '<div class="pkm-chests sh-vault-chests">' +
+          '<button type="button" class="pkm-chest-card is-small" id="btn-sh-pack-small"' + ((m.gold || 0) < 300 ? ' disabled' : '') + '>' +
+            '<div class="pkm-ch-glow"></div><div class="pkm-ch-rays" aria-hidden="true"></div>' +
+            '<img class="pkm-ch-img" src="' + smArt + '" alt="">' +
+            '<div class="pkm-ch-meta">' +
+              '<span class="pkm-ch-tag">СУНДУК ×3</span>' +
+              '<b>Малый Имперский Сундук</b>' +
+              '<span>Герой + Карта Колоды + Ресурсы Кузни</span>' +
+              '<span class="pkm-ch-cta">' + FCL.ICONS.get('gold', 'ico-xs') + ' ОТКРЫТЬ • 300</span>' +
+            '</div>' +
+          '</button>' +
+          '<button type="button" class="pkm-chest-card is-grand" id="btn-sh-pack-grand"' + ((m.gold || 0) < 700 ? ' disabled' : '') + '>' +
+            '<div class="pkm-ch-glow"></div><div class="pkm-ch-rays is-grand-rays" aria-hidden="true"></div>' +
+            '<span class="pkm-ch-hot">ЛЕГЕНДА +' + (lr.legPct + 10) + '%</span>' +
+            '<img class="pkm-ch-img" src="' + grArt + '" alt="">' +
+            '<div class="pkm-ch-meta">' +
+              '<span class="pkm-ch-tag is-gold">ВЕЛИКИЙ ×5</span>' +
+              '<b>Великий Имперский Сундук</b>' +
+              '<span>Колоссы, <b>ПРИЗМА-МИФИК (4.5%)</b> и +1 ★ Эссенция</span>' +
+              '<span class="pkm-ch-cta is-gold">' + FCL.ICONS.get('gold', 'ico-xs') + ' ОТКРЫТЬ • 700</span>' +
+            '</div>' +
+          '</button>' +
+        '</div>';
+      root.appendChild(wrap);
+      var bSm = document.getElementById('btn-sh-pack-small');
+      var bGr = document.getElementById('btn-sh-pack-grand');
+      if (bSm) bSm.onclick = function() { FCL.AUDIO.click(); self.openPackModal('small', function() { self.renderShop(); }); };
+      if (bGr) bGr.onclick = function() { FCL.AUDIO.click(); self.openPackModal('grand', function() { self.renderShop(); }); };
+      return;
+    }
+
+    // TAB 3: LOADOUT (Орден Империи + Колода 4/4 + Пакт Горна in ONE clean screen!)
+    if (tab === 'loadout') {
+      var curOrd = FCL.STATE.getActiveOrder ? FCL.STATE.getActiveOrder() : null;
+      var eqCards = FCL.STATE.getEquippedCardsList ? FCL.STATE.getEquippedCardsList() : [];
+      var lrL = FCL.STATE.getLuckRates ? FCL.STATE.getLuckRates() : { luck: 10, legPct: 10 };
+      var savedPact = Array.isArray(m.pactSeals) ? m.pactSeals : [];
+      var ordHtml = (FCL.CONFIG.EMPIRE_ORDERS || []).map(function(ord) {
+        var isOn = curOrd && curOrd.id === ord.id;
+        var embSrc = (ord.emblem && A[ord.emblem]) ? A[ord.emblem] : '';
+        return '<button type="button" class="ord-card' + (isOn ? ' is-on' : '') + '" data-shord="' + ord.id + '" style="border-color:' + (isOn ? ord.col : '#7d5d32') + '">' +
+          '<div class="ord-top">' +
+            '<span class="ord-ico" style="border-color:' + ord.col + '">' + (embSrc ? '<img class="ord-emblem-img" src="' + embSrc + '" alt="">' : FCL.ICONS.get(ord.ico, 'ico-xs')) + '</span>' +
+            '<div class="ord-name-col"><b style="color:' + ord.col + '">' + ord.name + '</b><em>Удача +' + (ord.luckBonus || 4) + '</em></div>' +
+            (isOn ? '<em class="ord-on-tag">АКТИВЕН</em>' : '') +
+          '</div>' +
+          '<div class="ord-rule">• ' + ord.rule1 + '</div>' +
+          '<div class="ord-rule">• ' + ord.rule2 + '</div>' +
+        '</button>';
+      }).join('');
+
+      var deckSlotsHtml = [0, 1, 2, 3].map(function(si) {
+        var c = eqCards[si];
+        if (!c) return '<div class="sh-deck-slot is-empty"><span>Слот ' + (si + 1) + '</span></div>';
+        var rc = (FCL.CONFIG.CARD_RARITIES && FCL.CONFIG.CARD_RARITIES[c.rar]) || { col: '#d9a446' };
+        var cArt = (c.art && A[c.art]) || '';
+        return '<div class="sh-deck-slot is-filled" style="border-color:' + rc.col + '">' +
+          (cArt ? '<img src="' + cArt + '" alt="">' : FCL.ICONS.get(c.ico || 'star', 'ico-sm')) +
+          '<b>' + c.name + '</b>' +
+        '</div>';
+      }).join('');
+
+      var pactHtml = (FCL.CONFIG.PACT_SEALS || []).map(function(ps) {
+        var isOn = savedPact.indexOf(ps.id) !== -1;
+        return '<button type="button" class="spb-seal' + (isOn ? ' on' : '') + '" data-shpact="' + ps.id + '" style="--pcol:' + ps.col + '" title="' + ps.name + ': ' + ps.desc + '">' +
+          (isOn ? '✓ ' : '') + ps.short +
+        '</button>';
+      }).join('');
+
+      var wrapL = document.createElement('div');
+      wrapL.className = 'sh-loadout-pane';
+      wrapL.style.backgroundImage = 'linear-gradient(180deg, rgba(14,8,6,0.34), rgba(10,5,4,0.82)), url(' + (A.ui_cards_bg || '') + ')';
+      wrapL.innerHTML =
+        '<div class="sh-lo-sec">' +
+          '<div class="sh-lo-head"><span>' + FCL.ICONS.get('crown', 'ico-xs') + ' ОРДЕН ИМПЕРИИ (БЕСПЛАТНАЯ СМЕНА ДОКТРИНЫ)</span></div>' +
+          '<div class="ord-grid">' + ordHtml + '</div>' +
+        '</div>' +
+        '<div class="sh-lo-row2">' +
+          '<div class="sh-lo-sec sh-lo-deck">' +
+            '<div class="sh-lo-head"><span>' + FCL.ICONS.get('art_compass', 'ico-xs') + ' КОЛОДА ГОРНА (' + eqCards.length + '/4) • УДАЧА ' + lrL.luck + '</span>' +
+            '<button type="button" class="cbtn is-art-gold-cta sh-deck-open-btn" id="btn-sh-open-deck"><img class="cta-art-bg" src="assets/ui/forged_btn_gold.webp" alt="" draggable="false"><span class="cta-art-inner">НАСТРОИТЬ КОЛОДУ</span></button></div>' +
+            '<div class="sh-deck-strip">' + deckSlotsHtml + '</div>' +
+          '</div>' +
+          '<div class="sh-lo-sec sh-lo-pact">' +
+            '<div class="sh-lo-head"><span>' + FCL.ICONS.get('ember', 'ico-xs') + ' ПАКТ ГОРНА (РИСК → +' + (savedPact.length * 25) + '% ЗОЛОТА)</span></div>' +
+            '<div class="sh-pact-wrap">' + pactHtml + '</div>' +
+          '</div>' +
+        '</div>';
+      root.appendChild(wrapL);
+
+      var oBtns = wrapL.querySelectorAll('[data-shord]');
+      for (var oi = 0; oi < oBtns.length; oi++) {
+        (function(ob) {
+          ob.onclick = function() {
+            var oid = ob.getAttribute('data-shord');
+            var picked = FCL.STATE.setActiveOrder ? FCL.STATE.setActiveOrder(oid) : null;
+            if (picked) {
+              if (FCL.AUDIO.resonance) FCL.AUDIO.resonance(0); else FCL.AUDIO.upgrade();
+              self.showToast('Принята доктрина: ' + picked.name + '!', picked.col);
+              self.renderShop();
+            }
+          };
+        })(oBtns[oi]);
+      }
+      var dBtn = document.getElementById('btn-sh-open-deck');
+      if (dBtn) dBtn.onclick = function() { FCL.AUDIO.click(); self.openCardsModal(function() { self.renderShop(); }); };
+      var pBtns = wrapL.querySelectorAll('[data-shpact]');
+      for (var pi = 0; pi < pBtns.length; pi++) {
+        (function(pb) {
+          pb.onclick = function() {
+            var pid = pb.getAttribute('data-shpact');
+            var arr = Array.isArray(FCL.STATE.meta.pactSeals) ? FCL.STATE.meta.pactSeals.slice() : [];
+            var pos = arr.indexOf(pid);
+            if (pos >= 0) arr.splice(pos, 1); else arr.push(pid);
+            FCL.STATE.meta.pactSeals = arr;
+            FCL.STATE.save();
+            FCL.AUDIO.click();
+            self.renderShop();
+          };
+        })(pBtns[pi]);
+      }
+      return;
+    }
+
+    // TAB 4: CRUCIBLE (Тигель переплавки материалов inside Кузня!)
+    if (tab === 'crucible') {
+      var matsCfg = (FCL.CONFIG && FCL.CONFIG.MATERIALS) || {};
+      var smBtns = (FCL.CONFIG.SMELT_RECIPES || []).map(function(rec) {
+        var have = (m.mats && m.mats[rec.from]) || 0;
+        var canS = have >= rec.fromQty && (m.gold || 0) >= rec.gold;
+        var fromM = matsCfg[rec.from] || { name: rec.from, col: '#d8c4a8' };
+        var toM = matsCfg[rec.to] || { name: rec.to, col: '#ffe08a' };
+        var isJust = (self._lastSmeltId === rec.id);
+        return '<button type="button" class="smelt-btn is-forged-crucible' + (canS ? ' ok' : '') + (isJust ? ' is-smelt-flash' : '') + '" data-shsmid="' + rec.id + '"' + (canS ? '' : ' disabled') + '>' +
+          '<img class="smb-art-bg" src="assets/ui/crucible_slot_frame.webp" alt="" draggable="false">' +
+          '<div class="smb-inner">' +
+            '<div class="smb-title" style="color:' + (toM.col || '#ffe08a') + '">' + (rec.name || toM.name) + '</div>' +
+            '<div class="smb-recipe-row">' +
+              '<div class="smb-mat">' + FCL.ICONS.get(rec.from, 'ico-sm') + '<span class="smb-mat-nm">' + fromM.name + '</span><b class="smb-qty' + (have >= rec.fromQty ? ' is-ok' : ' is-low') + '">' + have + '/' + rec.fromQty + '</b></div>' +
+              '<span class="smb-arrow">➔</span>' +
+              '<div class="smb-mat is-out">' + FCL.ICONS.get(rec.to, 'ico-sm') + '<span class="smb-mat-nm" style="color:' + (toM.col || '#ffe294') + '">' + toM.name + '</span><b class="smb-qty is-out-qty">×' + rec.toQty + '</b></div>' +
+            '</div>' +
+            '<div class="smb-cost-bar"><span class="smb-cost-tag">' + FCL.ICONS.get('gold', 'ico-xs') + ' ' + rec.gold + '</span><span class="smb-act-lbl">' + (canS ? 'ПЕРЕПЛАВИТЬ' : 'МАЛО РЕСУРСОВ') + '</span></div>' +
+          '</div>' +
+        '</button>';
+      }).join('');
+      self._lastSmeltId = null;
+      var wrapC = document.createElement('div');
+      wrapC.className = 'sh-crucible-pane';
+      wrapC.innerHTML = '<div class="smelt-head">' + FCL.ICONS.get('ember', 'ico-xs') + ' ТИГЕЛЬ ПЕРЕПЛАВКИ • КОВКА РЕДКИХ МАТЕРИАЛОВ</div><div class="smelt-grid sh-smelt-grid">' + smBtns + '</div>';
+      root.appendChild(wrapC);
+      var sbs = wrapC.querySelectorAll('[data-shsmid]');
+      for (var si = 0; si < sbs.length; si++) {
+        (function(sb) {
+          sb.onclick = function() {
+            var rid = sb.getAttribute('data-shsmid');
+            var rec = FCL.STATE.smeltMaterial(rid);
+            if (rec) {
+              var mTo = FCL.CONFIG.MATERIALS[rec.to];
+              self._lastSmeltId = rid;
+              FCL.AUDIO.forge();
+              self.showToast('Выковано: ' + (mTo ? mTo.name : rec.to) + '!', '#ffe066');
+              self.syncTopBar();
+              self.renderShop();
+            }
+          };
+        })(sbs[si]);
+      }
+      return;
+    }
+
+    // TAB 1: MARKET (Clean Daily Shop Offers without duplicate Pack/Deck banners!)
+    var prevScroll = root.scrollTop || 0;
+    var offers = FCL.STATE.getShopOffers();
+    var frag = document.createDocumentFragment();
     var syncShopOfferStates = function() {
       var offerCards = root.querySelectorAll('[data-shop-oid]');
       for (var ci = 0; ci < offerCards.length; ci++) {
@@ -2026,58 +2551,10 @@ Object.assign(FCL.UI, {
       }
     };
 
-    var lrShop = FCL.STATE.getLuckRates ? FCL.STATE.getLuckRates() : { luck: 10, legPct: 10 };
-    var deckCard = document.createElement('div');
-    deckCard.className = 'shop-card comic-shop-v3 shop-gold shop-art-v4 is-shop-flagship';
-    deckCard.innerHTML =
-      '<span class="sh-ribbon">УДАЧА ' + lrShop.luck + '</span>' +
-      '<div class="sh-inner">' +
-        '<div class="sh-art-stage" style="background-image:linear-gradient(180deg, rgba(16,9,6,0.18), rgba(14,8,6,0.88)), url(' + FCL.CONFIG.ASSETS.ui_cards_bg + ')">' +
-          '<img class="sh-art-item" src="' + FCL.CONFIG.ASSETS.ui_card_art_compass + '" alt="">' +
-          '<span class="sh-art-tag" style="color:#ffd84a">ЛЕГЕНДА ' + lrShop.legPct + '%</span>' +
-        '</div>' +
-        '<div class="sh-v4-meta">' +
-          '<div class="sh-title">Колода Карт Горна</div>' +
-          '<div class="sh-sub">Ковка карт Героев, Усилений, Снаряжения и Клейм</div>' +
-        '</div>' +
-        '<button type="button" class="cbtn is-art-gold-cta sh-buy-btn sh-art-cta"><img class="cta-art-bg" src="assets/ui/forged_btn_gold.webp" alt="" draggable="false"><span class="cta-art-inner">ОТКРЫТЬ КОЛОДУ</span></button>' +
-      '</div>';
-    deckCard.querySelector('button').addEventListener('click', function() {
-      FCL.AUDIO.click();
-      self.openCardsModal(function() { self.renderShop(); });
-    });
-    frag.appendChild(deckCard);
-
-    var impPackCard = document.createElement('div');
-    impPackCard.className = 'shop-card comic-shop-v3 shop-gold shop-art-v4 is-shop-flagship';
-    impPackCard.innerHTML =
-      '<span class="sh-ribbon">ХИТ ИМПЕРИИ</span>' +
-      '<div class="sh-inner">' +
-        '<div class="sh-art-stage" style="background-image:linear-gradient(180deg, rgba(14,8,5,0.12), rgba(14,8,5,0.72)), url(' + FCL.CONFIG.ASSETS.ui_pack_vault + ')">' +
-          '<span class="sh-art-tag" style="color:#f4b8ff">' + FCL.ICONS.get('star_essence', 'ico-xs') + ' ' + (m.starEssence || 0) + ' • ×5 ДАЁТ +1</span>' +
-        '</div>' +
-        '<div class="sh-v4-meta">' +
-          '<div class="sh-title">Имперский Пак Горна</div>' +
-          '<div class="sh-sub">Герои, Чертежи, Колода и ★ Звёздная Эссенция</div>' +
-        '</div>' +
-        '<button type="button" class="cbtn is-art-gold-cta sh-buy-btn sh-art-cta"><img class="cta-art-bg" src="assets/ui/forged_btn_gold.webp" alt="" draggable="false"><span class="cta-art-inner">ОТКРЫТЬ ПАКИ</span></button>' +
-      '</div>';
-    impPackCard.querySelector('button').addEventListener('click', function() {
-      FCL.AUDIO.click();
-      self.openPackModal(null, function() { self.renderShop(); });
-    });
-    frag.appendChild(impPackCard);
-
     var matArtMap = {
-      ingot: 'ui_card_art_cryo_anvil',
-      coal: 'ui_card_art_ember_heart',
-      ember: 'ui_card_art_ember_heart',
-      rune: 'ui_card_art_eclipse_eye',
-      core: 'ui_card_art_hammer',
-      frost: 'ui_card_art_aegis_shield',
-      cryo: 'ui_card_art_aegis_shield',
-      essence: 'ui_card_art_void_crystal',
-      void: 'ui_card_art_void_crystal',
+      ingot: 'ui_card_art_cryo_anvil', coal: 'ui_card_art_ember_heart', ember: 'ui_card_art_ember_heart',
+      rune: 'ui_card_art_eclipse_eye', core: 'ui_card_art_hammer', frost: 'ui_card_art_aegis_shield',
+      cryo: 'ui_card_art_aegis_shield', essence: 'ui_card_art_void_crystal', void: 'ui_card_art_void_crystal',
       sparks: 'ui_card_art_soul_chalice'
     };
 
@@ -2089,11 +2566,11 @@ Object.assign(FCL.UI, {
       var svgKey = of.sparks ? 'sparks' : (of.mats ? Object.keys(of.mats)[0] : 'ingot');
       var tierCls = hCfg ? 'shop-gold' : (of.cur === 'seals' ? 'shop-cyan' : 'shop-steel');
       var ribbonTxt = hCfg ? ('ОСКОЛКИ ×' + of.qty) : (idx === 0 ? 'ХИТ ДНЯ' : (of.cur === 'seals' ? 'РЕДКОЕ' : 'СКИДКА'));
-      var bgRes = of.sparks ? (FCL.CONFIG.ASSETS.ui_cards_bg || 'assets/ui/css_bg_shop.webp') : 'assets/ui/css_bg_relic_workshop.webp';
+      var bgRes = of.sparks ? (A.ui_cards_bg || 'assets/ui/css_bg_shop.webp') : 'assets/ui/css_bg_relic_workshop.webp';
       var artBg = hCfg
         ? FCL.ICONS.posterBgUri(of.cur === 'seals' ? '#4ce8ff' : '#ff9824', '#1d100a', '#ffd84a')
         : ('linear-gradient(180deg, rgba(16,9,6,0.22), rgba(12,7,5,0.88)), url(' + bgRes + ')');
-      var matArtSrc = FCL.CONFIG.ASSETS[matArtMap[svgKey] || 'ui_card_art_hammer'];
+      var matArtSrc = A[matArtMap[svgKey] || 'ui_card_art_hammer'];
       var card = document.createElement('div');
       card.className = 'shop-card comic-shop-v3 shop-art-v4 ' + tierCls + (bought ? ' bought' : '');
       card.setAttribute('data-shop-oid', of.id);
@@ -2102,40 +2579,32 @@ Object.assign(FCL.UI, {
         '<div class="sh-inner">' +
           '<div class="sh-art-stage" style="background-image:' + artBg + '">' +
             (hCfg
-              ? ('<img class="sh-art-hero" src="' + FCL.CONFIG.ASSETS[hCfg.asset] + '" alt="">' +
-                 '<span class="sh-art-cls">' + FCL.ICONS.get('cls_' + hCfg.cls, 'ico-xs') + '</span>')
+              ? ('<img class="sh-art-hero" src="' + (FCL.STATE.getPortraitSrc ? FCL.STATE.getPortraitSrc(hCfg.asset) : A[hCfg.asset]) + '" alt="">')
               : ('<img class="sh-art-item" src="' + matArtSrc + '" alt="">')) +
+            '<span class="sh-art-tag">' + (hCfg ? ('×' + of.qty + ' ОСК.') : (of.sparks ? ('+' + of.sparks) : ('×' + of.mats[svgKey]))) + '</span>' +
           '</div>' +
           '<div class="sh-v4-meta">' +
             '<div class="sh-title">' + of.title + '</div>' +
-            '<div class="sh-sub">' + (of.desc || (hCfg ? 'Для призыва и эволюции звёзд' : 'Ресурсы Кузницы')) + '</div>' +
+            '<div class="sh-sub">' + of.sub + '</div>' +
           '</div>' +
           '<button type="button" class="cbtn ' + (of.cur === 'gold' ? 'cbtn-gold' : 'cbtn-cyan') + ' sh-buy-btn"' + (can ? '' : ' disabled') + '>' +
             (bought ? 'КУПЛЕНО ✓' : (FCL.ICONS.get(of.cur === 'gold' ? 'gold' : 'seals', 'ico-xs') + ' ' + of.cost)) +
           '</button>' +
         '</div>';
       card.querySelector('button').addEventListener('click', function() {
-        var nowHave = of.cur === 'gold' ? m.gold : m.seals;
-        if (m.shopBought[of.id] || nowHave < of.cost) return;
-        if (of.cur === 'gold') m.gold -= of.cost; else m.seals -= of.cost;
-        if (of.heroId) m.heroes[of.heroId].shards += of.qty;
-        if (of.sparks) m.sparks += of.sparks;
-        if (of.mats) {
-          Object.keys(of.mats).forEach(function(mk) { m.mats[mk] = (m.mats[mk] || 0) + of.mats[mk]; });
+        if (FCL.STATE.buyShopOffer(of.id)) {
+          FCL.AUDIO.coin();
+          if (self.spawnHudFly) self.spawnHudFly(card, of.cur === 'gold' ? 'gold' : 'seals', 5);
+          self.showToast('Куплено: ' + of.title + '!', '#ffe066');
+          self.syncTopBar();
+          syncShopOfferStates();
         }
-        m.shopBought[of.id] = true;
-        FCL.STATE.save();
-        FCL.AUDIO.coin();
-        self.showToast('Куплено: ' + of.title, '#5cff9d');
-        self.syncTopBar();
-        syncShopOfferStates();
       });
       frag.appendChild(card);
     });
-    root.replaceChildren(frag);
+    root.appendChild(frag);
     root.scrollTop = prevScroll;
   },
-
   // ===== 9. QUESTS ("ЗАДАНИЯ" — Comic Progress Bars + SVG Rewards!) =====
   renderHall() {
     var m = FCL.STATE.meta;
@@ -2339,7 +2808,7 @@ Object.assign(FCL.UI, {
       });
       frag.appendChild(card);
     });
-    root.replaceChildren(frag);
+    root.innerHTML = ''; root.appendChild(frag);
     root.scrollTop = prevScroll;
   }
 });

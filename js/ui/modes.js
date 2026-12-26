@@ -52,7 +52,7 @@ Object.assign(FCL.UI, {
       frag.appendChild(card);
     });
     if (root) {
-      root.replaceChildren(frag);
+      root.innerHTML = ''; root.appendChild(frag);
       root.scrollLeft = prevScroll;
     }
   },
@@ -84,6 +84,138 @@ Object.assign(FCL.UI, {
     });
   },
 
+  _epFxRaf: null,
+  _epFxChIdx: -1,
+
+  stopEpisodesFx() {
+    if (this._epFxRaf) {
+      cancelAnimationFrame(this._epFxRaf);
+      this._epFxRaf = null;
+    }
+    this._epFxChIdx = -1;
+  },
+
+  // v18.5.21 Living Biome Weather Overlay on HD Campaign Maps (6 chapter biomes, 0 gradients/frame, 0 shadowBlur!)
+  startEpisodesFx(chIdx) {
+    var cvs = document.getElementById('ep-fx-canvas');
+    if (!cvs) return;
+    if (this._epFxRaf && this._epFxChIdx === chIdx) return;
+    this.stopEpisodesFx();
+    var ctx = cvs.getContext('2d');
+    if (!ctx) return;
+    var self = this;
+    this._epFxChIdx = chIdx;
+
+    // 0: Ash/Lava | 1: Blizzard Snow | 2: Dragon Fire | 3: Void Shards | 4: Golden Sparks | 5: Astral Stardust
+    var biome = Math.max(0, Math.min(5, chIdx || 0));
+    var pts = [];
+    var cnt = biome === 1 ? 42 : 34;
+    for (var i = 0; i < cnt; i++) {
+      var isAsh = (biome === 0 || biome === 2) && (i % 3 === 0);
+      pts.push({
+        x: Math.random(),
+        y: Math.random(),
+        vx: biome === 1 ? -(0.045 + Math.random() * 0.055) : ((Math.random() - 0.45) * 0.024),
+        vy: biome === 1 ? (0.055 + Math.random() * 0.075) : (isAsh ? (0.018 + Math.random() * 0.025) : -(0.028 + Math.random() * 0.055)),
+        r: biome === 1 ? (1.3 + Math.random() * 2.2) : (1.2 + Math.random() * 2.2),
+        ph: Math.random() * 6.28,
+        ash: isAsh
+      });
+    }
+
+    var last = performance.now();
+    var tAcc = 0;
+    function tick(now) {
+      if (self.curScreen !== 'episodes' || !document.body.contains(cvs)) {
+        self._epFxRaf = null;
+        self._epFxChIdx = -1;
+        return;
+      }
+      var dt = Math.min(0.05, Math.max(0.005, (now - last) / 1000));
+      last = now;
+      if (!document.hidden && !document.querySelector('.comic-modal.open')) {
+        tAcc += dt;
+        var host = cvs.parentElement;
+        var w = Math.max(320, (host && host.clientWidth) ? host.clientWidth : (window.innerWidth || 844));
+        var h = Math.max(200, (host && host.clientHeight) ? host.clientHeight : 390);
+        var dpr = Math.min(1.5, window.devicePixelRatio || 1);
+        var tw = Math.round(w * dpr), th = Math.round(h * dpr);
+        if (cvs.width !== tw || cvs.height !== th) {
+          cvs.width = tw; cvs.height = th;
+        }
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        var col1 = biome === 1 ? '#ccf6ff' : (biome === 3 ? '#c86eff' : (biome === 4 ? '#ffe268' : (biome === 5 ? '#7ef4ff' : '#ff8c28')));
+        var col2 = biome === 5 ? '#d88aff' : (biome === 4 ? '#fff6cc' : '#ffd866');
+
+        for (var p = 0; p < pts.length; p++) {
+          var pt = pts[p];
+          pt.x += (pt.vx + Math.sin(tAcc * 1.4 + pt.ph) * 0.010) * dt;
+          pt.y += pt.vy * dt;
+          if (pt.y < -0.04) { pt.y = 1.04; pt.x = Math.random(); }
+          if (pt.y > 1.04)  { pt.y = -0.04; pt.x = Math.random(); }
+          if (pt.x < -0.04) pt.x = 1.04;
+          if (pt.x > 1.04)  pt.x = -0.04;
+
+          var px = pt.x * w, py = pt.y * h;
+          var twk = 0.45 + 0.55 * Math.sin(tAcc * 4.8 + pt.ph);
+          if (pt.ash) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 0.38;
+            ctx.translate(px, py);
+            ctx.rotate(tAcc * 1.4 + pt.ph);
+            ctx.fillStyle = '#140a08';
+            ctx.beginPath(); ctx.ellipse(0, 0, pt.r * 1.3, pt.r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          } else if (biome === 1) {
+            // Slanted blizzard snow needles
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.52 * twk;
+            ctx.strokeStyle = col1;
+            ctx.lineWidth = Math.max(0.9, pt.r * 0.46);
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(px - pt.r * 2.4, py + pt.r * 2.2);
+            ctx.stroke();
+            ctx.restore();
+          } else if (biome === 3 || biome === 5) {
+            // Floating void diamonds / astral stardust
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.68 * twk;
+            ctx.translate(px, py);
+            ctx.rotate(tAcc * 1.2 + pt.ph);
+            ctx.fillStyle = (p % 2 === 0) ? col1 : col2;
+            ctx.beginPath();
+            ctx.moveTo(0, -pt.r * 1.4); ctx.lineTo(pt.r * 0.9, 0); ctx.lineTo(0, pt.r * 1.4); ctx.lineTo(-pt.r * 0.9, 0);
+            ctx.closePath(); ctx.fill();
+            ctx.restore();
+          } else {
+            // Tapered forge ember / golden spark streak
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.72 * twk;
+            ctx.translate(px, py);
+            ctx.rotate(Math.atan2(pt.vy * h, pt.vx * w));
+            var sl = 2.4 + pt.r * 2.0;
+            ctx.fillStyle = (p % 3 === 0) ? col2 : col1;
+            ctx.beginPath();
+            ctx.moveTo(sl, 0); ctx.lineTo(0, pt.r * 0.34); ctx.lineTo(-sl * 0.75, 0); ctx.lineTo(0, -pt.r * 0.34);
+            ctx.closePath(); ctx.fill();
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+      }
+      self._epFxRaf = requestAnimationFrame(tick);
+    }
+    this._epFxRaf = requestAnimationFrame(tick);
+  },
+
   renderEpisodes() {
     var ch = FCL.CONFIG.CHAPTERS[this.curChIdx] || FCL.CONFIG.CHAPTERS[0];
     var ep = ch.episodes[this.curEpIdx] || ch.episodes[0];
@@ -98,6 +230,7 @@ Object.assign(FCL.UI, {
     viewEl.style.backgroundImage = 'linear-gradient(90deg, rgba(10,6,4,0.10) 0%, rgba(10,6,4,0.18) 54%, rgba(10,6,4,0.82) 100%), url(' + mapAsset + ')';
     var mapPane = document.getElementById('ep-zigzag-pane');
     mapPane.style.backgroundImage = 'none';
+    this.startEpisodesFx(this.curChIdx);
 
     var pathGlow = self.curHard ? '#e8382c' : '#e68c1c';
     var pathCore = self.curHard ? '#ff946b' : '#ffe478';
@@ -129,6 +262,7 @@ Object.assign(FCL.UI, {
         (isSel ? '<div class="ep-halo"></div>' : '') +
         '<div class="ep-n-stars">' + starsHtml + '</div>' +
         '<div class="ep-medallion' + (open ? '' : ' is-lk') + (eItem.isBossEp ? ' is-boss' : '') + '">' +
+          (eItem.isBossEp ? '<img class="ep-boss-vortex" src="assets/sprites/vfx/prop_boss_vortex.webp" alt="" draggable="false">' : '') +
           '<img class="ep-med-img" src="' + FCL.CONFIG.ASSETS[eItem.icon] + '" alt="">' +
           '<span class="ep-num-pin' + (eItem.isBossEp ? ' is-boss' : '') + '">' + (eItem.isBossEp ? 'БОСС' : (ch.num + '-' + eItem.num)) + '</span>' +
           (self.curHard ? '<span class="ep-dna-tag">' + FCL.ICONS.get('dna', 'ico-xs') + '</span>' : '') +
@@ -330,8 +464,23 @@ Object.assign(FCL.UI, {
     var vDl = document.getElementById('view-daily');
     if (vDl) {
       var dlBg = FCL.CONFIG.ASSETS.ui_bg_daily || FCL.CONFIG.ASSETS.ui_poster_daily || FCL.CONFIG.ASSETS.bg_lava;
-      vDl.style.backgroundImage = 'linear-gradient(180deg, rgba(16,8,6,0.74), rgba(10,5,4,0.92)), url("' + dlBg + '")';
+      vDl.style.backgroundImage = 'linear-gradient(180deg, rgba(14,8,6,0.34) 0%, rgba(12,7,5,0.52) 55%, rgba(10,5,4,0.74) 100%), url("' + dlBg + '")';
       vDl.style.backgroundSize = 'cover'; vDl.style.backgroundPosition = 'center';
+    }
+    var todayOrd = (FCL.STATE && FCL.STATE.getTodayForgeOrder) ? FCL.STATE.getTodayForgeOrder() : null;
+    var ordClaimed = (FCL.STATE && FCL.STATE.isTodayOrderClaimed) ? FCL.STATE.isTodayOrderClaimed() : false;
+    if (todayOrd) {
+      var ob = document.createElement('div');
+      ob.className = 'daily-order-banner' + (ordClaimed ? ' is-claimed' : '');
+      ob.style.setProperty('--do-col', todayOrd.col || '#ffd84a');
+      ob.innerHTML =
+        '<div class="dob-ico">' + FCL.ICONS.get(todayOrd.ico || 'ember', 'ico-md') + '</div>' +
+        '<div class="dob-body">' +
+          '<div class="dob-top"><span class="dob-tag">ЗАКАЗ ДНЯ</span><b>' + todayOrd.name + '</b><span class="dob-status">' + (ordClaimed ? 'ВЫПОЛНЕН ✓' : 'АКТИВЕН') + '</span></div>' +
+          '<div class="dob-rules"><span class="dob-pos">▲ ' + todayOrd.bonusDesc + '</span> • <span class="dob-neg">▼ ' + todayOrd.enemyRule + '</span></div>' +
+          '<div class="dob-rew">Награда за 1-ю победу дня: <b>+' + todayOrd.rewardStarEss + ' Зв. Эсс.</b> • <b>+' + todayOrd.rewardGold + ' Зол.</b> • <b>+' + todayOrd.rewardSeals + ' Печ.</b></div>' +
+        '</div>';
+      root.appendChild(ob);
     }
     var dailyBgs = ['ui_bg_daily', 'ui_cards_bg', 'bg_cryo', 'bg_void'];
     var accents = ['#ffd826', '#46ff7a', '#4ce8ff', '#c854ff'];
@@ -369,6 +518,7 @@ Object.assign(FCL.UI, {
       card.querySelector('button').addEventListener('click', function() {
         self.openSquadPicker({
           mode: 'daily', title: st.name, bg: st.bg, waves: st.waves, scale: st.scale,
+          dailyOrderId: todayOrd ? todayOrd.id : null,
           rewardGold: st.rewardGold, rewardSparks: st.rewardSparks, rewardSeals: 10, rewardMats: st.mats
         });
       });
@@ -380,7 +530,7 @@ Object.assign(FCL.UI, {
     var vAr = document.getElementById('view-arena');
     if (vAr) {
       var arBg = FCL.CONFIG.ASSETS.ui_bg_arena || FCL.CONFIG.ASSETS.ui_poster_arena || FCL.CONFIG.ASSETS.bg_lava;
-      vAr.style.backgroundImage = 'linear-gradient(180deg, rgba(10,6,4,0.62) 0%, rgba(12,7,5,0.84) 100%), url(' + arBg + ')';
+      vAr.style.backgroundImage = 'linear-gradient(180deg, rgba(10,6,4,0.30) 0%, rgba(12,7,5,0.48) 55%, rgba(10,6,4,0.70) 100%), url(' + arBg + ')';
     }
     var lg = FCL.STATE.getArenaLeague();
     var m = FCL.STATE.meta;
@@ -475,7 +625,7 @@ Object.assign(FCL.UI, {
     var vRd = document.getElementById('view-raid');
     if (vRd) {
       var rdBg = FCL.CONFIG.ASSETS.ui_bg_raid || FCL.CONFIG.ASSETS.ui_poster_raid || FCL.CONFIG.ASSETS.bg_prime;
-      vRd.style.backgroundImage = 'linear-gradient(180deg, rgba(10,5,6,0.58) 0%, rgba(12,6,8,0.84) 100%), url(' + rdBg + ')';
+      vRd.style.backgroundImage = 'linear-gradient(180deg, rgba(10,5,6,0.28) 0%, rgba(12,6,8,0.46) 55%, rgba(10,5,6,0.70) 100%), url(' + rdBg + ')';
     }
     var r = FCL.STATE.syncRaidDay();
     var boss = FCL.STATE.getRaidBoss();
@@ -521,7 +671,7 @@ Object.assign(FCL.UI, {
       '<div class="rd-card" style="background-image:linear-gradient(95deg,rgba(14,8,6,0.88),rgba(24,12,8,0.72)),url(' + FCL.CONFIG.ASSETS[boss.bg] + ')">' +
         '<div class="rd-left">' +
           '<div class="rd-boss-top">' +
-            '<div class="rd-port"><img src="' + FCL.CONFIG.ASSETS[eTpl.asset] + '" alt=""></div>' +
+            '<div class="rd-port"><img class="rd-boss-vortex" src="assets/sprites/vfx/prop_boss_vortex.webp" alt="" draggable="false"><img class="rd-port-img" src="' + FCL.CONFIG.ASSETS[eTpl.asset] + '" alt=""></div>' +
             '<div class="rd-meta">' +
               '<div class="rd-title">' + boss.name + '</div>' +
               '<div class="rd-sub">15 ходов отряда • Бессмертные фазы (+18% урона за прорыв)</div>' +
@@ -561,6 +711,7 @@ Object.assign(FCL.UI, {
       var got = FCL.STATE.claimRaidChest(cid);
       if (!got) return;
       if (FCL.AUDIO && FCL.AUDIO.chestFanfare) FCL.AUDIO.chestFanfare(got.chest.tier);
+      if (self.triggerLootShower) self.triggerLootShower();
       self.showToast('Сундук #' + cid + ': +' + got.chest.gold + ' зол., +' + got.chest.seals + ' печ., +' + got.chest.shards + ' оск.!', '#ffd84a');
       self.syncTopBar();
       self.renderRaid();
@@ -631,7 +782,7 @@ Object.assign(FCL.UI, {
     var vTw = document.getElementById('view-tower');
     if (vTw) {
       var twBg = FCL.CONFIG.ASSETS.ui_bg_tower || FCL.CONFIG.ASSETS.ui_poster_tower || FCL.CONFIG.ASSETS.bg_void;
-      vTw.style.backgroundImage = 'linear-gradient(180deg, rgba(9,7,12,0.58) 0%, rgba(10,6,8,0.84) 100%), url(' + twBg + ')';
+      vTw.style.backgroundImage = 'linear-gradient(180deg, rgba(9,7,12,0.28) 0%, rgba(10,6,8,0.46) 55%, rgba(9,6,10,0.70) 100%), url(' + twBg + ')';
     }
     var m = FCL.STATE.meta;
     var totalF = FCL.CONFIG.TOWER_FLOORS.length;

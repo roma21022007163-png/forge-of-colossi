@@ -6934,3 +6934,1347 @@
   line-height: 1.1 !important;
   white-space: nowrap !important;
 }
+
+/* =========================================================================
+   v18.5.16 LIVING CINEMA PROLOGUE: HD 21:9 Moody Vignette, Cross-Fade & Embers Canvas
+   ========================================================================= */
+@keyframes prBgCrossfade {
+  0%   { opacity: 0.22; }
+  100% { opacity: 0.80; }
+}
+#prologue-modal .pr-bg-layer {
+  opacity: 0.80;
+  will-change: transform, opacity;
+}
+#prologue-modal .pr-bg-layer.is-drift.is-fade-in {
+  -webkit-animation: prBgDrift 14s ease-out forwards, prBgCrossfade 0.55s ease-out forwards;
+  animation: prBgDrift 14s ease-out forwards, prBgCrossfade 0.55s ease-out forwards;
+}
+#prologue-modal .pr-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+#prologue-modal .pr-vignette {
+  z-index: 2;
+  background:
+    linear-gradient(180deg, rgba(5, 2, 3, 0.80) 0%, rgba(5, 2, 3, 0.22) 30%, rgba(5, 2, 3, 0.56) 64%, rgba(4, 2, 2, 0.96) 100%),
+    radial-gradient(ellipse at 50% 40%, rgba(0, 0, 0, 0.06) 32%, rgba(4, 2, 3, 0.82) 100%) !important;
+}
+
+/* =========================================================================
+   v18.5.17 STAGE 5: DAILY FORGE ORDER BANNER & STYLE S+ HUNT PILLS
+   ========================================================================= */
+.daily-order-banner {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  margin-bottom: 6px;
+  border-radius: 7px;
+  border: 1.6px solid var(--do-col, #ffd84a);
+  background: linear-gradient(96deg, rgba(32, 18, 12, 0.92), rgba(14, 9, 8, 0.96)), url('../assets/ui/css_panel_obsidian.webp') center/cover;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 232, 168, 0.22);
+}
+.daily-order-banner.is-claimed {
+  opacity: 0.82;
+  border-color: #58b878;
+}
+.daily-order-banner .dob-ico {
+  -webkit-flex: 0 0 38px;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: rgba(8, 4, 4, 0.78);
+  border: 1.4px solid var(--do-col, #ffd84a);
+}
+.daily-order-banner .dob-body {
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  gap: 3px;
+}
+.daily-order-banner .dob-top {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.daily-order-banner .dob-tag {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--do-col, #ffd84a);
+  color: #140905;
+  font-family: "FCNarrow", sans-serif;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+}
+.daily-order-banner .dob-top b {
+  font-family: "FCSerif", Georgia, serif;
+  font-size: 12px;
+  color: #fff2cc;
+  letter-spacing: 0.3px;
+}
+.daily-order-banner .dob-status {
+  margin-left: auto;
+  font-family: "FCNarrow", sans-serif;
+  font-size: 10px;
+  font-weight: 900;
+  color: var(--do-col, #ffd84a);
+}
+.daily-order-banner.is-claimed .dob-status { color: #68ff96; }
+.daily-order-banner .dob-rules {
+  font-family: "FCNarrow", sans-serif;
+  font-size: 10.5px;
+  color: #dcd0bc;
+  line-height: 1.25;
+}
+.daily-order-banner .dob-pos { color: #7dffb2; font-weight: 700; }
+.daily-order-banner .dob-neg { color: #ff8e7a; font-weight: 700; }
+.daily-order-banner .dob-rew {
+  font-family: "FCNarrow", sans-serif;
+  font-size: 10px;
+  color: #e6c688;
+}
+.daily-order-banner .dob-rew b { color: #ffe484; }
+
+.syn-pill.is-style-hunt {
+  border-color: #f0b636 !important;
+  color: #ffe896 !important;
+  background: rgba(46, 26, 10, 0.88) !important;
+}
+.rl-pill.is-daily-order {
+  border-color: #ff8c32 !important;
+  color: #ffd89c !important;
+  background: rgba(68, 28, 10, 0.90) !important;
+}
+.rl-pill.is-style-chest {
+  border-color: #f4a8ff !important;
+  color: #ffe8ff !important;
+  background: rgba(58, 18, 68, 0.90) !important;
+}
+
+/* =========================================================================
+   v18.5.18 STAGE 2: SILKY 200ms DIRECTIONAL GPU TAB TRANSITIONS,
+   FORGED GOLD EDGE SWEEP, BEZIER LOOT CANVAS & TACTILE SQUASH
+   ========================================================================= */
+
+/* 1. Zero-blank directional screen glide (opacity starts at 0.78 -> NEVER blank on Android WebView!) */
+@-webkit-keyframes fclSlideRight {
+  0%   { opacity: 0.78; -webkit-transform: translate3d(18px, 0, 0) scale(0.992); transform: translate3d(18px, 0, 0) scale(0.992); }
+  100% { opacity: 1;    -webkit-transform: translate3d(0, 0, 0) scale(1); transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes fclSlideRight {
+  0%   { opacity: 0.78; transform: translate3d(18px, 0, 0) scale(0.992); }
+  100% { opacity: 1;    transform: translate3d(0, 0, 0) scale(1); }
+}
+@-webkit-keyframes fclSlideLeft {
+  0%   { opacity: 0.78; -webkit-transform: translate3d(-18px, 0, 0) scale(0.992); transform: translate3d(-18px, 0, 0) scale(0.992); }
+  100% { opacity: 1;    -webkit-transform: translate3d(0, 0, 0) scale(1); transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes fclSlideLeft {
+  0%   { opacity: 0.78; transform: translate3d(-18px, 0, 0) scale(0.992); }
+  100% { opacity: 1;    transform: translate3d(0, 0, 0) scale(1); }
+}
+@-webkit-keyframes fclSlideUp {
+  0%   { opacity: 0.80; -webkit-transform: translate3d(0, 12px, 0) scale(0.994); transform: translate3d(0, 12px, 0) scale(0.994); }
+  100% { opacity: 1;    -webkit-transform: translate3d(0, 0, 0) scale(1); transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes fclSlideUp {
+  0%   { opacity: 0.80; transform: translate3d(0, 12px, 0) scale(0.994); }
+  100% { opacity: 1;    transform: translate3d(0, 0, 0) scale(1); }
+}
+.screen-view.active.view-enter.view-enter-right {
+  -webkit-animation: fclSlideRight 200ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  animation: fclSlideRight 200ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  will-change: transform, opacity;
+}
+.screen-view.active.view-enter.view-enter-left {
+  -webkit-animation: fclSlideLeft 200ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  animation: fclSlideLeft 200ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  will-change: transform, opacity;
+}
+.screen-view.active.view-enter.view-enter-up {
+  -webkit-animation: fclSlideUp 200ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  animation: fclSlideUp 200ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  will-change: transform, opacity;
+}
+
+/* 2. Forged Molten-Gold Specular Seam Sweep on Tab Change (pure GPU transform) */
+@-webkit-keyframes fclTabSweep {
+  0%   { opacity: 0; -webkit-transform: translate3d(-100%, 0, 0); transform: translate3d(-100%, 0, 0); }
+  22%  { opacity: 0.92; }
+  100% { opacity: 0; -webkit-transform: translate3d(105%, 0, 0); transform: translate3d(105%, 0, 0); }
+}
+@keyframes fclTabSweep {
+  0%   { opacity: 0; transform: translate3d(-100%, 0, 0); }
+  22%  { opacity: 0.92; }
+  100% { opacity: 0; transform: translate3d(105%, 0, 0); }
+}
+#fcl-tab-sweep {
+  position: fixed;
+  top: 42px;
+  left: 0;
+  width: 100%;
+  height: 2.5px;
+  pointer-events: none;
+  z-index: 255;
+  opacity: 0;
+  background: linear-gradient(90deg, rgba(255, 212, 74, 0) 0%, rgba(255, 232, 130, 0.95) 50%, rgba(255, 140, 32, 0) 100%);
+}
+#fcl-tab-sweep.go {
+  -webkit-animation: fclTabSweep 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fclTabSweep 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 3. Dedicated Bezier Resource-Fly Overlay Canvas */
+#fcl-loot-fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 260;
+}
+
+/* 4. Top-Bar Resource Pill Impact Bounce on Coin/Spark/Seal Arrival */
+@-webkit-keyframes fclResPillPop {
+  0%   { -webkit-transform: scale(1); transform: scale(1); }
+  38%  { -webkit-transform: scale(1.13); transform: scale(1.13); filter: brightness(1.26); }
+  100% { -webkit-transform: scale(1); transform: scale(1); filter: brightness(1); }
+}
+@keyframes fclResPillPop {
+  0%   { transform: scale(1); }
+  38%  { transform: scale(1.13); filter: brightness(1.26); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+#top-bar .res-pill.is-res-pop {
+  -webkit-animation: fclResPillPop 240ms cubic-bezier(0.22, 1.32, 0.36, 1) both;
+  animation: fclResPillPop 240ms cubic-bezier(0.22, 1.32, 0.36, 1) both;
+}
+
+/* 5. Tactile :active Squash Across Navigation & Primary Cards */
+#bottom-nav .bnav-btn:active,
+.poster-card:active,
+.mode-row-card:active,
+.cbtn:active {
+  -webkit-transform: scale(0.95) !important;
+  transform: scale(0.95) !important;
+}
+
+/* =========================================================================
+   v18.5.19 STAGE 3: LIVING ANIMATED OBJECTS (BOSS VORTEX, MARCHING MAP PATH,
+   SWINGING HUB BRAZIERS — PURE GPU TRANSFORM/OPACITY, 60 FPS!)
+   ========================================================================= */
+
+/* 1. Spinning Fiery Runic Vortex behind Campaign & Raid Bosses */
+@-webkit-keyframes fclVortexSpin {
+  0%   { -webkit-transform: translate3d(-50%, -50%, 0) rotate(0deg) scale(1); transform: translate3d(-50%, -50%, 0) rotate(0deg) scale(1); }
+  50%  { -webkit-transform: translate3d(-50%, -50%, 0) rotate(180deg) scale(1.06); transform: translate3d(-50%, -50%, 0) rotate(180deg) scale(1.06); }
+  100% { -webkit-transform: translate3d(-50%, -50%, 0) rotate(360deg) scale(1); transform: translate3d(-50%, -50%, 0) rotate(360deg) scale(1); }
+}
+@keyframes fclVortexSpin {
+  0%   { transform: translate3d(-50%, -50%, 0) rotate(0deg) scale(1); }
+  50%  { transform: translate3d(-50%, -50%, 0) rotate(180deg) scale(1.06); }
+  100% { transform: translate3d(-50%, -50%, 0) rotate(360deg) scale(1); }
+}
+#view-episodes .ep-medallion.is-boss {
+  position: relative !important;
+  overflow: visible !important;
+}
+#view-episodes .ep-medallion.is-boss .ep-med-img {
+  position: relative;
+  z-index: 2;
+}
+#view-episodes .ep-medallion.is-boss .ep-num-pin,
+#view-episodes .ep-medallion.is-boss .ep-dna-tag,
+#view-episodes .ep-medallion.is-boss .ep-lock-ov {
+  z-index: 3 !important;
+}
+.ep-boss-vortex {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 152%;
+  height: 152%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.88;
+  -webkit-animation: fclVortexSpin 9.5s linear infinite;
+  animation: fclVortexSpin 9.5s linear infinite;
+  will-change: transform;
+}
+#view-episodes .ep-medallion.is-boss.is-lk .ep-boss-vortex {
+  opacity: 0.32;
+  filter: grayscale(0.75);
+}
+
+/* World Raid Boss Portrait Vortex */
+#view-raid .rd-port {
+  position: relative !important;
+  overflow: visible !important;
+}
+#view-raid .rd-port .rd-port-img {
+  position: relative;
+  z-index: 2;
+}
+.rd-boss-vortex {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 146%;
+  height: 146%;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.82;
+  -webkit-animation: fclVortexSpin 11s linear infinite;
+  animation: fclVortexSpin 11s linear infinite;
+  will-change: transform;
+}
+
+/* 2. Living Flowing Ember Route on Campaign Map (#ep-zz-p3) */
+@-webkit-keyframes fclPathFlow {
+  0%   { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -26; }
+}
+@keyframes fclPathFlow {
+  0%   { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -26; }
+}
+#view-episodes.active #ep-zz-p3 {
+  -webkit-animation: fclPathFlow 1.4s linear infinite;
+  animation: fclPathFlow 1.4s linear infinite;
+}
+
+/* 3. Pendulum-Swinging Decorative Hanging Braziers on Main Mode Hub (#view-modes) */
+@-webkit-keyframes fclBrazierSwingL {
+  0%, 100% { -webkit-transform: rotate(-4.2deg); transform: rotate(-4.2deg); }
+  50%      { -webkit-transform: rotate(4.2deg);  transform: rotate(4.2deg); }
+}
+@keyframes fclBrazierSwingL {
+  0%, 100% { transform: rotate(-4.2deg); }
+  50%      { transform: rotate(4.2deg); }
+}
+@-webkit-keyframes fclBrazierSwingR {
+  0%, 100% { -webkit-transform: rotate(3.8deg);  transform: rotate(3.8deg); }
+  50%      { -webkit-transform: rotate(-3.8deg); transform: rotate(-3.8deg); }
+}
+@keyframes fclBrazierSwingR {
+  0%, 100% { transform: rotate(3.8deg); }
+  50%      { transform: rotate(-3.8deg); }
+}
+.hub-brazier {
+  position: absolute;
+  top: -8px;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0.78;
+  -webkit-transform-origin: 50% 4%;
+  transform-origin: 50% 4%;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.85));
+  will-change: transform;
+}
+.hub-brazier.is-left {
+  left: 6px;
+  -webkit-animation: fclBrazierSwingL 5.2s ease-in-out infinite;
+  animation: fclBrazierSwingL 5.2s ease-in-out infinite;
+}
+.hub-brazier.is-right {
+  right: 6px;
+  -webkit-animation: fclBrazierSwingR 5.8s ease-in-out infinite;
+  animation: fclBrazierSwingR 5.8s ease-in-out infinite;
+}
+@media (max-width: 640px) {
+  .hub-brazier { width: 42px; height: 42px; opacity: 0.68; }
+}
+
+/* =========================================================================
+   v18.5.20 STAGE 4: HD 21:9 ROSTER/SHOP BACKDROPS & FRAMED MODE POSTERS
+   ========================================================================= */
+#view-roster {
+  background-image: linear-gradient(180deg, rgba(10, 6, 5, 0.36) 0%, rgba(9, 5, 4, 0.56) 100%), url('../assets/ui/css_bg_roster.webp') !important;
+  background-size: cover !important;
+  background-position: center center !important;
+}
+#view-shop {
+  background-image: linear-gradient(180deg, rgba(10, 6, 5, 0.30) 0%, rgba(9, 5, 4, 0.52) 100%), url('../assets/ui/css_bg_shop.webp') !important;
+  background-size: cover !important;
+  background-position: center center !important;
+}
+#view-modes .poster-tall .poster-art-wrap {
+  background-position: center 24% !important;
+}
+
+/* =========================================================================
+   v18.5.21 STAGE 4B: LIVING BOOT SPLASH, 6-CHAPTER BIOME WEATHER CANVAS,
+   HD HALL OF FAME & RELIC WORKSHOP + ARCANE RING, MYTHIC METALLIC SHEEN
+   ========================================================================= */
+
+/* 1. Living AAA Boot Screen with Ken Burns Camera Drift on css_boot_splash.webp */
+@-webkit-keyframes fclBootDrift {
+  0%   { -webkit-transform: scale(1.02) translate3d(-1%, 0, 0); transform: scale(1.02) translate3d(-1%, 0, 0); }
+  100% { -webkit-transform: scale(1.10) translate3d(1%, -1%, 0); transform: scale(1.10) translate3d(1%, -1%, 0); }
+}
+@keyframes fclBootDrift {
+  0%   { transform: scale(1.02) translate3d(-1%, 0, 0); }
+  100% { transform: scale(1.10) translate3d(1%, -1%, 0); }
+}
+#boot-screen {
+  position: fixed !important;
+  overflow: hidden !important;
+  background: #080405 !important;
+}
+#boot-screen::before {
+  content: '';
+  position: absolute;
+  inset: -4%;
+  background-image: linear-gradient(180deg, rgba(8, 4, 5, 0.22) 0%, rgba(8, 4, 5, 0.14) 48%, rgba(6, 3, 4, 0.86) 100%), url('../assets/ui/css_boot_splash.webp');
+  background-size: cover;
+  background-position: center 35%;
+  z-index: 0;
+  pointer-events: none;
+  -webkit-animation: fclBootDrift 14s ease-out infinite alternate;
+  animation: fclBootDrift 14s ease-out infinite alternate;
+  will-change: transform;
+}
+#boot-screen .boot-card {
+  position: relative;
+  z-index: 2;
+}
+
+/* 2. Campaign Map Living Weather Canvas Layer */
+#view-episodes {
+  position: relative;
+}
+#ep-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+#view-episodes .comic-subbar,
+#view-episodes .episodes-split {
+  position: relative;
+  z-index: 2;
+}
+
+/* 3. HD 21:9 Hall of Fame & Quests Cathedral Backdrop (let the new art breathe!) */
+#view-hall,
+#view-quests {
+  background-image: linear-gradient(180deg, rgba(10, 6, 5, 0.34) 0%, rgba(8, 5, 4, 0.56) 100%), url('../assets/ui/css_bg_hall.webp') !important;
+  background-size: cover !important;
+  background-position: center center !important;
+}
+
+/* 4. HD 21:9 Relic Artificer Workshop Modal + Rotating Arcane Ring */
+#relic-modal .cm-card {
+  position: relative !important;
+  background-image: linear-gradient(180deg, rgba(12, 8, 7, 0.44) 0%, rgba(10, 6, 6, 0.68) 100%), url('../assets/ui/css_bg_relic_workshop.webp') !important;
+  background-size: cover !important;
+  background-position: center center !important;
+}
+@-webkit-keyframes fclRelicRingSpin {
+  0%   { -webkit-transform: translate3d(-50%, -50%, 0) rotate(0deg); transform: translate3d(-50%, -50%, 0) rotate(0deg); }
+  100% { -webkit-transform: translate3d(-50%, -50%, 0) rotate(360deg); transform: translate3d(-50%, -50%, 0) rotate(360deg); }
+}
+@keyframes fclRelicRingSpin {
+  0%   { transform: translate3d(-50%, -50%, 0) rotate(0deg); }
+  100% { transform: translate3d(-50%, -50%, 0) rotate(360deg); }
+}
+#relic-modal.open .cm-card::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 220px;
+  height: 220px;
+  background: url('../assets/sprites/vfx/prop_spire_ring.webp') center/contain no-repeat;
+  opacity: 0.14;
+  pointer-events: none;
+  z-index: 0;
+  -webkit-animation: fclRelicRingSpin 26s linear infinite;
+  animation: fclRelicRingSpin 26s linear infinite;
+  will-change: transform;
+}
+#relic-modal .cm-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* 5. Subtle Metallic Glint on Unlocked Hall Trophy Plaques */
+@-webkit-keyframes fclHallSheen {
+  0%, 78% { -webkit-transform: translate3d(-140%, 0, 0) skewX(-22deg); transform: translate3d(-140%, 0, 0) skewX(-22deg); opacity: 0; }
+  86%     { opacity: 0.28; }
+  100%    { -webkit-transform: translate3d(220%, 0, 0) skewX(-22deg); transform: translate3d(220%, 0, 0) skewX(-22deg); opacity: 0; }
+}
+@keyframes fclHallSheen {
+  0%, 78% { transform: translate3d(-140%, 0, 0) skewX(-22deg); opacity: 0; }
+  86%     { opacity: 0.28; }
+  100%    { transform: translate3d(220%, 0, 0) skewX(-22deg); opacity: 0; }
+}
+#view-hall .hl-trophy.is-claimed {
+  position: relative;
+  overflow: hidden;
+}
+#view-hall .hl-trophy.is-claimed::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34%;
+  background: linear-gradient(90deg, rgba(255,244,196,0), rgba(255,244,196,0.65), rgba(255,244,196,0));
+  pointer-events: none;
+  -webkit-animation: fclHallSheen 5.5s ease-in-out infinite;
+  animation: fclHallSheen 5.5s ease-in-out infinite;
+}
+
+/* === v18.6.0: LIVE 8-FRAME SPRITE ANIMATIONS IN HUB POSTERS (GPU-accelerated, zero JS overhead) === */
+@-webkit-keyframes fclSheet8x{0%{background-position-x:0%}100%{background-position-x:133.3333%}}
+@keyframes fclSheet8x{0%{background-position-x:0%}100%{background-position-x:133.3333%}}
+@-webkit-keyframes fclSheet8y{0%{background-position-y:0%}100%{background-position-y:200%}}
+@keyframes fclSheet8y{0%{background-position-y:0%}100%{background-position-y:200%}}
+.hub-live-fire{position:absolute;right:6px;bottom:14px;width:72px;height:78px;pointer-events:none;background-image:url('../assets/sprites/vfx/anim_forge_fire.webp');background-size:400% 200%;background-repeat:no-repeat;mix-blend-mode:screen;opacity:0.86;-webkit-animation:fclSheet8x 0.48s steps(4) infinite,fclSheet8y 0.96s steps(2) infinite;animation:fclSheet8x 0.48s steps(4) infinite,fclSheet8y 0.96s steps(2) infinite}
+.hub-live-portal{position:absolute;right:6px;bottom:18px;width:68px;height:68px;pointer-events:none;background-image:url('../assets/sprites/vfx/anim_void_portal.webp');background-size:400% 200%;background-repeat:no-repeat;mix-blend-mode:screen;opacity:0.78;-webkit-animation:fclSheet8x 0.56s steps(4) infinite,fclSheet8y 1.12s steps(2) infinite;animation:fclSheet8x 0.56s steps(4) infinite,fclSheet8y 1.12s steps(2) infinite}
+
+/* === v18.7.0 LIVE ART PACK 2: 8-FRAME CHEST BURST & READY ULTIMATE/QUENCH/FORGE ENERGY AURAS === */
+.pkm-burst-sheet{position:absolute;inset:-46px;z-index:3;pointer-events:none;background-image:url('../assets/sprites/vfx/anim_chest_burst.webp');background-size:400% 200%;background-repeat:no-repeat;mix-blend-mode:screen;opacity:0;-webkit-transform:scale(0.86);transform:scale(0.86);transition:opacity 0.14s ease,transform 0.18s ease}
+.pkm-chest-burst.is-burst-open .pkm-burst-sheet{opacity:1;-webkit-transform:scale(1.12);transform:scale(1.12);-webkit-animation:fclSheet8x 0.34s steps(4) 2 forwards,fclSheet8y 0.68s steps(2) 1 forwards;animation:fclSheet8x 0.34s steps(4) 2 forwards,fclSheet8y 0.68s steps(2) 1 forwards}
+.pkm-chest-burst.is-burst-open .pkm-burst-img{opacity:0.25;transition:opacity 0.2s ease}
+
+#btn-bat-duo.ready,#btn-bat-quench.ready,#btn-bat-forge.ready{position:relative;overflow:visible !important}
+#btn-bat-duo.ready::before,#btn-bat-quench.ready::before,#btn-bat-forge.ready::before{content:'';position:absolute;left:-14px;right:-14px;top:-16px;bottom:-14px;pointer-events:none;z-index:0;background-image:url('../assets/sprites/vfx/anim_ult_aura.webp');background-size:400% 200%;background-repeat:no-repeat;mix-blend-mode:screen;opacity:0.92;-webkit-animation:fclSheet8x 0.44s steps(4) infinite,fclSheet8y 0.88s steps(2) infinite;animation:fclSheet8x 0.44s steps(4) infinite,fclSheet8y 0.88s steps(2) infinite}
+#btn-bat-duo.ready > *,#btn-bat-quench.ready > *,#btn-bat-forge.ready > *{position:relative;z-index:2}
+
+/* === v18.8.0 MASTERPIECE PACK 3: VICTORY RADIANCE & MYTHIC PRISMATIC CARD SHIMMER === */
+#result-modal .res-card{position:relative}
+.res-victory-radiance{display:none;position:absolute;left:50%;top:-26px;width:270px;height:210px;-webkit-transform:translateX(-50%);transform:translateX(-50%);pointer-events:none;z-index:0;background-image:url('../assets/sprites/vfx/anim_victory_radiance.webp');background-size:400% 200%;background-repeat:no-repeat;mix-blend-mode:screen;opacity:0.88;-webkit-animation:fclSheet8x 0.56s steps(4) infinite,fclSheet8y 1.12s steps(2) infinite;animation:fclSheet8x 0.56s steps(4) infinite,fclSheet8y 1.12s steps(2) infinite}
+.res-victory-radiance.active{display:block}
+#result-modal .res-card > *:not(.res-victory-radiance){position:relative;z-index:2}
+
+.pkm-card.rar-mythic{position:relative}
+.pkm-card.rar-mythic::before,.roster-card.is-mythic.unlocked .rc-art-box::before,#hrev-box.is-mythic::before{content:'';position:absolute;inset:-10px;pointer-events:none;z-index:3;background-image:url('../assets/sprites/vfx/anim_mythic_shimmer.webp');background-size:400% 200%;background-repeat:no-repeat;mix-blend-mode:screen;opacity:0.78;-webkit-animation:fclSheet8x 0.52s steps(4) infinite,fclSheet8y 1.04s steps(2) infinite;animation:fclSheet8x 0.52s steps(4) infinite,fclSheet8y 1.04s steps(2) infinite}
+.roster-card.is-mythic.unlocked .rc-art-box::before{inset:-6px;opacity:0.62}
+#hrev-box.is-mythic::before{inset:-28px;opacity:0.86;z-index:1}
+
+/* === v18.9.0 AAA OVERHAUL: DEFEAT EMBERS HALO & ANVIL UPGRADE PILLAR OVERLAY === */
+.res-defeat-embers{display:none;position:absolute;left:50%;top:-22px;width:230px;height:185px;-webkit-transform:translateX(-50%);transform:translateX(-50%);pointer-events:none;z-index:0;background-image:url('../assets/sprites/vfx/anim_defeat_embers.webp');background-size:400% 200%;background-repeat:no-repeat;mix-blend-mode:screen;opacity:0.86;-webkit-animation:fclSheet8x 0.54s steps(4) infinite,fclSheet8y 1.08s steps(2) infinite;animation:fclSheet8x 0.54s steps(4) infinite,fclSheet8y 1.08s steps(2) infinite}
+.res-defeat-embers.active{display:block}
+.fcl-anvil-burst-ov{position:fixed;left:50%;top:50%;width:min(76vw,440px);height:min(54vh,310px);-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);pointer-events:none;z-index:220;background-image:url('../assets/sprites/vfx/anim_anvil_upgrade.webp');background-size:400% 200%;background-repeat:no-repeat;mix-blend-mode:screen;-webkit-animation:fclSheet8x 0.44s steps(4) 2 forwards,fclSheet8y 0.88s steps(2) 1 forwards;animation:fclSheet8x 0.44s steps(4) 2 forwards,fclSheet8y 0.88s steps(2) 1 forwards}
+
+/* === v19.0.0 ULTIMATE LIVE ART: LOOT SHOWER, ALL HUB POSTERS & BOOT SPLASH === */
+.fcl-loot-shower-ov{position:fixed;left:50%;top:48%;width:min(80vw,460px);height:min(58vh,340px);-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);pointer-events:none;z-index:225;background-image:url('../assets/sprites/vfx/anim_loot_shower.webp');background-size:400% 200%;background-repeat:no-repeat;mix-blend-mode:screen;-webkit-animation:fclSheet8x 0.44s steps(4) 2 forwards,fclSheet8y 0.88s steps(2) 1 forwards;animation:fclSheet8x 0.44s steps(4) 2 forwards,fclSheet8y 0.88s steps(2) 1 forwards}
+.hub-live-arena{position:absolute;right:4px;bottom:14px;width:72px;height:68px;pointer-events:none;background-image:url('../assets/sprites/vfx/anim_ult_aura.webp');background-size:400% 200%;background-repeat:no-repeat;mix-blend-mode:screen;opacity:0.84;-webkit-animation:fclSheet8x 0.50s steps(4) infinite,fclSheet8y 1.00s steps(2) infinite;animation:fclSheet8x 0.50s steps(4) infinite,fclSheet8y 1.00s steps(2) infinite}
+.hub-live-raid{position:absolute;right:4px;bottom:14px;width:74px;height:74px;pointer-events:none;background-image:url('../assets/sprites/vfx/anim_boss_rage_burst.webp');background-size:400% 200%;background-repeat:no-repeat;mix-blend-mode:screen;opacity:0.80;-webkit-animation:fclSheet8x 0.58s steps(4) infinite,fclSheet8y 1.16s steps(2) infinite;animation:fclSheet8x 0.58s steps(4) infinite,fclSheet8y 1.16s steps(2) infinite}
+#boot-screen::after{content:'';position:absolute;left:50%;bottom:8%;width:160px;height:150px;-webkit-transform:translateX(-50%);transform:translateX(-50%);pointer-events:none;background-image:url('../assets/sprites/vfx/anim_forge_fire.webp');background-size:400% 200%;background-repeat:no-repeat;mix-blend-mode:screen;opacity:0.52;-webkit-animation:fclSheet8x 0.48s steps(4) infinite,fclSheet8y 0.96s steps(2) infinite;animation:fclSheet8x 0.48s steps(4) infinite,fclSheet8y 0.96s steps(2) infinite}
+
+/* === v19.1.0 Director Remaster S1: Living Pack Vault Rumble, Seam Glow & Open Flash (GPU-only) === */
+.pack-modal-card {
+  position: relative;
+  background-position: center center !important;
+  transition: border-color 0.28s ease, box-shadow 0.28s ease;
+}
+.pack-modal-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(circle at 50% 42%, rgba(255, 198, 72, 0.24) 0%, rgba(255, 128, 28, 0.08) 42%, rgba(0, 0, 0, 0) 72%);
+  opacity: 0.42;
+  -webkit-animation: fclVaultSeamBreath 3.2s ease-in-out infinite;
+  animation: fclVaultSeamBreath 3.2s ease-in-out infinite;
+}
+.pack-modal-card > * {
+  position: relative;
+  z-index: 1;
+}
+.pack-modal-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background: radial-gradient(circle at 50% 44%, rgba(255, 248, 210, 0.92) 0%, rgba(255, 196, 68, 0.48) 38%, rgba(255, 128, 24, 0) 72%);
+  opacity: 0;
+  -webkit-transform: scale(0.75);
+  transform: scale(0.75);
+}
+.pack-modal-card.is-vault-rumble {
+  border-color: #ffd85c !important;
+  -webkit-animation: fclVaultRumble 0.26s ease-in-out infinite;
+  animation: fclVaultRumble 0.26s ease-in-out infinite;
+}
+.pack-modal-card.is-vault-rumble::before {
+  opacity: 0.95;
+  -webkit-transform: scale(1.06);
+  transform: scale(1.06);
+}
+.pack-modal-card.is-vault-open {
+  border-color: #ffe37a !important;
+  box-shadow: 0 14px 48px rgba(0, 0, 0, 0.95), 0 0 46px rgba(255, 194, 52, 0.56) !important;
+}
+.pack-modal-card.is-vault-open::before {
+  background: radial-gradient(circle at 50% 42%, rgba(255, 224, 118, 0.34) 0%, rgba(255, 152, 38, 0.14) 48%, rgba(0, 0, 0, 0) 76%);
+  opacity: 0.72;
+}
+.pack-modal-card.is-vault-burst::after {
+  -webkit-animation: fclVaultBurstFlash 0.44s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fclVaultBurstFlash 0.44s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@-webkit-keyframes fclVaultSeamBreath {
+  0%, 100% { opacity: 0.32; -webkit-transform: scale(0.98); transform: scale(0.98); }
+  50% { opacity: 0.62; -webkit-transform: scale(1.03); transform: scale(1.03); }
+}
+@keyframes fclVaultSeamBreath {
+  0%, 100% { opacity: 0.32; transform: scale(0.98); }
+  50% { opacity: 0.62; transform: scale(1.03); }
+}
+@-webkit-keyframes fclVaultRumble {
+  0% { -webkit-transform: translate3d(0, 0, 0) scale(1); transform: translate3d(0, 0, 0) scale(1); }
+  20% { -webkit-transform: translate3d(-4px, 2px, 0) scale(1.008); transform: translate3d(-4px, 2px, 0) scale(1.008); }
+  40% { -webkit-transform: translate3d(4px, -2px, 0) scale(1.012); transform: translate3d(4px, -2px, 0) scale(1.012); }
+  60% { -webkit-transform: translate3d(-3px, -2px, 0) scale(1.015); transform: translate3d(-3px, -2px, 0) scale(1.015); }
+  80% { -webkit-transform: translate3d(3px, 2px, 0) scale(1.010); transform: translate3d(3px, 2px, 0) scale(1.010); }
+  100% { -webkit-transform: translate3d(0, 0, 0) scale(1); transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes fclVaultRumble {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  20% { transform: translate3d(-4px, 2px, 0) scale(1.008); }
+  40% { transform: translate3d(4px, -2px, 0) scale(1.012); }
+  60% { transform: translate3d(-3px, -2px, 0) scale(1.015); }
+  80% { transform: translate3d(3px, 2px, 0) scale(1.010); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+@-webkit-keyframes fclVaultBurstFlash {
+  0% { opacity: 0.92; -webkit-transform: scale(0.72); transform: scale(0.72); }
+  35% { opacity: 0.64; -webkit-transform: scale(1.12); transform: scale(1.12); }
+  100% { opacity: 0; -webkit-transform: scale(1.28); transform: scale(1.28); }
+}
+@keyframes fclVaultBurstFlash {
+  0% { opacity: 0.92; transform: scale(0.72); }
+  35% { opacity: 0.64; transform: scale(1.12); }
+  100% { opacity: 0; transform: scale(1.28); }
+}
+
+/* === v19.2.0 Director Remaster S2: Living Chests (Tease Tremble, Piercing Rays & Pre-Open Charge) === */
+#pack-modal .pkm-chest-card {
+  overflow: hidden !important;
+}
+.pkm-ch-rays {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  width: 196px;
+  height: 196px;
+  margin-left: -98px;
+  margin-top: -98px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 214, 96, 0.24) 0deg 14deg,
+    rgba(255, 214, 96, 0) 14deg 36deg
+  );
+  -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.45) 48%, rgba(0,0,0,0) 72%);
+  mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.45) 48%, rgba(0,0,0,0) 72%);
+  opacity: 0.56;
+  -webkit-animation: fclChestRaysSpin 11s linear infinite;
+  animation: fclChestRaysSpin 11s linear infinite;
+}
+.pkm-ch-rays.is-grand-rays {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 224, 108, 0.34) 0deg 12deg,
+    rgba(255, 168, 52, 0.05) 12deg 22deg,
+    rgba(255, 224, 108, 0) 22deg 36deg
+  );
+  opacity: 0.82;
+  -webkit-animation-duration: 8.5s;
+  animation-duration: 8.5s;
+}
+.pkm-chest-card:disabled .pkm-ch-rays {
+  opacity: 0.14;
+  -webkit-animation: none;
+  animation: none;
+}
+.pkm-chest-card:not(:disabled) .pkm-ch-img {
+  -webkit-transform-origin: 50% 82%;
+  transform-origin: 50% 82%;
+  -webkit-animation: fclChestIdleTease 3.6s ease-in-out infinite;
+  animation: fclChestIdleTease 3.6s ease-in-out infinite;
+}
+.pkm-chest-card.is-grand:not(:disabled) .pkm-ch-img {
+  -webkit-animation-duration: 2.9s;
+  animation-duration: 2.9s;
+  -webkit-animation-delay: 0.45s;
+  animation-delay: 0.45s;
+}
+.pkm-burst-beams {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 260px;
+  height: 260px;
+  margin-left: -130px;
+  margin-top: -130px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 232, 128, 0.62) 0deg 10deg,
+    rgba(255, 152, 40, 0) 10deg 30deg
+  );
+  -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 0%, rgba(0,0,0,0.6) 44%, rgba(0,0,0,0) 74%);
+  mask-image: radial-gradient(circle, rgba(0,0,0,1) 0%, rgba(0,0,0,0.6) 44%, rgba(0,0,0,0) 74%);
+  opacity: 0;
+}
+.pkm-chest-burst.is-grand .pkm-burst-beams {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 238, 142, 0.78) 0deg 10deg,
+    rgba(216, 114, 255, 0.24) 10deg 18deg,
+    rgba(255, 152, 40, 0) 18deg 30deg
+  );
+}
+.pkm-chest-burst.is-pre-open .pkm-burst-beams {
+  -webkit-animation: fclChestChargeBeams 0.38s ease-in forwards;
+  animation: fclChestChargeBeams 0.38s ease-in forwards;
+}
+.pkm-chest-burst.is-pre-open .pkm-burst-img {
+  -webkit-transform-origin: 50% 80%;
+  transform-origin: 50% 80%;
+  -webkit-animation: fclChestPreOpenShake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both !important;
+  animation: fclChestPreOpenShake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both !important;
+}
+.pkm-chest-burst.is-burst-open .pkm-burst-beams {
+  opacity: 0.95;
+  -webkit-transform: scale(1.38) rotate(52deg);
+  transform: scale(1.38) rotate(52deg);
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease;
+}
+#view-raid .rd-chest.is-forged-ch.is-ready .rdc-art {
+  -webkit-transform-origin: 50% 85%;
+  transform-origin: 50% 85%;
+  -webkit-animation: fclRaidChestReady 2.4s ease-in-out infinite;
+  animation: fclRaidChestReady 2.4s ease-in-out infinite;
+}
+@-webkit-keyframes fclChestRaysSpin {
+  0% { -webkit-transform: rotate(0deg) scale(0.96); transform: rotate(0deg) scale(0.96); }
+  50% { -webkit-transform: rotate(180deg) scale(1.05); transform: rotate(180deg) scale(1.05); }
+  100% { -webkit-transform: rotate(360deg) scale(0.96); transform: rotate(360deg) scale(0.96); }
+}
+@keyframes fclChestRaysSpin {
+  0% { transform: rotate(0deg) scale(0.96); }
+  50% { transform: rotate(180deg) scale(1.05); }
+  100% { transform: rotate(360deg) scale(0.96); }
+}
+@-webkit-keyframes fclChestIdleTease {
+  0%, 62%, 100% { -webkit-transform: translate3d(0, 0, 0) scale(1) rotate(0deg); transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  70% { -webkit-transform: translate3d(0, -3px, 0) scale(1.04, 0.97) rotate(-3.5deg); transform: translate3d(0, -3px, 0) scale(1.04, 0.97) rotate(-3.5deg); }
+  77% { -webkit-transform: translate3d(0, -5px, 0) scale(0.98, 1.05) rotate(3.8deg); transform: translate3d(0, -5px, 0) scale(0.98, 1.05) rotate(3.8deg); }
+  84% { -webkit-transform: translate3d(0, -2px, 0) scale(1.03, 0.98) rotate(-2.2deg); transform: translate3d(0, -2px, 0) scale(1.03, 0.98) rotate(-2.2deg); }
+  91% { -webkit-transform: translate3d(0, 0, 0) scale(1.01) rotate(1deg); transform: translate3d(0, 0, 0) scale(1.01) rotate(1deg); }
+}
+@keyframes fclChestIdleTease {
+  0%, 62%, 100% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  70% { transform: translate3d(0, -3px, 0) scale(1.04, 0.97) rotate(-3.5deg); }
+  77% { transform: translate3d(0, -5px, 0) scale(0.98, 1.05) rotate(3.8deg); }
+  84% { transform: translate3d(0, -2px, 0) scale(1.03, 0.98) rotate(-2.2deg); }
+  91% { transform: translate3d(0, 0, 0) scale(1.01) rotate(1deg); }
+}
+@-webkit-keyframes fclChestChargeBeams {
+  0% { opacity: 0.15; -webkit-transform: scale(0.45) rotate(0deg); transform: scale(0.45) rotate(0deg); }
+  65% { opacity: 0.78; -webkit-transform: scale(0.92) rotate(24deg); transform: scale(0.92) rotate(24deg); }
+  100% { opacity: 1; -webkit-transform: scale(1.16) rotate(42deg); transform: scale(1.16) rotate(42deg); }
+}
+@keyframes fclChestChargeBeams {
+  0% { opacity: 0.15; transform: scale(0.45) rotate(0deg); }
+  65% { opacity: 0.78; transform: scale(0.92) rotate(24deg); }
+  100% { opacity: 1; transform: scale(1.16) rotate(42deg); }
+}
+@-webkit-keyframes fclChestPreOpenShake {
+  0% { -webkit-transform: scale(0.96) rotate(0deg); transform: scale(0.96) rotate(0deg); }
+  18% { -webkit-transform: scale(1.05, 0.94) rotate(-6deg); transform: scale(1.05, 0.94) rotate(-6deg); }
+  36% { -webkit-transform: scale(0.96, 1.07) rotate(6.5deg); transform: scale(0.96, 1.07) rotate(6.5deg); }
+  54% { -webkit-transform: scale(1.09, 0.92) rotate(-8deg); transform: scale(1.09, 0.92) rotate(-8deg); }
+  74% { -webkit-transform: scale(0.94, 1.11) rotate(8.5deg); transform: scale(0.94, 1.11) rotate(8.5deg); }
+  90% { -webkit-transform: scale(1.14, 0.89) rotate(-3deg); transform: scale(1.14, 0.89) rotate(-3deg); }
+  100% { -webkit-transform: scale(1.18, 0.92) rotate(0deg); transform: scale(1.18, 0.92) rotate(0deg); }
+}
+@keyframes fclChestPreOpenShake {
+  0% { transform: scale(0.96) rotate(0deg); }
+  18% { transform: scale(1.05, 0.94) rotate(-6deg); }
+  36% { transform: scale(0.96, 1.07) rotate(6.5deg); }
+  54% { transform: scale(1.09, 0.92) rotate(-8deg); }
+  74% { transform: scale(0.94, 1.11) rotate(8.5deg); }
+  90% { transform: scale(1.14, 0.89) rotate(-3deg); }
+  100% { transform: scale(1.18, 0.92) rotate(0deg); }
+}
+@-webkit-keyframes fclRaidChestReady {
+  0%, 55%, 100% { -webkit-transform: translate3d(0, 0, 0) rotate(0deg); transform: translate3d(0, 0, 0) rotate(0deg); }
+  65% { -webkit-transform: translate3d(0, -2px, 0) rotate(-7deg); transform: translate3d(0, -2px, 0) rotate(-7deg); }
+  75% { -webkit-transform: translate3d(0, -3px, 0) rotate(7deg); transform: translate3d(0, -3px, 0) rotate(7deg); }
+  85% { -webkit-transform: translate3d(0, -1px, 0) rotate(-4deg); transform: translate3d(0, -1px, 0) rotate(-4deg); }
+}
+@keyframes fclRaidChestReady {
+  0%, 55%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  65% { transform: translate3d(0, -2px, 0) rotate(-7deg); }
+  75% { transform: translate3d(0, -3px, 0) rotate(7deg); }
+  85% { transform: translate3d(0, -1px, 0) rotate(-4deg); }
+}
+
+/* === v19.4.0 Director Remaster S4: Living Story Scenes (Ken Burns + Embers/Ash) & Hero Elemental Showcase === */
+#story-book-modal .sb-art-stage {
+  overflow: hidden !important;
+  background-color: #0e0706;
+}
+#story-book-modal .sb-art-stage > .sb-chapter-tag,
+#story-book-modal .sb-art-stage > .sb-scene-dots {
+  position: relative;
+  z-index: 3;
+}
+.sb-ken-bg,
+.cs-ken-bg {
+  position: absolute;
+  inset: -4%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform;
+  -webkit-animation: fclStoryKenA 14s ease-in-out infinite alternate;
+  animation: fclStoryKenA 14s ease-in-out infinite alternate;
+}
+.sb-ken-bg.is-ken-alt {
+  -webkit-animation-name: fclStoryKenB;
+  animation-name: fclStoryKenB;
+}
+.sb-ken-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 5, 4, 0.16) 0%, rgba(10, 5, 4, 0.04) 50%, rgba(10, 5, 4, 0.78) 100%);
+}
+.cs-ken-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(12, 7, 5, 0.34) 0%, rgba(12, 7, 5, 0.52) 48%, rgba(10, 5, 4, 0.88) 100%);
+}
+#cutscene-modal .cs-card {
+  position: relative !important;
+  overflow: hidden !important;
+  background-color: #100806 !important;
+}
+#cutscene-modal .cs-card > .cm-head,
+#cutscene-modal .cs-card > #cs-body,
+#cutscene-modal .cs-card > .cs-foot {
+  position: relative;
+  z-index: 2;
+}
+#cutscene-modal .cs-clue-frame {
+  overflow: hidden;
+}
+#cutscene-modal .cs-clue-img {
+  -webkit-animation: fclStoryKenA 13s ease-in-out infinite alternate;
+  animation: fclStoryKenA 13s ease-in-out infinite alternate;
+}
+.story-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+#view-hero .hd-stage-glow {
+  -webkit-animation: fclHeroAuraBreath 3.2s ease-in-out infinite;
+  animation: fclHeroAuraBreath 3.2s ease-in-out infinite;
+}
+@-webkit-keyframes fclStoryKenA {
+  0%   { -webkit-transform: scale(1.02) translate3d(-1.2%, -0.6%, 0); transform: scale(1.02) translate3d(-1.2%, -0.6%, 0); }
+  100% { -webkit-transform: scale(1.09) translate3d(1.2%, 0.7%, 0); transform: scale(1.09) translate3d(1.2%, 0.7%, 0); }
+}
+@keyframes fclStoryKenA {
+  0%   { transform: scale(1.02) translate3d(-1.2%, -0.6%, 0); }
+  100% { transform: scale(1.09) translate3d(1.2%, 0.7%, 0); }
+}
+@-webkit-keyframes fclStoryKenB {
+  0%   { -webkit-transform: scale(1.08) translate3d(1.1%, -0.5%, 0); transform: scale(1.08) translate3d(1.1%, -0.5%, 0); }
+  100% { -webkit-transform: scale(1.02) translate3d(-1.1%, 0.7%, 0); transform: scale(1.02) translate3d(-1.1%, 0.7%, 0); }
+}
+@keyframes fclStoryKenB {
+  0%   { transform: scale(1.08) translate3d(1.1%, -0.5%, 0); }
+  100% { transform: scale(1.02) translate3d(-1.1%, 0.7%, 0); }
+}
+@-webkit-keyframes fclHeroAuraBreath {
+  0%, 100% { opacity: 0.72; -webkit-transform: scale(0.98); transform: scale(0.98); }
+  50%      { opacity: 1.00; -webkit-transform: scale(1.06); transform: scale(1.06); }
+}
+@keyframes fclHeroAuraBreath {
+  0%, 100% { opacity: 0.72; transform: scale(0.98); }
+  50%      { opacity: 1.00; transform: scale(1.06); }
+}
+
+/* === v19.5.0 Director Final: Zero HUD Cinema Bleed, Clean Citadel, 4-Tab Forge Hub, AAA Squad & Victory === */
+
+/* 1. Instant HUD hide on Duo Ultimate / Boss Intro (ZERO frame-0 photobombing!) */
+#view-battle.in-cine #battle-hud-top,
+#view-battle.in-cine #battle-dock {
+  transition: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+#battle-hud-top #bat-stage-pill {
+  white-space: nowrap !important;
+}
+
+/* 2. Clean Citadel (#view-base): ZERO overlap between Trophy Rack & Spire Pin, uncluttered bottom dock! */
+#view-base .base-trophy-rack.is-gothic-rack {
+  max-width: 244px !important;
+}
+#view-base .pin-spire {
+  left: 47% !important;
+  top: 33% !important;
+}
+#view-base .pin-bastion {
+  left: 16% !important;
+  top: 63% !important;
+}
+#view-base .pin-forge {
+  left: 65% !important;
+  top: 47% !important;
+}
+#view-base .pin-mine {
+  left: 84% !important;
+  top: 58% !important;
+}
+#view-base .base-bottom-dock.is-clean-citadel {
+  -webkit-justify-content: space-between !important;
+  justify-content: space-between !important;
+  -webkit-align-items: flex-end !important;
+  align-items: flex-end !important;
+}
+#view-base .base-forge-jump-btn {
+  padding: 7px 14px !important;
+  border-radius: 7px !important;
+  background: linear-gradient(180deg, rgba(40, 24, 15, 0.94), rgba(16, 10, 7, 0.96)) !important;
+  border: 1.6px solid #c6913a !important;
+  color: #f6e0b2 !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.85) !important;
+}
+
+/* 3. Unified 4-Tab Forge Hub (#view-shop: Лавка | Паки | Колода • Орден | Тигель) */
+#view-shop {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+}
+#view-shop .shop-hub-bar {
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+  margin-bottom: 4px;
+}
+#view-shop .shop-hub-tabs {
+  gap: 4px;
+}
+#view-shop .shop-hub-tabs .diff-btn {
+  padding: 4px 10px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+#view-shop #shop-grid.is-tab-packs,
+#view-shop #shop-grid.is-tab-loadout,
+#view-shop #shop-grid.is-tab-crucible {
+  display: -webkit-flex !important;
+  display: flex !important;
+  -webkit-flex-direction: column !important;
+  flex-direction: column !important;
+  -webkit-flex: 1 1 auto !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  padding: 6px 10px 10px !important;
+}
+.sh-vault-pane,
+.sh-loadout-pane,
+.sh-crucible-pane {
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  border-radius: 10px;
+  border: 1.8px solid #b5843c;
+  background-size: cover;
+  background-position: center;
+  padding: 10px 12px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.72), 0 8px 24px rgba(0, 0, 0, 0.85);
+}
+.sh-crucible-pane {
+  background: linear-gradient(180deg, rgba(24, 14, 10, 0.94), rgba(11, 7, 5, 0.97));
+}
+.sh-vault-top {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  -webkit-justify-content: center;
+  justify-content: center;
+  gap: 6px;
+}
+.sh-v-pill {
+  display: -webkit-inline-flex;
+  display: inline-flex;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: rgba(14, 8, 6, 0.88);
+  border: 1.2px solid #966d34;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #f4dfba;
+}
+.sh-v-pill.is-myth {
+  border-color: #b564e8;
+  color: #f0ccff;
+}
+.sh-vault-chests {
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  -webkit-align-items: center;
+  align-items: center;
+  max-width: 680px;
+  width: 100%;
+  margin: 0 auto;
+  gap: 12px;
+}
+.sh-lo-sec {
+  background: rgba(15, 9, 7, 0.88);
+  border: 1.4px solid #8a6432;
+  border-radius: 8px;
+  padding: 7px 9px;
+}
+.sh-lo-head {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  font-family: "FCSerif", Georgia, serif;
+  font-size: 11px;
+  font-weight: 900;
+  color: #f6dca4;
+  margin-bottom: 6px;
+}
+.sh-lo-row2 {
+  display: -webkit-flex;
+  display: flex;
+  gap: 8px;
+}
+.sh-lo-deck { -webkit-flex: 1.35 1 0; flex: 1.35 1 0; min-width: 0; }
+.sh-lo-pact { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; }
+.sh-deck-open-btn {
+  min-width: 128px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+}
+.sh-deck-open-btn .cta-art-inner {
+  font-size: 9.5px !important;
+  padding: 0 10px !important;
+}
+.sh-deck-strip {
+  display: -webkit-flex;
+  display: flex;
+  gap: 6px;
+}
+.sh-deck-slot {
+  -webkit-flex: 1 1 0;
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: 6px;
+  border: 1.4px solid #6b4e2b;
+  background: rgba(24, 15, 11, 0.90);
+  padding: 5px 4px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+.sh-deck-slot img {
+  width: 30px;
+  height: 30px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.sh-deck-slot b,
+.sh-deck-slot span {
+  font-size: 9.5px;
+  color: #f3e0bc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.sh-pact-wrap {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.sh-smelt-grid {
+  display: -webkit-flex !important;
+  display: flex !important;
+  -webkit-flex-wrap: wrap !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+
+/* 4. Photo 2 Overhaul (#squad-modal): Opaque HD War Council Backdrop + Forged Gold Portrait Cards (0 Acid Green!) */
+#squad-modal {
+  background: rgba(5, 3, 3, 0.92) !important;
+}
+#squad-modal .sqm-card {
+  background-color: #110907 !important;
+  background-size: cover !important;
+  background-position: center !important;
+  border: 2.2px solid #c6913a !important;
+  border-radius: 10px !important;
+  box-shadow: 0 18px 54px rgba(0, 0, 0, 0.98), inset 0 1px 0 rgba(255, 224, 148, 0.22) !important;
+}
+#squad-modal .sqm-vs-strip {
+  background: linear-gradient(90deg, rgba(16, 11, 9, 0.88) 0%, rgba(12, 8, 7, 0.72) 50%, rgba(28, 10, 10, 0.88) 100%) !important;
+  border: 1.5px solid #8c6632 !important;
+  border-radius: 8px !important;
+}
+#squad-modal .sqm-hero {
+  background: linear-gradient(180deg, #211510 0%, #120b08 100%) !important;
+  border: 1.6px solid #6e512d !important;
+  border-radius: 8px !important;
+  padding: 4px 5px 5px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.78) !important;
+  transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease !important;
+}
+#squad-modal .sqm-hero.picked {
+  background: linear-gradient(180deg, #3c2612 0%, #1c1109 100%) !important;
+  border: 2px solid #f0be4a !important;
+  box-shadow: 0 0 14px rgba(240, 190, 74, 0.42), inset 0 0 12px rgba(255, 206, 86, 0.16) !important;
+}
+#squad-modal .sqmh-art {
+  height: 56px !important;
+  border-radius: 6px !important;
+  background: radial-gradient(circle at 50% 35%, rgba(62, 38, 22, 0.85), rgba(14, 9, 7, 0.98)) !important;
+  overflow: hidden !important;
+}
+#squad-modal .sqmh-art .sqmh-port {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: 50% 15% !important;
+}
+#squad-modal .sqmh-ok {
+  background: linear-gradient(180deg, #ffd866, #b87816) !important;
+  color: #160904 !important;
+  border: 1.2px solid #fff2be !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85) !important;
+}
+#squad-modal #sqm-synergies {
+  -webkit-flex-wrap: nowrap !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  gap: 5px !important;
+  padding: 4px 6px !important;
+  background: rgba(14, 9, 7, 0.86) !important;
+  border: 1.2px solid #72532c !important;
+  border-radius: 7px !important;
+}
+#squad-modal .syn-pill {
+  -webkit-flex: 0 0 auto !important;
+  flex: 0 0 auto !important;
+  background: rgba(26, 17, 12, 0.94) !important;
+  border: 1.2px solid #8a6434 !important;
+  border-radius: 5px !important;
+  color: #f3dfb8 !important;
+}
+#squad-modal .syn-pill.is-luck,
+#squad-modal .syn-pill.is-pact-toggle {
+  border-color: #d9a446 !important;
+  background: linear-gradient(180deg, #3a2414, #1b1009) !important;
+  color: #ffe699 !important;
+  cursor: pointer;
+}
+#squad-modal .syn-pill.is-pact-toggle.has-seals {
+  border-color: #e65442 !important;
+  color: #ffb8aa !important;
+}
+.is-art-dark-cta {
+  position: relative !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  display: -webkit-inline-flex !important;
+  display: inline-flex !important;
+  -webkit-align-items: center !important;
+  align-items: center !important;
+  -webkit-justify-content: center !important;
+  justify-content: center !important;
+}
+.is-art-dark-cta .cta-art-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 0;
+}
+.is-art-dark-cta .cta-art-inner {
+  position: relative;
+  z-index: 1;
+  font-family: "FCSerif", Georgia, serif;
+  font-weight: 900;
+  color: #f2dcba;
+  text-shadow: 0 1.5px 3px #050202;
+  padding: 0 14px;
+}
+#squad-modal .sqm-auto-btn {
+  min-width: 82px !important;
+  height: 36px !important;
+}
+
+/* 5. Photo 3 Overhaul (#result-modal): Opaque Victory Sanctuary + ZERO XP Overlap + Unified Forged Loot & Buttons */
+#result-modal {
+  background: rgba(4, 2, 3, 0.94) !important;
+}
+#result-modal .res-card {
+  background-color: #110907 !important;
+  background-size: cover !important;
+  background-position: center !important;
+  border: 2.2px solid #c9943e !important;
+  border-radius: 10px !important;
+  box-shadow: 0 18px 58px rgba(0, 0, 0, 0.98), 0 0 34px rgba(224, 168, 56, 0.24) !important;
+}
+#result-modal .res-crest {
+  width: 78px !important;
+  height: 78px !important;
+  object-fit: contain !important;
+  margin: -4px auto -2px !important;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.92)) !important;
+}
+#result-modal .rxp-card {
+  background: linear-gradient(180deg, rgba(28, 18, 12, 0.94), rgba(14, 9, 7, 0.97)) !important;
+  border: 1.5px solid #8a6432 !important;
+  border-radius: 7px !important;
+  overflow: hidden !important;
+}
+#result-modal .rxp-card.lvup {
+  border-color: #f0be4a !important;
+  box-shadow: 0 0 12px rgba(240, 190, 74, 0.34) !important;
+}
+#result-modal .rxp-top {
+  display: -webkit-flex !important;
+  display: flex !important;
+  -webkit-align-items: center !important;
+  align-items: center !important;
+  -webkit-justify-content: space-between !important;
+  justify-content: space-between !important;
+  gap: 4px !important;
+}
+.rxp-up-inline {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #ffe278, #c48418);
+  color: #1a0b04 !important;
+  font-size: 9px !important;
+  font-weight: 900 !important;
+  white-space: nowrap;
+}
+#result-modal .rl-pill {
+  border-radius: 6px !important;
+  background: linear-gradient(180deg, rgba(32, 20, 14, 0.96), rgba(15, 10, 8, 0.98)) !important;
+  border: 1.4px solid #7d5b30 !important;
+  border-bottom-width: 2.5px !important;
+  color: #f4e2c2 !important;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.72) !important;
+}
+#result-modal .rl-pill.gold { border-bottom-color: #f0be4a !important; }
+#result-modal .rl-pill.green { border-bottom-color: #54d97c !important; }
+#result-modal .rl-pill.cyan { border-bottom-color: #4cc8f0 !important; }
+#result-modal .rl-pill.card-drop { border-bottom-color: #c874ff !important; }
+#result-modal .res-btns {
+  gap: 10px !important;
+}
+#result-modal .res-dark-art,
+#result-modal .res-retry-art {
+  min-width: 118px !important;
+  height: 38px !important;
+}
+#result-modal .res-retry-art .cta-art-inner {
+  color: #ffe094 !important;
+}
+#result-modal .res-next-art {
+  min-width: 146px !important;
+  height: 38px !important;
+}
+
+/* 6. 5-Star Legendary Card 4x2 Shimmer Overlay (anim_card_5star.webp) */
+.pkm-card.has-5star-fx {
+  position: relative;
+}
+.card-5star-sheet {
+  position: absolute;
+  inset: -4px;
+  pointer-events: none;
+  z-index: 6;
+  background-image: url('../assets/sprites/vfx/anim_card_5star.webp');
+  background-size: 400% 200%;
+  mix-blend-mode: screen;
+  opacity: 0.92;
+  -webkit-animation: fclSheet8x 0.72s steps(4) infinite, fclSheet8y 1.44s steps(2) infinite;
+  animation: fclSheet8x 0.72s steps(4) infinite, fclSheet8y 1.44s steps(2) infinite;
+}

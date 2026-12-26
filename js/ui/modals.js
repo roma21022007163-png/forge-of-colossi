@@ -45,7 +45,17 @@ Object.assign(FCL.UI, {
     var modal = document.getElementById('pack-modal');
     if (modal) {
       var pc = modal.querySelector('.pack-modal-card');
-      if (pc && FCL.CONFIG.ASSETS.ui_pack_vault) pc.style.backgroundImage = 'linear-gradient(180deg, rgba(12,6,4,0.22) 0%, rgba(12,6,4,0.48) 46%, rgba(10,5,4,0.92) 100%), url(' + FCL.CONFIG.ASSETS.ui_pack_vault + ')';
+      if (pc) {
+        pc.classList.remove('is-vault-rumble', 'is-vault-burst', 'is-vault-open');
+        if (FCL.CONFIG.ASSETS.ui_pack_vault) {
+          pc.style.backgroundImage = 'linear-gradient(180deg, rgba(12,6,4,0.12) 0%, rgba(12,6,4,0.28) 48%, rgba(10,5,4,0.76) 100%), url(' + FCL.CONFIG.ASSETS.ui_pack_vault + ')';
+        }
+      }
+      if (FCL.CONFIG.ASSETS && FCL.CONFIG.ASSETS.ui_pack_vault_open && !this._packVaultPreloaded) {
+        this._packVaultPreloaded = true;
+        var pvImg = new Image();
+        pvImg.src = FCL.CONFIG.ASSETS.ui_pack_vault_open;
+      }
       modal.classList.add('open');
     }
     if (autoPackType) {
@@ -116,13 +126,19 @@ Object.assign(FCL.UI, {
     var chestOpenSrc = isGrand ? (A.ui_chest_grand_open || chestSrc) : (A.ui_chest_small_open || chestSrc);
     var modalEl = document.getElementById('pack-modal');
     var packCardEl = modalEl ? modalEl.querySelector('.pack-modal-card') : null;
-    if (packCardEl && A.ui_pack_vault) {
-      packCardEl.style.backgroundImage = 'linear-gradient(180deg, rgba(12,6,4,0.22) 0%, rgba(12,6,4,0.48) 46%, rgba(10,5,4,0.92) 100%), url(' + A.ui_pack_vault + ')';
+    if (packCardEl) {
+      packCardEl.classList.remove('is-vault-open', 'is-vault-burst');
+      packCardEl.classList.add('is-vault-rumble');
+      if (A.ui_pack_vault) {
+        packCardEl.style.backgroundImage = 'linear-gradient(180deg, rgba(12,6,4,0.12) 0%, rgba(12,6,4,0.28) 48%, rgba(10,5,4,0.76) 100%), url(' + A.ui_pack_vault + ')';
+      }
     }
     if (stageEl) {
       stageEl.innerHTML =
-        '<div class="pkm-chest-burst ' + (isGrand ? 'is-grand' : 'is-small') + (res.mythicTriggered ? ' is-mythic-burst' : '') + '" id="pkm-burst-box">' +
+        '<div class="pkm-chest-burst is-pre-open ' + (isGrand ? 'is-grand' : 'is-small') + (res.mythicTriggered ? ' is-mythic-burst' : '') + '" id="pkm-burst-box">' +
+          '<div class="pkm-burst-beams" aria-hidden="true"></div>' +
           '<div class="pkm-burst-rays"></div>' +
+          '<div class="pkm-burst-sheet" aria-hidden="true"></div>' +
           '<img class="pkm-burst-img" id="pkm-burst-img" src="' + chestSrc + '" alt="">' +
         '</div>';
     }
@@ -130,18 +146,26 @@ Object.assign(FCL.UI, {
       var bImg = document.getElementById('pkm-burst-img');
       var bBox = document.getElementById('pkm-burst-box');
       if (bImg) bImg.src = chestOpenSrc;
-      if (bBox) bBox.classList.add('is-burst-open');
-      if (packCardEl && A.ui_pack_vault_open) {
-        packCardEl.style.backgroundImage = 'linear-gradient(180deg, rgba(16,8,4,0.16) 0%, rgba(14,7,4,0.42) 48%, rgba(10,5,4,0.90) 100%), url(' + A.ui_pack_vault_open + ')';
+      if (bBox) {
+        bBox.classList.remove('is-pre-open');
+        bBox.classList.add('is-burst-open');
+      }
+      if (packCardEl) {
+        packCardEl.classList.remove('is-vault-rumble');
+        packCardEl.classList.add('is-vault-open', 'is-vault-burst');
+        if (A.ui_pack_vault_open) {
+          packCardEl.style.backgroundImage = 'linear-gradient(180deg, rgba(18,9,4,0.06) 0%, rgba(14,7,4,0.22) 48%, rgba(10,5,4,0.74) 100%), url(' + A.ui_pack_vault_open + ')';
+        }
       }
       if (res.mythicTriggered && FCL.AUDIO && FCL.AUDIO.mythicPullChime) FCL.AUDIO.mythicPullChime();
       else if (FCL.AUDIO && FCL.AUDIO.chestReveal) FCL.AUDIO.chestReveal(isGrand ? 3 : 2);
-    }, 240);
+    }, 360);
     setTimeout(function() {
+      if (packCardEl) packCardEl.classList.remove('is-vault-burst');
       self._packOpening = false;
       self.renderPackModal();
       if (self._packCloseCb) self._packCloseCb();
-    }, 640);
+    }, 820);
   },
 
   _syncPackOkLabel() {
@@ -217,6 +241,7 @@ Object.assign(FCL.UI, {
           '<div class="pkm-chests">' +
             '<button type="button" class="pkm-chest-card is-small" id="btn-pkm-chest-small"' + (m.gold < 300 ? ' disabled' : '') + '>' +
               '<div class="pkm-ch-glow"></div>' +
+              '<div class="pkm-ch-rays" aria-hidden="true"></div>' +
               '<img class="pkm-ch-img" src="' + smArt + '" alt="">' +
               '<div class="pkm-ch-meta">' +
                 '<span class="pkm-ch-tag">СУНДУК ×3</span>' +
@@ -227,6 +252,7 @@ Object.assign(FCL.UI, {
             '</button>' +
             '<button type="button" class="pkm-chest-card is-grand" id="btn-pkm-chest-grand"' + (m.gold < 700 ? ' disabled' : '') + '>' +
               '<div class="pkm-ch-glow"></div>' +
+              '<div class="pkm-ch-rays is-grand-rays" aria-hidden="true"></div>' +
               '<span class="pkm-ch-hot">ЛЕГЕНДА +' + (lr.legPct + 10) + '%</span>' +
               '<img class="pkm-ch-img" src="' + grArt + '" alt="">' +
               '<div class="pkm-ch-meta">' +
@@ -257,7 +283,8 @@ Object.assign(FCL.UI, {
                 '<span class="pkm-back-rar" style="background:' + rc.col + '">' + rc.name + '</span>' +
                 '<span class="pkm-back-tap">ТАП!</span>' +
               '</div>' +
-              '<div class="pkm-face pkm-face-front pkm-card rar-' + it.rar + '" style="border-color:' + rc.col + '">' +
+              '<div class="pkm-face pkm-face-front pkm-card rar-' + it.rar + ((it.rar === 'legendary' || it.rar === 'mythic') ? ' has-5star-fx' : '') + '" style="border-color:' + rc.col + '">' +
+                ((it.rar === 'legendary' || it.rar === 'mythic') ? '<div class="card-5star-sheet" aria-hidden="true"></div>' : '') +
                 '<div class="pkm-art-box" style="background-image:' + FCL.ICONS.posterBgUri(rc.col, '#140b08', '#ffd84a') + '">' +
                   '<img class="' + (it.isHeroSprite ? 'pkm-hero-img' : 'pkm-item-img') + '" src="' + it.art + '" alt="">' +
                   '<span class="pkm-badge" style="background:' + rc.col + '">' + it.badge + '</span>' +
@@ -302,7 +329,7 @@ Object.assign(FCL.UI, {
     var modal = document.getElementById('cards-modal');
     if (modal) {
       var cc = modal.querySelector('.cards-modal-card');
-      if (cc && FCL.CONFIG.ASSETS.ui_cards_bg) cc.style.backgroundImage = 'linear-gradient(180deg, rgba(14, 8, 6, 0.56) 0%, rgba(12, 7, 5, 0.86) 100%), url(' + FCL.CONFIG.ASSETS.ui_cards_bg + ')';
+      if (cc && FCL.CONFIG.ASSETS.ui_cards_bg) cc.style.backgroundImage = 'linear-gradient(180deg, rgba(14, 8, 6, 0.26) 0%, rgba(12, 7, 5, 0.56) 100%), url(' + FCL.CONFIG.ASSETS.ui_cards_bg + ')';
       modal.classList.add('open');
     }
   },
@@ -600,6 +627,7 @@ Object.assign(FCL.UI, {
           var ur = FCL.STATE.upgradeRelic(r.id);
           if (!ur.ok) { self.showToast(ur.msg, '#ff6b80'); return; }
           if (FCL.AUDIO.forge) FCL.AUDIO.forge(); else FCL.AUDIO.upgrade();
+          if (self.triggerAnvilUpgradeBurst) self.triggerAnvilUpgradeBurst();
           self.showToast(r.name + ' → +' + ur.lv + '! (+' + (ur.lv * 5) + '% статов)', '#5cff9d');
           self.syncTopBar();
           self.renderHeroDetail();
@@ -632,6 +660,7 @@ Object.assign(FCL.UI, {
               perfectSub: '★ ШЕДЕВР ГОРНА! (+15% СТАТОВ, +3% КРИТ)',
               onDone: function(isPerfect) {
                 if (FCL.STATE.forgeRelic(r.id)) {
+                  if (self.triggerAnvilUpgradeBurst) self.triggerAnvilUpgradeBurst();
                   if (isPerfect && FCL.STATE.temperRelicMasterwork) {
                     FCL.STATE.temperRelicMasterwork(r.id, true);
                   }
@@ -1034,6 +1063,11 @@ Object.assign(FCL.UI, {
   openSquadPicker(matchCfg) {
     this.pendingMatch = matchCfg;
     var modal = document.getElementById('squad-modal');
+    var sqCard = modal ? modal.querySelector('.sqm-card') : null;
+    if (sqCard && FCL.CONFIG.ASSETS && FCL.CONFIG.ASSETS.ui_bg_squad) {
+      sqCard.style.backgroundImage = 'linear-gradient(180deg, rgba(12,7,5,0.68) 0%, rgba(10,6,5,0.82) 55%, rgba(8,5,4,0.92) 100%), url(' + FCL.CONFIG.ASSETS.ui_bg_squad + ')';
+    }
+    this._sqmPactExpanded = false;
     document.getElementById('sqm-title').textContent = matchCfg.title || 'ПОДБОР ОТРЯДА';
     var allowed = matchCfg.allowedCls || null;
     var picked = FCL.STATE.meta.squad.filter(function(hid) {
@@ -1208,7 +1242,7 @@ Object.assign(FCL.UI, {
       btn.disabled = !clsOk;
       btn.innerHTML =
         '<div class="sqmh-art">' +
-          '<img src="' + (FCL.CONFIG.ASSETS[FCL.STATE.getHeroDisplayAsset ? FCL.STATE.getHeroDisplayAsset(h.id) : h.asset] || FCL.CONFIG.ASSETS[h.asset]) + '" alt="">' +
+          '<img class="sqmh-port" src="' + (FCL.STATE.getPortraitSrc ? FCL.STATE.getPortraitSrc(h.asset) : (FCL.CONFIG.ASSETS[h.asset] || '')) + '" alt="">' +
           (mu !== 0 && clsOk ? '<span class="sqmh-mu ' + (mu > 0 ? 'up' : 'dn') + '" title="' + (mu > 0 ? 'Преимущество класса (+25%)' : 'Слабость класса (-15%)') + '">' + (mu > 0 ? '▲' : '▼') + '</span>' : '') +
           (h.isMythic ? '<span class="sqmh-mythic-tag">★</span>' : '') +
           (isPicked ? '<span class="sqmh-ok">' + (pickIdx + 1) + '</span>' : '') +
@@ -1242,12 +1276,18 @@ Object.assign(FCL.UI, {
 
     // 6. Active Synergies Strip (compact vector pills — zero scrollbar, zero raw emojis)
     var synMeta = {
-      fire_front:       { ico: 'ember',        lbl: 'Огненный Фронт: +15% по Горению' },
-      iron_bastion:     { ico: 'cls_steel',    lbl: 'Стальной Бастион: +15% щит/хил' },
-      combo_storm:      { ico: 'duo_flame',    lbl: 'Шторм Комбо: +12% комбо' },
+      fire_front:       { ico: 'ember',        lbl: 'Огненный Фронт: Взрыв Шлака (3 уд.)' },
+      iron_bastion:     { ico: 'cls_steel',    lbl: 'Стальной Бастион: Контр-Молот щитом' },
+      combo_storm:      { ico: 'duo_flame',    lbl: 'Шторм Комбо: Цепь + -1 КД + 18% ход' },
       colossus_council: { ico: 'boss_crown',   lbl: 'Совет Колоссов: +12% АТК / +10 СКР' },
       ash_wings:        { ico: 'dragon_heart', lbl: 'Крылья Пепла: +18% крит + Сфера' },
-      elemental_lords:  { ico: 'cls_spirit',   lbl: 'Повелители Стихий: статусы +1 ход' }
+      elemental_lords:  { ico: 'cls_spirit',   lbl: 'Повелители Стихий: статусы +1 ход' },
+      vanguard_forge:   { ico: 'cls_tech',     lbl: 'Авангард Горна: Залп Дрона по Метке' },
+      frost_eclipse:    { ico: 'frost',        lbl: 'Ледяное Затмение: Ледяной Раскол' },
+      astral_axis:      { ico: 'rune',         lbl: 'Ось Разлома: +15% Реакций / +10 СКР' },
+      pantheon_forge:   { ico: 'star',         lbl: 'Пантеон Первогорна: +18% Стиль' },
+      time_lords:       { ico: 'art_compass',  lbl: 'Владыки Времени: Сдвиг Часов (-1 КД)' },
+      blood_ash:        { ico: 'crit_burst',   lbl: 'Кровь и Пепел: +18% крит при HP <65%' }
     };
     var syns = FCL.STATE.getActiveSynergies(cfg.squad);
     var rSets = FCL.STATE.getActiveRelicSets(cfg.squad);
@@ -1264,7 +1304,19 @@ Object.assign(FCL.UI, {
       var luckR = FCL.STATE.getLuckRates ? FCL.STATE.getLuckRates(FCL.STATE.getLuck(cfg.squad)) : null;
       var eqCards = FCL.STATE.getEquippedCardsList ? FCL.STATE.getEquippedCardsList() : [];
       if (luckR) {
-        pills.unshift('<button type="button" class="syn-pill is-luck" id="btn-sqm-cards" title="Нажми, чтобы настроить Колоду Горна">' + FCL.ICONS.get('art_compass', 'ico-xs') + '<span>УДАЧА ' + luckR.luck + ' • КАРТ ' + eqCards.length + '/4</span></button>');
+        pills.unshift('<button type="button" class="syn-pill is-luck" id="btn-sqm-cards" title="Нажми, чтобы настроить Колоду Горна">' + FCL.ICONS.get('art_compass', 'ico-xs') + '<span>КОЛОДА ' + eqCards.length + '/4</span></button>');
+      }
+      var isDummyTmp = (cfg.mode === 'dummy');
+      var allowPactTmp = !isDummyTmp && (cfg.mode === 'tower' || cfg.mode === 'raid' || cfg.mode === 'rift' || cfg.mode === 'adventure' || Boolean(summary.bossCls));
+      if (allowPactTmp && FCL.CONFIG.PACT_SEALS && FCL.CONFIG.PACT_SEALS.length) {
+        var curPCnt = Array.isArray(FCL.STATE.meta.pactSeals) ? FCL.STATE.meta.pactSeals.length : 0;
+        pills.push('<button type="button" class="syn-pill is-pact-toggle' + (curPCnt > 0 ? ' has-seals' : '') + (self._sqmPactExpanded ? ' is-open' : '') + '" id="btn-sqm-pact-toggle">' + FCL.ICONS.get('ember', 'ico-xs') + '<span>ПАКТ: ' + curPCnt + (self._sqmPactExpanded ? ' ▴' : ' ▾') + '</span></button>');
+      }
+      var shMeta = (FCL.STATE.meta && FCL.STATE.meta.styleHunt) || { streak: 0 };
+      pills.push('<span class="syn-pill is-style-hunt" title="Побеждай вручную на ранг S/SS/SSS (без Автобоя): +15% лута и Сундук Мастера Стиля за 3 победы!">' + FCL.ICONS.get('star', 'ico-xs') + '<span>ОХОТА S+: ' + (shMeta.streak || 0) + '/3</span></span>');
+      if (cfg && cfg.dailyOrderId && FCL.STATE.getTodayForgeOrder) {
+        var dOrdP = FCL.STATE.getTodayForgeOrder();
+        if (dOrdP) pills.unshift('<span class="syn-pill is-order" style="border-color:' + dOrdP.col + ';color:' + dOrdP.col + '" title="' + dOrdP.bonusDesc + ' • ' + dOrdP.enemyRule + '">' + FCL.ICONS.get(dOrdP.ico || 'ember', 'ico-xs') + '<span>' + dOrdP.name + '</span></span>');
       }
       if (actOrd) {
         pills.unshift('<span class="syn-pill is-order" style="border-color:' + actOrd.col + ';color:' + actOrd.col + '" title="' + actOrd.rule1 + ' ' + actOrd.rule2 + '">' + FCL.ICONS.get(actOrd.ico, 'ico-xs') + '<span>' + actOrd.name + '</span></span>');
@@ -1293,7 +1345,7 @@ Object.assign(FCL.UI, {
           var pGoldPct = pCnt * 25;
           var pEss = pCnt >= 4 ? 2 : (pCnt >= 2 ? 1 : 0);
           var pPity = Math.floor(pCnt / 2);
-          pactBox.style.display = 'flex';
+          pactBox.style.display = self._sqmPactExpanded ? 'flex' : 'none';
           pactBox.innerHTML =
             '<span class="spb-lbl" title="Пакт Горна: добровольные клейма риска ради щедрой добычи и Призма-Гаранта">ПАКТ ГОРНА:</span>' +
             FCL.CONFIG.PACT_SEALS.map(function(ps) {
@@ -1333,6 +1385,14 @@ Object.assign(FCL.UI, {
           self.openCardsModal(function() { self.renderSquadPickerBody(); });
         });
       }
+      var sqmPactToggle = document.getElementById('btn-sqm-pact-toggle');
+      if (sqmPactToggle) {
+        sqmPactToggle.addEventListener('click', function() {
+          FCL.AUDIO.click();
+          self._sqmPactExpanded = !self._sqmPactExpanded;
+          self.renderSquadPickerBody();
+        });
+      }
     }
 
     // 7. Power Duel Comparison Bar & Verdict (Training Dummy shows Record instead of fake ОПАСНО!)
@@ -1341,8 +1401,20 @@ Object.assign(FCL.UI, {
     var foePow = Math.max(1, summary.enemyPower);
     var ratio = myPow / foePow;
     var pct = Math.max(14, Math.min(86, Math.round((myPow / (myPow + foePow)) * 100)));
+    var avgSqLv = cfg.squad.length
+      ? Math.round(cfg.squad.reduce(function(s, hid) { return s + (FCL.STATE.getEffectiveHeroLevel ? FCL.STATE.getEffectiveHeroLevel(hid) : 1); }, 0) / cfg.squad.length)
+      : 1;
+    var maxFoeLv = summary.maxEnemyLv || 1;
+    var lvGapUi = (!isDummyP && cfg.mode !== 'raid') ? (maxFoeLv - avgSqLv) : 0;
     var vTxt = 'РАВНЫЙ БОЙ', vCls = 'is-even';
-    if (ratio >= 1.15) { vTxt = 'ПРЕВОСХОДСТВО'; vCls = 'is-win'; }
+    if (lvGapUi >= 3) {
+      vTxt = 'ОПАСНО! (+' + lvGapUi + ' УР.)';
+      vCls = 'is-hard';
+      pct = Math.min(pct, Math.max(14, 34 - lvGapUi * 3));
+    } else if (lvGapUi === 2) {
+      vTxt = (ratio < 0.78) ? 'ОПАСНО! (+2 УР.)' : 'СЛОЖНО (+2 УР.)';
+      vCls = (ratio < 0.78) ? 'is-hard' : 'is-warn';
+    } else if (ratio >= 1.15) { vTxt = 'ПРЕВОСХОДСТВО'; vCls = 'is-win'; }
     else if (ratio < 0.72) { vTxt = 'ОПАСНО!'; vCls = 'is-hard'; }
     else if (ratio < 0.90) { vTxt = 'СЛОЖНО'; vCls = 'is-warn'; }
 
@@ -1508,11 +1580,51 @@ Object.assign(FCL.UI, {
     var heroXp = FCL.STATE.grantHeroBattleXp(cfg.squadIds || m.squad, xpAmt);
     var cardDrops = FCL.STATE.rollCardDrop ? FCL.STATE.rollCardDrop(1, true) : [];
     var cardDrop = cardDrops.length ? cardDrops[0] : null;
-    var starEss = Math.max(0, Math.round((bSt.starEssenceEarned || 0) + styleStarEss + pactStarEss));
+    // v18.5.17 Daily Forge Order First-Win Bounty
+    var dailyOrderReward = null;
+    if (cfg && cfg.mode === 'daily' && cfg.dailyOrderId && FCL.STATE.getTodayForgeOrder && !FCL.STATE.isTodayOrderClaimed()) {
+      var dOrdR = FCL.STATE.getTodayForgeOrder();
+      if (dOrdR) {
+        m.dailyOrder = { day: FCL.STATE.todayKey(), claimed: true };
+        var dGold = dOrdR.rewardGold || 400;
+        var dSeals = dOrdR.rewardSeals || 20;
+        var dEss = dOrdR.rewardStarEss || 2;
+        m.gold += dGold; gold += dGold;
+        m.seals += dSeals; seals += dSeals;
+        dailyOrderReward = { name: dOrdR.name, gold: dGold, seals: dSeals, starEss: dEss };
+      }
+    }
+
+    // v18.5.17 Manual Style S+ Hunt (+15% bonus & Master Style Chest every 3 manual S+ wins!)
+    var manualStyleBonus = false;
+    var styleChestOpened = false;
+    if (!m.styleHunt || typeof m.styleHunt !== 'object') m.styleHunt = { streak: 0, chestsOpened: 0 };
+    var styleHuntStreak = m.styleHunt.streak || 0;
+    var styleChestEss = 0;
+    if (styleIdx >= 4 && !bSt.usedAuto && !(cfg && cfg.isPrologue) && !(cfg && cfg.mode === 'dummy')) {
+      manualStyleBonus = true;
+      var mBonusG = Math.round((cfg.rewardGold || 150) * 0.15);
+      var mBonusS = Math.round((cfg.rewardSparks || 120) * 0.15);
+      m.gold += mBonusG; gold += mBonusG;
+      m.sparks += mBonusS; sparks += mBonusS;
+      m.styleHunt.streak = (m.styleHunt.streak || 0) + 1;
+      if (m.styleHunt.streak >= 3) {
+        m.styleHunt.streak = 0;
+        m.styleHunt.chestsOpened = (m.styleHunt.chestsOpened || 0) + 1;
+        styleChestOpened = true;
+        m.gold += 500; gold += 500;
+        m.sparks += 150; sparks += 150;
+        m.seals += 25; seals += 25;
+        styleChestEss = 2;
+      }
+      styleHuntStreak = m.styleHunt.streak;
+    }
+
+    var starEss = Math.max(0, Math.round((bSt.starEssenceEarned || 0) + styleStarEss + pactStarEss + (dailyOrderReward ? dailyOrderReward.starEss : 0) + styleChestEss));
     if (starEss > 0) m.starEssence = (m.starEssence || 0) + starEss;
     if (pactPityBonus > 0) m.mythicPity = Math.min(29, (m.mythicPity || 0) + pactPityBonus);
     FCL.STATE.save();
-    return { gold: gold, smeltedGold: smeltedGold, sparks: sparks, seals: seals, starEssence: starEss, pactCnt: pactCnt, pactGoldPct: pactGoldPct, pactPityBonus: pactPityBonus, styleRank: styleRank, styleIdx: styleIdx, styleLootPct: stylePct, matsGot: matsGot, shardTxt: shardTxt, heroXp: heroXp, cardDrop: cardDrop, luckBonusPct: totLootPct };
+    return { gold: gold, smeltedGold: smeltedGold, sparks: sparks, seals: seals, starEssence: starEss, pactCnt: pactCnt, pactGoldPct: pactGoldPct, pactPityBonus: pactPityBonus, styleRank: styleRank, styleIdx: styleIdx, styleLootPct: stylePct, manualStyleBonus: manualStyleBonus, styleHuntStreak: styleHuntStreak, styleChestOpened: styleChestOpened, dailyOrderReward: dailyOrderReward, matsGot: matsGot, shardTxt: shardTxt, heroXp: heroXp, cardDrop: cardDrop, luckBonusPct: totLootPct };
   },
 
   buildDefeatDiagnosis(cfg, res) {
@@ -1602,6 +1714,13 @@ Object.assign(FCL.UI, {
 
   onBattleFinish(cfg, res) {
     var modal = document.getElementById('result-modal');
+    var resCardEl = modal ? modal.querySelector('.res-card') : null;
+    if (resCardEl && FCL.CONFIG.ASSETS && FCL.CONFIG.ASSETS.ui_bg_victory) {
+      var resTint = (res && res.win)
+        ? 'linear-gradient(180deg, rgba(16,10,6,0.52) 0%, rgba(12,7,5,0.78) 52%, rgba(9,5,4,0.92) 100%)'
+        : 'linear-gradient(180deg, rgba(24,7,8,0.68) 0%, rgba(14,6,6,0.86) 55%, rgba(8,4,4,0.95) 100%)';
+      resCardEl.style.backgroundImage = resTint + ', url(' + FCL.CONFIG.ASSETS.ui_bg_victory + ')';
+    }
     var starsEl = document.getElementById('res-stars');
     var titleEl = document.getElementById('res-title');
     var lootEl = document.getElementById('res-loot');
@@ -1612,6 +1731,22 @@ Object.assign(FCL.UI, {
       crestEl = document.createElement('img'); crestEl.id = 'res-crest'; crestEl.className = 'res-crest';
       titleEl.parentNode.insertBefore(crestEl, titleEl);
     }
+    var radEl = document.getElementById('res-victory-radiance');
+    if (!radEl && titleEl && titleEl.parentNode) {
+      radEl = document.createElement('div');
+      radEl.id = 'res-victory-radiance';
+      radEl.className = 'res-victory-radiance';
+      radEl.setAttribute('aria-hidden', 'true');
+      titleEl.parentNode.insertBefore(radEl, titleEl.parentNode.firstChild);
+    }
+    var isWinNow = Boolean(res && res.win);
+    if (radEl) radEl.classList.toggle('active', isWinNow);
+    var embEl = document.getElementById('res-defeat-embers');
+    if (!embEl && titleEl && titleEl.parentNode) {
+      embEl = document.createElement('div'); embEl.id = 'res-defeat-embers'; embEl.className = 'res-defeat-embers'; embEl.setAttribute('aria-hidden', 'true');
+      titleEl.parentNode.insertBefore(embEl, titleEl.parentNode.firstChild);
+    }
+    if (embEl) embEl.classList.toggle('active', !isWinNow);
     if (crestEl) {
       var isWinCrest = Boolean(res && res.win);
       var cKey = isWinCrest
@@ -1640,10 +1775,9 @@ Object.assign(FCL.UI, {
           return '<div class="rxp-card' + (hx.leveledUp ? ' lvup' : '') + '">' +
             '<img class="rxp-img is-port-av" src="' + (FCL.STATE.getPortraitSrc ? FCL.STATE.getPortraitSrc(hx.asset) : FCL.CONFIG.ASSETS[hx.asset]) + '" alt="">' +
             '<div class="rxp-meta">' +
-              '<div class="rxp-top"><b>' + hx.name + '</b><span>Ур.' + hx.newLv + '</span></div>' +
+              '<div class="rxp-top"><b>' + hx.name + '</b>' + (hx.leveledUp ? ('<span class="rxp-up-inline">▲ УР.' + hx.newLv + '!</span>') : ('<span>Ур.' + hx.newLv + '</span>')) + '</div>' +
               '<div class="rxp-bar"><div class="rxp-fill" style="width:' + pct + '%"></div><em>+' + hx.gained + ' XP</em></div>' +
             '</div>' +
-            (hx.leveledUp ? '<span class="rxp-badge">▲ УР.' + hx.newLv + '!</span>' : '') +
           '</div>';
         }).join('');
       }
@@ -1661,7 +1795,8 @@ Object.assign(FCL.UI, {
           '<div class="rs-chip">' + FCL.ICONS.get('duo_flame', 'ico-xs') + '<span>КОМБО: <b>×' + Math.max(1, bs.maxCombo || 1) + '</b></span></div>' +
           '<div class="rs-chip">' + FCL.ICONS.get('orb_icon', 'ico-xs') + '<span>СФЕР: <b>' + (bs.orbsCollected || 0) + '</b></span></div>' +
           '<div class="rs-chip">' + FCL.ICONS.get('cls_steel', 'ico-xs') + '<span>БЛОКОВ: <b>' + (bs.parries || 0) + '</b></span></div>' +
-          ((loot && loot.styleIdx > 0) ? ('<div class="rs-chip is-style-chip' + (loot.styleIdx >= 4 ? ' is-s-plus' : '') + '">' + FCL.ICONS.get('star', 'ico-xs') + '<span>СТИЛЬ: <b>' + loot.styleRank + '</b>' + (loot.styleLootPct > 0 ? (' <em>+' + loot.styleLootPct + '%</em>') : '') + '</span></div>') : '');
+          ((bs.synProcs > 0) ? ('<div class="rs-chip">' + FCL.ICONS.get('ember', 'ico-xs') + '<span>СИНЕРГИЙ: <b>' + bs.synProcs + '</b></span></div>') : '') +
+          ((loot && loot.styleIdx > 0) ? ('<div class="rs-chip is-style-chip' + (loot.styleIdx >= 4 ? ' is-s-plus' : '') + '">' + FCL.ICONS.get('star', 'ico-xs') + '<span>СТИЛЬ: <b>' + loot.styleRank + '</b>' + (loot.styleLootPct > 0 ? (' <em>+' + loot.styleLootPct + '%</em>') : '') + (loot.manualStyleBonus ? ' <em>РУЧН.+15%</em>' : '') + '</span></div>') : '');
         stEl.style.display = 'flex';
       }
       var cdHtml = '';
@@ -1688,6 +1823,8 @@ Object.assign(FCL.UI, {
           (loot.matsGot.length ? '<div class="rl-pill">' + loot.matsGot.join(' ') + '</div>' : '') +
           (loot.smeltedGold ? '<div class="rl-pill gold is-smelt-pill">' + FCL.ICONS.get('anvil', 'ico-xs') + ' ВЫПЛАВКА +' + loot.smeltedGold + '</div>' : '') +
           (loot.starEssence ? '<div class="rl-pill star-ess">' + FCL.ICONS.get('star_essence', 'ico-xs') + ' +' + loot.starEssence + ' Зв. Эсс.</div>' : '') +
+          (loot.dailyOrderReward ? '<div class="rl-pill is-daily-order">' + FCL.ICONS.get('ember', 'ico-xs') + ' ЗАКАЗ ДНЯ ВЫПОЛНЕН! +' + loot.dailyOrderReward.starEss + ' Зв. Эсс.</div>' : '') +
+          (loot.styleChestOpened ? '<div class="rl-pill is-style-chest">' + FCL.ICONS.get('star', 'ico-xs') + ' СУНДУК МАСТЕРА СТИЛЯ! +2 Зв. Эсс. • +500 Зол.</div>' : (loot.manualStyleBonus ? '<div class="rl-pill is-style-chest">' + FCL.ICONS.get('star', 'ico-xs') + ' ОХОТА S+: ' + loot.styleHuntStreak + '/3</div>' : '')) +
           (loot.pactCnt ? '<div class="rl-pill is-pact-pill">ПАКТ ×' + loot.pactCnt + ' +' + loot.pactGoldPct + '%' + (loot.pactPityBonus ? (' • +' + loot.pactPityBonus + ' ПРИЗМА') : '') + '</div>' : '') +
           (loot.shardTxt ? '<div class="rl-pill pink">' + FCL.ICONS.get('dna', 'ico-xs') + ' ' + loot.shardTxt + '</div>' : '') +
           cdHtml;
@@ -1797,6 +1934,7 @@ Object.assign(FCL.UI, {
       var res = FCL.STATE.claimLoginReward();
       if (!res.ok) { self.showToast(res.msg, '#ff6b80'); return; }
       if (FCL.AUDIO.trophyFanfare) FCL.AUDIO.trophyFanfare(); else FCL.AUDIO.win();
+      if (self.triggerLootShower) self.triggerLootShower();
       self.showToast('ДЕНЬ ' + res.day + ': ' + res.reward.title, res.reward.col || '#ffd84a');
       self.syncTopBar();
       self.syncLoginBadge();
@@ -2008,7 +2146,7 @@ Object.assign(FCL.UI, {
     if (subEl) subEl.textContent = isMythicAltarWave ? 'Выбери сделку одного из 3 Богов Первогорна — огромный риск ради сломанной силы до конца забега:' : 'Выбери 1 из 3 усилений Горна для следующего боя:';
     var rbCard = modal.querySelector('.rb-card');
     if (rbCard && FCL.CONFIG.ASSETS && FCL.CONFIG.ASSETS.ui_bg_rift) {
-      rbCard.style.backgroundImage = 'linear-gradient(180deg, rgba(16,6,28,0.78), rgba(10,4,18,0.94)), url(' + FCL.CONFIG.ASSETS.ui_bg_rift + ')';
+      rbCard.style.backgroundImage = 'linear-gradient(180deg, rgba(16,6,28,0.42) 0%, rgba(10,4,18,0.76) 100%), url(' + FCL.CONFIG.ASSETS.ui_bg_rift + ')';
       rbCard.style.backgroundSize = 'cover';
       rbCard.style.backgroundPosition = 'center';
     }
@@ -2064,6 +2202,23 @@ Object.assign(FCL.UI, {
       grid.appendChild(btn);
     });
     modal.classList.add('open');
-  }
+  },
 
+  triggerLootShower() {
+    var old = document.getElementById('fcl-loot-shower-ov');
+    if (old) old.remove();
+    var ov = document.createElement('div');
+    ov.id = 'fcl-loot-shower-ov'; ov.className = 'fcl-loot-shower-ov'; ov.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(ov);
+    setTimeout(function() { if (ov && ov.parentNode) ov.remove(); }, 920);
+  },
+
+  triggerAnvilUpgradeBurst() {
+    var old = document.getElementById('fcl-anvil-burst-ov');
+    if (old) old.remove();
+    var ov = document.createElement('div');
+    ov.id = 'fcl-anvil-burst-ov'; ov.className = 'fcl-anvil-burst-ov'; ov.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(ov);
+    setTimeout(function() { if (ov && ov.parentNode) ov.remove(); }, 920);
+  }
 });

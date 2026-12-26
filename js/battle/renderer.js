@@ -171,6 +171,14 @@ Object.assign(FCL.BATTLE, {
         if (!isFinite(bx) || bx < -50 || bx > w + 50) continue;
         var fRad = 32 + Math.sin(this.t * 7.2 + bi * 2.1 + ciB) * 5.2;
         ctx.drawImage(coreSt, bx - fRad, by - fRad, fRad * 2, fRad * 2);
+        var bgKeyA = (this.cfg && this.cfg.bg) || 'bg_lava';
+        if (bgKeyA === 'bg_lava' || bgKeyA === 'bg_dragon' || bgKeyA === 'bg_prime') {
+          this.drawAnimSheet4x2(ctx, 'anim_forge_fire', bx, by - 14, 54, 62, 11, this.t, 0.78, true, bi * 2.3 + ciB * 3.1, 0);
+        } else if (bgKeyA === 'bg_void' || bgKeyA === 'bg_astral' || bgKeyA === 'ui_bg_rift') {
+          this.drawAnimSheet4x2(ctx, 'anim_void_portal', bx, by - 6, 62, 62, 10, this.t, 0.64, true, bi * 1.9 + ciB * 2.7, 0);
+        } else if (bgKeyA === 'bg_cryo') {
+          this.drawAnimSheet4x2(ctx, 'anim_aura_freeze', bx, by - 8, 56, 56, 9, this.t, 0.72, true, bi * 1.7 + ciB * 2.3, 0);
+        }
       }
     }
 
@@ -588,28 +596,18 @@ Object.assign(FCL.BATTLE, {
     ctx.beginPath(); ctx.ellipse(tx, ty + 4, 28 + Math.sin(t * 6) * 2, 8.5, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
 
-    ctx.save();
-    ctx.translate(tx, ty - 26 + bob);
-    ctx.beginPath();
-    ctx.moveTo(0, -24);
-    ctx.lineTo(13, -8);
-    ctx.lineTo(10, 18);
-    ctx.lineTo(0, 24);
-    ctx.lineTo(-10, 18);
-    ctx.lineTo(-13, -8);
-    ctx.closePath();
-    ctx.fillStyle = bt.hitFlash > 0 ? '#ffffff' : '#1b1122';
-    ctx.fill();
-    ctx.lineWidth = 2.2;
-    ctx.strokeStyle = bt.col;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(0, -12); ctx.lineTo(6, -1); ctx.lineTo(0, 10); ctx.lineTo(-6, -1); ctx.closePath();
-    ctx.fillStyle = bt.hitFlash > 0 ? '#fff5b8' : bt.col;
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(0, -1, 2.4, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
+    if (!this.drawAnimSheet4x2(ctx, 'anim_boss_totem', tx, ty - 28 + bob, 72, 72, 9, t, 1.0, false, 0, 0)) {
+      ctx.save();
+      ctx.translate(tx, ty - 26 + bob);
+      ctx.beginPath();
+      ctx.moveTo(0, -24); ctx.lineTo(13, -8); ctx.lineTo(10, 18); ctx.lineTo(0, 24); ctx.lineTo(-10, 18); ctx.lineTo(-13, -8); ctx.closePath();
+      ctx.fillStyle = bt.hitFlash > 0 ? '#ffffff' : '#1b1122';
+      ctx.fill();
+      ctx.lineWidth = 2.2; ctx.strokeStyle = bt.col; ctx.stroke();
+      ctx.restore();
+    } else if (bt.hitFlash > 0) {
+      this.drawAnimSheet4x2(ctx, 'anim_boss_totem', tx, ty - 28 + bob, 76, 76, 9, t, Math.min(0.85, bt.hitFlash * 2.2), true, 0, 0);
+    }
 
     var pTxt = 'ТАП! ' + bt.shortLbl;
     ctx.font = '900 8.5px "FCNarrow", sans-serif';
@@ -656,36 +654,27 @@ Object.assign(FCL.BATTLE, {
     ctx.drawImage(stW, -r * 1.45, -r * 1.45, r * 2.9, r * 2.9);
     ctx.globalCompositeOperation = 'source-over';
 
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(14, 7, 5, 0.85)';
-    ctx.lineWidth = 5;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(0, 0, r, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac);
-    ctx.strokeStyle = '#ffd84a';
-    ctx.lineWidth = 2.8;
-    ctx.stroke();
-
-    ctx.save();
-    ctx.rotate(this.t * 2.2);
-    ctx.strokeStyle = '#ff4c36';
-    ctx.lineWidth = 2.2;
-    for (var k = 0; k < 4; k++) {
-      var a = k * Math.PI * 0.5;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * (r * 0.48), Math.sin(a) * (r * 0.48));
-      ctx.lineTo(Math.cos(a) * (r * 1.24), Math.sin(a) * (r * 1.24));
-      ctx.stroke();
+    var drawnWz = this.drawAnimSheet4x2(ctx, 'anim_weak_zone', 0, 0, r * 2.95, r * 2.95, 11, this.t, 0.96, true, 0, this.t * 0.45);
+    if (!drawnWz) {
+      ctx.save();
+      ctx.rotate(this.t * 2.2);
+      ctx.strokeStyle = '#ff4c36';
+      ctx.lineWidth = 2.2;
+      for (var k = 0; k < 4; k++) {
+        var a = k * Math.PI * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * (r * 0.48), Math.sin(a) * (r * 0.48));
+        ctx.lineTo(Math.cos(a) * (r * 1.24), Math.sin(a) * (r * 1.24));
+        ctx.stroke();
+      }
+      ctx.restore();
     }
-    ctx.restore();
-
-    ctx.fillStyle = '#fff5b8';
+    // Crisp countdown progress arc so player reads exact tap window
     ctx.beginPath();
-    ctx.moveTo(0, -5); ctx.lineTo(5, 0); ctx.lineTo(0, 5); ctx.lineTo(-5, 0);
-    ctx.closePath();
-    ctx.fill();
+    ctx.arc(0, 0, r * 1.06, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac);
+    ctx.strokeStyle = '#ffd84a';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
 
     var tagW = 68;
     this.roundRect(ctx, -tagW * 0.5, r + 4, tagW, 14, 7);
@@ -715,7 +704,7 @@ Object.assign(FCL.BATTLE, {
     var accent = ev.col || '#e6b24a';
     var hasBossTop = Boolean(this.enemies && this.enemies.some(function(e) { return e && e.alive && e.isBoss; }) && this.phase !== 'boss_intro');
     var hasSkillTop = Boolean(this.skillTag && this.skillTag.life > 0);
-    var cy = hasBossTop ? (hasSkillTop ? 124 : 92) : (hasSkillTop ? 82 : 52);
+    var cy = hasBossTop ? (hasSkillTop ? 136 : 92) : (hasSkillTop ? 94 : 50);
 
     ctx.save();
     ctx.globalAlpha = a;
@@ -765,30 +754,42 @@ Object.assign(FCL.BATTLE, {
     // Legacy compatibility no-op: Zone 3 banners render in screen space via renderCombatEventBanner()
   },
 
-  // Phase 4 (v11.4): 4th Parallax Layer (Foreground Edge Framing Props at 1.42x depth)
+  // Phase 4 (v19.2.0 Director Remaster S2): 4th Parallax Layer (HD 1440x617 Side-Framed fg_* with Live Depth Response)
   renderArenaForeground(ctx, w, h) {
     if (this.phase === 'duo_cinematic') return;
     var bgKey = (this.cfg && this.cfg.bg) || 'bg_lava';
-    var suffix = (bgKey === 'ui_bg_rift') ? 'astral' : bgKey.replace(/^bg_/, '');
+    var suffix = (bgKey === 'ui_bg_rift') ? 'astral' : (bgKey === 'bg_lair' ? 'lava' : bgKey.replace(/^bg_/, ''));
     var fgImg = this.imgs && this.imgs['fg_' + suffix];
-    var camDx = ((this.camFocusX || (w * 0.5)) - w * 0.5) * -0.14;
-    var sway = Math.sin(this.t * 0.55) * 4.5;
-    var sprintOff = (this.runSpeed || 0) * -22;
-    var shFgX = (this._shX || 0) * 0.42;
-    var shFgY = (this._shY || 0) * 0.34;
-    var fgZ = 1 + Math.max(0, (this.camZoom || 1) - 1) * 0.38;
-    var ox = camDx + sway + sprintOff + shFgX;
+    var camDx = ((this.camFocusX || (w * 0.5)) - w * 0.5) * -0.185;
+    var sway = Math.sin(this.t * 0.68) * 5.2 + Math.cos(this.t * 0.31) * 1.8;
+    var swayY = Math.sin(this.t * 0.52) * 2.4;
+    var sprintOff = (this.runSpeed || 0) * -28;
+    var shFgX = (this._shX || 0) * 0.48;
+    var shFgY = (this._shY || 0) * 0.38;
+    var breathZ = 1 + Math.sin(this.t * 0.85) * 0.007;
+    var fgZ = (1 + Math.max(0, (this.camZoom || 1) - 1) * 0.44) * breathZ;
+    var padX = Math.max(28, Math.round(w * 0.044));
+    var padY = Math.max(12, Math.round(h * 0.032));
+    var rawOx = camDx + sway + sprintOff + shFgX;
+    var ox = Math.max(-padX * 0.92, Math.min(padX * 0.92, rawOx));
+    var oy = Math.max(-padY * 0.88, Math.min(padY * 0.88, shFgY + swayY));
 
     ctx.save();
-    if (fgZ > 1.002) {
-      ctx.translate(w * 0.5, h * 0.55);
+    if (Math.abs(fgZ - 1) > 0.0015) {
+      ctx.translate(w * 0.5, h * 0.54);
       ctx.scale(fgZ, fgZ);
-      ctx.translate(-w * 0.5, -h * 0.55);
+      ctx.translate(-w * 0.5, -h * 0.54);
     }
     if (fgImg && fgImg.complete && fgImg.naturalWidth > 0) {
-      var pad = 88;
-      ctx.globalAlpha = 0.72;
-      ctx.drawImage(fgImg, ox - pad, shFgY - pad * 0.22, w + pad * 2, h + pad * 0.44);
+      ctx.globalAlpha = 0.86;
+      ctx.drawImage(fgImg, ox - padX, oy - padY, w + padX * 2, h + padY * 2);
+      var fgPropKey = (bgKey === 'bg_cryo')
+        ? 'anim_ice_lantern'
+        : ((bgKey === 'bg_void' || bgKey === 'bg_astral' || bgKey === 'ui_bg_rift') ? 'anim_void_lantern' : 'anim_hanging_brazier');
+      var brSz0 = Math.max(54, Math.min(94, h * 0.205));
+      var brY0 = (fgPropKey === 'anim_void_lantern') ? (brSz0 * 0.62) : (brSz0 * 0.44);
+      this.drawAnimSheet4x2(ctx, fgPropKey, w * 0.072 + ox * 0.62, brY0 + oy * 0.45, brSz0, brSz0, 8, this.t, 0.92, false, 0.0, 0);
+      this.drawAnimSheet4x2(ctx, fgPropKey, w * 0.928 + ox * 0.62, brY0 + oy * 0.45, brSz0, brSz0, 8, this.t, 0.92, false, 3.7, 0);
       ctx.restore();
       return;
     }
@@ -1283,7 +1284,7 @@ Object.assign(FCL.BATTLE, {
     var ph = 24;
     var hasBossTop = Boolean(this.enemies && this.enemies.some(function(e) { return e && e.alive && e.isBoss; }) && this.phase !== 'boss_intro');
     var cx = w * 0.50;
-    var cy = (hasBossTop ? 92 : 50) + slideY;
+    var cy = (hasBossTop ? 88 : 48) + slideY;
     var bImg = this.imgs && this.imgs.ui_combat_banner;
     ctx.translate(cx, cy);
     if (bImg && bImg.complete && bImg.naturalWidth > 0) {
@@ -1348,28 +1349,42 @@ Object.assign(FCL.BATTLE, {
       sctx.globalCompositeOperation = 'source-over';
       sctx.globalAlpha = 1;
       sctx.clearRect(0, 0, cw, ch);
-      var rg = side === 'hero'
-        ? sctx.createLinearGradient(cw * 0.32, 0, cw, ch * 0.12)
-        : sctx.createLinearGradient(cw * 0.68, 0, 0, ch * 0.12);
-      rg.addColorStop(0, 'rgba(0,0,0,0)');
-      rg.addColorStop(0.58, 'rgba(0,0,0,0)');
-      rg.addColorStop(1, rimCol);
+      if (!this._rimGradCache) this._rimGradCache = {};
+      var rKey = (side === 'hero' ? 'h|' : 'e|') + rimCol;
+      var rg = this._rimGradCache[rKey];
+      if (!rg) {
+        rg = side === 'hero'
+          ? sctx.createLinearGradient(cw * 0.32, 0, cw, ch * 0.12)
+          : sctx.createLinearGradient(cw * 0.68, 0, 0, ch * 0.12);
+        rg.addColorStop(0, 'rgba(0,0,0,0)');
+        rg.addColorStop(0.58, 'rgba(0,0,0,0)');
+        rg.addColorStop(1, rimCol);
+        this._rimGradCache[rKey] = rg;
+      }
       sctx.fillStyle = rg;
       sctx.globalAlpha = rimAlpha;
       sctx.fillRect(0, 0, cw, ch);
       if (doSheen) {
+        if (!this._sheenBarStamp) {
+          var sb = document.createElement('canvas'); sb.width = 48; sb.height = 148;
+          var sbx = sb.getContext('2d');
+          var sbg = sbx.createLinearGradient(0, 0, 48, 0);
+          sbg.addColorStop(0, 'rgba(255,255,255,0)');
+          sbg.addColorStop(0.38, 'rgba(255,232,168,0.52)');
+          sbg.addColorStop(0.50, 'rgba(255,255,255,0.88)');
+          sbg.addColorStop(0.62, 'rgba(255,232,168,0.52)');
+          sbg.addColorStop(1, 'rgba(255,255,255,0)');
+          sbx.fillStyle = sbg; sbx.fillRect(0, 0, 48, 148);
+          this._sheenBarStamp = sb;
+        }
         var sp = (sheenPhase % 1.0);
         var sx0 = -cw * 0.35 + sp * (cw * 1.7);
-        var sy0 = ch * 0.5;
-        var sg = sctx.createLinearGradient(sx0 - 11, sy0 - 11, sx0 + 11, sy0 + 11);
-        sg.addColorStop(0, 'rgba(255,255,255,0)');
-        sg.addColorStop(0.42, 'rgba(255,232,168,0.52)');
-        sg.addColorStop(0.50, 'rgba(255,255,255,0.88)');
-        sg.addColorStop(0.58, 'rgba(255,232,168,0.52)');
-        sg.addColorStop(1, 'rgba(255,255,255,0)');
-        sctx.fillStyle = sg;
+        sctx.save();
         sctx.globalAlpha = 0.42;
-        sctx.fillRect(0, 0, cw, ch);
+        sctx.translate(sx0, ch * 0.5);
+        sctx.rotate(0.785);
+        sctx.drawImage(this._sheenBarStamp, -24, -74, 48, 148);
+        sctx.restore();
       }
       sctx.globalAlpha = 1;
       sctx.globalCompositeOperation = 'destination-in';
@@ -1581,9 +1596,9 @@ Object.assign(FCL.BATTLE, {
     var jx = crk > 0 ? Math.sin(this.t * 88) * 4.5 * crk : 0;
     var jy = crk > 0 ? Math.cos(this.t * 96) * 2.5 * crk : 0;
 
-    var mx = 38 + jx;
-    var my = 80 + jy;
-    var rad = 22;
+    var mx = 34 + jx;
+    var my = Math.max(108, Math.round(h * 0.27)) + jy;
+    var rad = 19;
 
     ctx.save();
     // 1. Additive aura halo behind medallion on A / S / SS / SSS
@@ -1626,10 +1641,12 @@ Object.assign(FCL.BATTLE, {
     ctx.lineWidth = 4.5;
     ctx.strokeStyle = '#080304';
     ctx.strokeText(tr.id, 0, 1);
-    var lg = ctx.createLinearGradient(0, -12, 0, 12);
-    lg.addColorStop(0, '#fffdf0');
-    lg.addColorStop(0.55, crk > 0.1 ? '#ff5c6a' : tr.col2);
-    lg.addColorStop(1, crk > 0.1 ? '#c81428' : tr.col);
+    var lgKey = 'stLtr|' + tr.id + '|' + (crk > 0.1 ? 'c' : 'n');
+    var lg = this.getLinearGrad(ctx, lgKey, 0, -12, 0, 12, [
+      [0, '#fffdf0'],
+      [0.55, crk > 0.1 ? '#ff5c6a' : tr.col2],
+      [1, crk > 0.1 ? '#c81428' : tr.col]
+    ]);
     ctx.fillStyle = lg;
     ctx.fillText(tr.id, 0, 1);
 
@@ -1669,7 +1686,7 @@ Object.assign(FCL.BATTLE, {
     if (this.styleFeed && this.styleFeed.length) {
       ctx.font = '900 8.5px "FCNarrow", sans-serif';
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      for (var fi = 0; fi < Math.min(3, this.styleFeed.length); fi++) {
+      for (var fi = 0; fi < Math.min(2, this.styleFeed.length); fi++) {
         var fe = this.styleFeed[fi];
         var fa = Math.min(1, fe.life / 0.55);
         var fy = my + rad + 10 + fi * 10.5;
@@ -2013,7 +2030,9 @@ Object.assign(FCL.BATTLE, {
       if (gh.tilt) ctx.rotate(gh.tilt);
       var flipG = (gh.side === 'enemy' && !gh.isBoss && gh.asset.indexOf('enemy_') !== 0 && gh.asset.indexOf('minion_') !== 0) ? -1 : 1;
       ctx.scale(flipG * (gh.sx || 1), gh.sy || 1);
-      ctx.drawImage(gImg, -gs * 0.5, -gs * 0.92, gs, gs);
+      var gAsp = (gImg.naturalWidth && gImg.naturalHeight) ? (gImg.naturalWidth / gImg.naturalHeight) : 1;
+      var gw = Math.round(gs * gAsp);
+      ctx.drawImage(gImg, -gw * 0.5, -gs * 0.92, gw, gs);
       ctx.restore();
     });
 
@@ -2097,23 +2116,29 @@ Object.assign(FCL.BATTLE, {
         var headX = ux;
         var headY = uy - sprSize * 0.44;
         var ribA = Math.min(0.72, (Math.abs(u.ox) - 16) / 100);
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = ribA;
-        var rGrad = ctx.createLinearGradient(tailX, tailY, headX, headY);
-        rGrad.addColorStop(0, 'rgba(255,255,255,0)');
-        rGrad.addColorStop(0.55, ribCol);
-        rGrad.addColorStop(1, '#fff8dc');
-        ctx.fillStyle = rGrad;
-        var halfH = sprSize * 0.15;
-        ctx.beginPath();
-        ctx.moveTo(tailX, tailY - 2);
-        ctx.lineTo(headX, headY - halfH);
-        ctx.lineTo(headX, headY + halfH);
-        ctx.lineTo(tailX, tailY + 2);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
+        var rDx = headX - tailX, rDy = headY - tailY;
+        var rLen = Math.hypot(rDx, rDy);
+        if (rLen > 4) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = ribA;
+          ctx.translate(tailX, tailY);
+          ctx.rotate(Math.atan2(rDy, rDx));
+          ctx.scale(rLen / 100, 1);
+          var rGrad = self.getLinearGrad(ctx, 'wpnRib|' + ribCol, 0, 0, 100, 0, [
+            [0, 'rgba(255,255,255,0)'], [0.55, ribCol], [1, '#fff8dc']
+          ]);
+          ctx.fillStyle = rGrad;
+          var halfH = sprSize * 0.15;
+          ctx.beginPath();
+          ctx.moveTo(0, -2);
+          ctx.lineTo(100, -halfH);
+          ctx.lineTo(100, halfH);
+          ctx.lineTo(0, 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
       }
       ctx.save();
       var airH = isKo ? 0 : Math.max(0, -(u.airY || 0) - hoverY);
@@ -2160,6 +2185,7 @@ Object.assign(FCL.BATTLE, {
       }
       // v16.22 Step 15: Live 60 FPS Procedural Divine Mythic Auras (zero shadowBlur, cached stamps)
       if (!isKo && u.isMythic && u.alive) {
+        self.drawAnimSheet4x2(ctx, 'anim_mythic_shimmer', ux, shY - 6, sprSize * 1.28, sprSize * 0.72, 10, self.t, 0.86, true, (u.slot || 0) * 1.9, 0);
         var mCol1 = u.mythicCol || '#4cf4ff';
         var mCol2 = u.mythicCol2 || '#c468ff';
         var mPulse = 0.55 + 0.45 * Math.sin(self.t * 3.4 + (u.slot || 0));
@@ -2281,9 +2307,15 @@ Object.assign(FCL.BATTLE, {
       ctx.drawImage(bStamp, ux - bRx, shY - sprSize * 0.08 - bRy, bRx * 2, bRy * 2);
       ctx.restore();
       if (!isKo && (u.isBoss || isAct || (u.side === 'hero' && self.fury >= 100))) {
-        var auraCell = u.isBoss ? (bKey === 'bg_cryo' ? 1 : (isCosB ? 3 : 0)) : (self.fury >= 100 ? 2 : 0);
-        var auraAl = u.isBoss ? (0.34 + Math.sin(self.t * 3.4) * 0.08) : (isAct ? 0.38 : 0.24);
-        self.drawVfxCell(ctx, auraCell, ux, shY - 2, sprSize * (u.isBoss ? 1.18 : 0.96), self.t * (u.isBoss ? -0.9 : 1.3), auraAl, 0.36);
+        if (u.side === 'hero' && self.fury >= 100) {
+          self.drawAnimSheet4x2(ctx, 'anim_ult_aura', ux, shY - 8, sprSize * 1.18, sprSize * 0.68, 11, self.t, isAct ? 0.88 : 0.62, true, u.slot * 1.8, 0);
+        } else if (isAct) {
+          self.drawAnimSheet4x2(ctx, 'anim_pedestal_rune', ux, shY - 4, sprSize * 1.24, sprSize * 0.72, 10, self.t, 0.84, true, 0, 0);
+        } else {
+          var auraCell = bKey === 'bg_cryo' ? 1 : (isCosB ? 3 : 0);
+          var auraAl = 0.34 + Math.sin(self.t * 3.4) * 0.08;
+          self.drawVfxCell(ctx, auraCell, ux, shY - 2, sprSize * 1.18, self.t * -0.9, auraAl, 0.36);
+        }
       }
 
       // v18.5.8 Darkest Dungeon 2 / Epic Seven Volumetric Active-Turn Spotlight & Runic Cardinal Ground Rings (0 allocs!)
@@ -2322,45 +2354,12 @@ Object.assign(FCL.BATTLE, {
         ctx.globalAlpha = isAct ? 0.56 : 0.46;
         ctx.drawImage(gPool, -rx * 1.25, -ry * 1.35, rx * 2.5, ry * 2.7);
         ctx.restore();
-        // Outer dark-inked forged oval ring
-        ctx.strokeStyle = 'rgba(8, 4, 6, 0.88)';
-        ctx.lineWidth = 5.0;
-        ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = rCol;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-        // 4 Rotating Runic Cardinal Ticks around the ring
-        var tickRot = self.t * (isAct ? 1.6 : -2.2);
-        ctx.strokeStyle = isAct ? '#fff5c4' : '#ff9ca6';
-        ctx.lineWidth = 2.2;
-        for (var ti = 0; ti < 4; ti++) {
-          var ta = tickRot + ti * (Math.PI * 0.5);
-          var ca = Math.cos(ta), sa = Math.sin(ta);
-          ctx.beginPath();
-          ctx.moveTo(ca * rx * 0.78, sa * ry * 0.78);
-          ctx.lineTo(ca * rx * 1.14, sa * ry * 1.14);
-          ctx.stroke();
-        }
         if (isTgt) {
-          // v18.5.13 Forged Runic Ground Sigil + Spearhead Lock-On (replaces sci-fi [] brackets)
-          var runR = sprSize * 0.46 * pulseR;
-          var runRy = runR * 0.30;
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.strokeStyle = 'rgba(255, 76, 54, 0.85)';
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.ellipse(0, 4, runR, runRy, 0, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.strokeStyle = 'rgba(255, 212, 108, 0.78)';
-          ctx.lineWidth = 1.4;
-          for (var rn = 0; rn < 4; rn++) {
-            var rAng = self.t * 1.4 + rn * Math.PI * 0.5;
-            var rx0 = Math.cos(rAng) * runR * 0.82, ry0 = 4 + Math.sin(rAng) * runRy * 0.82;
-            var rx1 = Math.cos(rAng) * runR * 1.18, ry1 = 4 + Math.sin(rAng) * runRy * 1.18;
-            ctx.beginPath(); ctx.moveTo(rx0, ry0); ctx.lineTo(rx1, ry1); ctx.stroke();
+          // v19.0.0: 8-Frame Perspective Crimson Target Lock Ring Art (zero procedural ellipses!)
+          if (!self.drawAnimSheet4x2(ctx, 'anim_target_lock', 0, 2, rx * 2.65, rx * 1.50, 10, self.t, 0.96, true, 0, 0)) {
+            ctx.strokeStyle = rCol; ctx.lineWidth = 2.4;
+            ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
           }
-          ctx.restore();
           var byTop = -sprSize * 0.90;
           var chY = byTop - 9 + Math.sin(self.t * 8.0) * 3;
           ctx.fillStyle = '#080406';
@@ -2373,13 +2372,16 @@ Object.assign(FCL.BATTLE, {
         ctx.restore();
       }
 
-      // Boss Phase 2 Enrage Crimson Aura!
+      // Boss Phase 2 Enrage Crimson Aura + v19.5.0 Live 4x2 Flame Crown (anim_boss_rage_crown.webp)!
       if (u.isBoss && u.enraged) {
         ctx.save();
-        var eRad = sprSize * (0.62 + Math.sin(self.t * 9) * 0.06);
-        var eSt = self.getGlowStamp('rgba(255,34,68,0.52)', 'rgba(255,110,24,0.24)');
+        var eRad = sprSize * (0.58 + Math.sin(self.t * 9) * 0.05);
+        var eSt = self.getGlowStamp('rgba(255,34,68,0.44)', 'rgba(255,110,24,0.20)');
         ctx.drawImage(eSt, ux - eRad, uy - sprSize * 0.44 - eRad, eRad * 2, eRad * 2);
         ctx.restore();
+        if (self.drawAnimSheet4x2) {
+          self.drawAnimSheet4x2(ctx, 'anim_boss_rage_crown', ux, uy - sprSize * 0.90, sprSize * 0.66, sprSize * 0.40, 12, self.t, 0.94, true, 0, 0);
+        }
       }
       if (isKo) ctx.globalAlpha = Math.max(0, u.koAnim);
       // Elemental Casting Rune Circle beneath hero/enemy during ranged/sky/support cast!
@@ -2516,9 +2518,10 @@ Object.assign(FCL.BATTLE, {
         var drawY = useAtkPose ? -drawH * 0.88 : -drawH * 0.92;
         var bendDir = (u.side === 'enemy' ? 1 : -1) * flip;
         var recBend = Math.min(1.0, Math.abs(u.recoilX || 0) / 18);
-        var bendPx = (!isKo && (hurtPow > 0.08 || recBend > 0.14)) ? ((Math.max(hurtPow, recBend) * (u.isBoss ? 14.5 : 10.5)) * bendDir) : 0;
-        var waveAmp = (!isKo && !dimBystander && (u.isBoss || isAnimActor || u.enraged)) ? (u.enraged ? 3.2 : (isAnimActor ? 2.4 : 1.7)) : 0;
-        var wavePh = self.t * (u.enraged ? 6.2 : 3.8) + (u.slot || 0) * 1.7;
+        var lungeBend = (!isKo && Math.abs(u.ox || 0) > 14) ? (Math.min(1.0, Math.abs(u.ox) / 95) * (u.side === 'hero' ? 6.5 : -6.5) * flip) : 0;
+        var bendPx = (!isKo && (hurtPow > 0.08 || recBend > 0.14)) ? ((Math.max(hurtPow, recBend) * (u.isBoss ? 14.5 : 10.5)) * bendDir) : lungeBend;
+        var waveAmp = isKo ? 0 : (u.enraged ? 3.6 : (isAnimActor ? 2.8 : (u.isBoss ? 2.1 : (isFlier ? 2.3 : (dimBystander ? 0.65 : 1.35)))));
+        var wavePh = self.t * (u.enraged ? 6.4 : (isAnimActor ? 5.2 : 3.4)) + (u.slot || 0) * 1.9;
         var useStrip = (Math.abs(bendPx) > 0.45 || waveAmp > 0.2);
         if (u.flash > 0.35) {
           ctx.save();
@@ -2530,14 +2533,17 @@ Object.assign(FCL.BATTLE, {
         }
         if (dimBystander) ctx.globalAlpha *= 0.72;
         else if (!isKo && self.phase === 'player_input' && self.activeUnit && u.side === 'hero' && self.activeUnit !== u) ctx.globalAlpha *= 0.87;
-        // v16.22 Step 15: DMC5 / Dead Cells Afterimage Ghost Trails on Mythic Strike Lunge
-        if (!isKo && u.isMythic && isAnimActor && useAtkPose) {
+        var dashSpeed = Math.abs(u.ox || 0) + Math.abs(u.recoilX || 0) * 1.4 + Math.max(0, -(u.airY || 0)) * 0.65;
+        if (!isKo && (dashSpeed > 14 || (isAnimActor && useAtkPose))) {
+          var trailDir = ((u.ox || 0) !== 0 ? (u.ox > 0 ? -1 : 1) : (u.side === 'hero' ? -1 : 1)) * flip;
+          var stepPx = Math.min(24, Math.max(11, dashSpeed * 0.18));
+          var echoCnt = (u.isMythic || u.isBoss || (isAnimActor && useAtkPose)) ? 3 : 2;
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = 0.24;
-          ctx.drawImage(img, drawX - 18, drawY - 2, drawW, drawH);
-          ctx.globalAlpha = 0.11;
-          ctx.drawImage(img, drawX - 34, drawY - 4, drawW, drawH);
+          for (var ai = echoCnt; ai >= 1; ai--) {
+            ctx.globalAlpha = (u.isMythic ? 0.28 : 0.21) / ai;
+            ctx.drawImage(img, drawX + trailDir * stepPx * ai, drawY - ai * 1.8, drawW, drawH);
+          }
           ctx.restore();
         }
         if (useStrip) {
@@ -2678,76 +2684,41 @@ Object.assign(FCL.BATTLE, {
           else if (sid === 'stun') hasStun = true;
           else if (sid === 'break') hasBreak = true;
         }
-        // 1. Energy Shield Dome
+        // 1. Runic Energy Shield Dome (8-frame painted animation)
         if (u.shield > 0) {
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          var shPulse = 0.65 + Math.sin(tNow * 5.2 + u.slot) * 0.25;
-          var rxS = sprSize * 0.44, ryS = sprSize * 0.48;
-          var cyS = uy - sprSize * 0.42;
-          ctx.strokeStyle = 'rgba(82, 236, 255, ' + (0.48 * shPulse).toFixed(3) + ')';
-          ctx.lineWidth = 2.4;
-          ctx.beginPath();
-          ctx.ellipse(ux, cyS, rxS, ryS, 0, 0, Math.PI * 2);
-          ctx.stroke();
-          // Orbiting specular highlight arc
-          var a0 = (tNow * 2.2 + u.slot) % (Math.PI * 2);
-          ctx.strokeStyle = 'rgba(255, 246, 190, ' + (0.65 * shPulse).toFixed(3) + ')';
-          ctx.lineWidth = 2.8;
-          ctx.beginPath();
-          ctx.ellipse(ux, cyS, rxS, ryS, 0, a0, a0 + 0.95);
-          ctx.stroke();
-          ctx.restore();
+          var shA = 0.68 + Math.sin(tNow * 4.6 + u.slot) * 0.18;
+          self.drawAnimSheet4x2(ctx, 'anim_shield_dome', ux, uy - sprSize * 0.44, sprSize * 1.12, sprSize * 1.06, 9, tNow, shA, true, u.slot * 1.7, 0);
         }
-        // 2. Burn rising embers
+        // 2. Burn Flame Swirl Aura (8-frame painted animation)
         if (hasBurn) {
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          for (var bi = 0; bi < 4; bi++) {
-            var bp = (tNow * 1.45 + bi * 0.25 + u.slot * 0.17) % 1;
-            var bx = ux + Math.sin(bp * 8 + bi * 2.1) * (sprSize * 0.24);
-            var by = uy - bp * (sprSize * 0.78);
-            var br = (1 - bp) * 4.2 + 1.2;
-            ctx.globalAlpha = (1 - bp) * 0.85;
-            ctx.fillStyle = (bi % 2 === 0) ? '#ff7b1c' : '#ffe066';
-            ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
-          }
-          ctx.restore();
+          self.drawAnimSheet4x2(ctx, 'anim_aura_burn', ux, uy - sprSize * 0.36, sprSize * 0.96, sprSize * 0.96, 11, tNow, 0.82, true, u.slot * 2.1, 0);
         }
-        // 3. Freeze crystalline frost aura via vfx_atlas_4x4 (Row 1 = Ice)
+        // 3. Freeze Glacial Spikes & Frost Mist (8-frame painted animation)
         if (hasFreeze) {
-          self.drawVfxCell16(ctx, 1, 2, ux, uy - sprSize * 0.26, sprSize * 0.68, tNow * 0.65, 0.52 + Math.sin(tNow * 4 + u.slot) * 0.14, 0.72);
+          if (!self.drawAnimSheet4x2(ctx, 'anim_aura_freeze', ux, uy - sprSize * 0.28, sprSize * 0.96, sprSize * 0.84, 9, tNow, 0.84, true, u.slot * 1.9, 0)) {
+            self.drawVfxCell16(ctx, 1, 2, ux, uy - sprSize * 0.26, sprSize * 0.68, tNow * 0.65, 0.52, 0.72);
+          }
         }
-        // 4. Poison bubbling toxic droplets
+        // 4. Poison Toxic Mist & Bubbles Aura (8-frame painted animation)
         if (hasPoison) {
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          for (var pi = 0; pi < 3; pi++) {
-            var pp = (tNow * 1.15 + pi * 0.33 + u.slot * 0.2) % 1;
-            var px = ux + Math.cos(pp * 6 + pi * 2.3) * (sprSize * 0.24);
-            var py = uy - 10 - pp * (sprSize * 0.65);
-            var pr = 2.2 + Math.sin(pp * Math.PI) * 2.4;
-            ctx.globalAlpha = (1 - pp) * 0.80;
-            ctx.strokeStyle = '#6dff9e';
-            ctx.fillStyle = 'rgba(72, 235, 110, 0.45)';
-            ctx.lineWidth = 1.2;
-            ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          }
-          ctx.restore();
+          self.drawAnimSheet4x2(ctx, 'anim_aura_poison', ux, uy - sprSize * 0.38, sprSize * 0.92, sprSize * 0.96, 9, tNow, 0.80, true, u.slot * 1.5, 0);
         }
-        // 5. Stun orbiting golden stars above head
+        // 5. Stun Spinning Golden Star Halo above head (8-frame painted animation)
         if (hasStun) {
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          var syHead = uy - sprSize * 0.86;
-          for (var sti = 0; sti < 3; sti++) {
-            var ang = tNow * 4.4 + sti * (Math.PI * 2 / 3);
-            var sx0 = ux + Math.cos(ang) * (sprSize * 0.22);
-            var sy0 = syHead + Math.sin(ang) * 5.5;
-            ctx.fillStyle = '#ffe866';
-            ctx.beginPath(); ctx.arc(sx0, sy0, 3.2, 0, Math.PI * 2); ctx.fill();
+          self.drawAnimSheet4x2(ctx, 'anim_aura_stun', ux, uy - sprSize * 0.88, sprSize * 0.76, sprSize * 0.42, 11, tNow, 0.92, true, u.slot * 2.0, 0);
+        }
+        var hasBuff = stList.some(function(s) { return s.id === 'atkUp' || s.id === 'spdUp' || s.id === 'critUp'; });
+        if (hasBuff) self.drawAnimSheet4x2(ctx, 'anim_buff_aura', ux, uy - sprSize * 0.42, sprSize * 0.92, sprSize * 0.88, 10, tNow, 0.72, true, u.slot * 1.4, 0);
+        // 6. Armor Break Painted Shattered Shield Emblem
+        if (hasBreak) {
+          var abImg = self.imgs && self.imgs.vfx_armor_break;
+          if (abImg && abImg.complete && abImg.naturalWidth > 0) {
+            var abSc = (0.92 + Math.sin(tNow * 7.5 + u.slot) * 0.12) * Math.max(20, sprSize * 0.24);
+            ctx.save();
+            ctx.globalAlpha = 0.88;
+            ctx.drawImage(abImg, ux + sprSize * 0.24 - abSc * 0.5, uy - sprSize * 0.62 - abSc * 0.5, abSc, abSc);
+            ctx.restore();
           }
-          ctx.restore();
         }
         // v17.3 (2.4): Monster Hunter Boss Visual Damage Wear (<40% HP: rising ash-smoke & molten cracks!)
         if (u.isBoss && u.alive && (u.hp / Math.max(1, u.maxHp)) < 0.40) {

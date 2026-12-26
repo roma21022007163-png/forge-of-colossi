@@ -2,7 +2,7 @@
 window.FCL = window.FCL || {};
 FCL.META = {
   name: 'Кузница Колоссов: Легенды Горна',
-  version: '18.5.15-apk',
-  build: 'v17.0 Mythic Pantheon Release (20 Heroes incl. 3 Secret Mythics: Chronos-0, Morra, Hephaestion • Prismatic Drop & 30-Pull Pity • 3 Secret Chronicles • 2.5D Parallax Shake • Style Rank D->SSS • Star Essence Masterwork • Breakable Armor • Offline APK + GitHub Actions)',
-  phase: 28
+  version: '19.5.1-balance',
+  build: 'v19.5.1 Combat Balance Fix (Honest 1..30 Enemy Levels, Level-Gap Pressure & Shield Pierce, Squad Danger Verdict)',
+  phase: 33
 };

@@ -171,7 +171,8 @@ Object.assign(FCL.BATTLE, {
   addFury(amt) {
     if (!amt || this._inDuo || this.duoCine || this.duoCutIn || this.eyeClash || this.phase === 'duo_cinematic' || this.phase === 'duo_eye_clash') return;
     var hasHeart = this.heroes.some(function(h) { return h.alive && h.relic === 'storm_heart'; });
-    var add = Math.round(amt * (hasHeart ? 1.25 : 1.0));
+    var overMul = (this.cfg && this.cfg.dailyOrderId === 'day_overclock') ? 1.50 : 1.0;
+    var add = Math.round(amt * (hasHeart ? 1.25 : 1.0) * overMul);
     this.fury = Math.max(0, Math.min(100, (this.fury || 0) + add));
   },
 
@@ -198,6 +199,7 @@ Object.assign(FCL.BATTLE, {
     this.primeOverloadT = 0;
     this.heat = 0;
     this.quenchFlash = 0.65;
+    if (this.spawnAnimBurst) this.spawnAnimBurst('anim_forge_quench', this.w * 0.52, this.h * 0.50, Math.min(this.w, this.h) * 0.92, 0.84, 0, 1.0);
     this.impactFlash = 0.52;
     this.shake = 15;
     this.hitStop = 0.085;
@@ -224,8 +226,10 @@ Object.assign(FCL.BATTLE, {
       self.spawnFloat(h.x, h.y - 60, '+' + shAmt + ' ЗАКАЛКА', '#78f2ff', false);
     });
 
+    var avgHeroLv = Math.round(aliveH.reduce(function(s, h) { return s + (h.lv || 1); }, 0) / aliveH.length);
     aliveE.forEach(function(foe) {
-      var d = Math.max(25, Math.round(baseDmg * (100 / (100 + foe.def * 0.32))));
+      var qLg = self.getLevelGapMod ? self.getLevelGapMod({ side: 'hero', lv: avgHeroLv }, foe).dmgMult : 1.0;
+      var d = Math.max(12, Math.round(baseDmg * (100 / (100 + foe.def * 0.32)) * qLg));
       self.spawnRing(foe.x, foe.y - 24, '#38e2ff', 14, 96);
       self.spawnBurst(foe.x, foe.y - 28, '#ffd84a', 58);
       self.spawnShards(foe.x, foe.y - 30, '#78f2ff', 8, false, foe.y + 6);
@@ -279,7 +283,8 @@ Object.assign(FCL.BATTLE, {
     if (target.broken) dmg *= 1.50;
     if (this.getUnitStatus(target, 'defUp')) dmg *= 0.78;
     if (sk.comboDetonate && this.getUnitStatus(target, sk.comboDetonate)) dmg *= (sk.comboMult || 1.55);
-    dmg = Math.max(12, Math.round(dmg));
+    if (this.getLevelGapMod) dmg *= this.getLevelGapMod(actor, target).dmgMult;
+    dmg = Math.max(8, Math.round(dmg));
     var hitsPhaseGate = false;
     var effDmg = dmg;
     if (target.isBoss && !this.isRaid && !this.isDummy && target.phaseGates && target.phaseGateIdx < target.phaseGates.length) {
@@ -415,6 +420,7 @@ Object.assign(FCL.BATTLE, {
     if (this.getUnitStatus(defender, 'break')) dmg *= 1.28;
     if (this.getUnitStatus(defender, 'defUp')) dmg *= 0.78;
     if (defender.side === 'hero' && defender.relic === 'titan_shield') dmg *= 0.88;
+    if (this.getLevelGapMod) dmg *= this.getLevelGapMod(attacker, defender).dmgMult;
     return Math.max(12, Math.round(dmg));
   },
 
@@ -541,6 +547,7 @@ Object.assign(FCL.BATTLE, {
     FCL.STATE.meta.stats.forgeUses = (FCL.STATE.meta.stats.forgeUses || 0) + 1;
     FCL.STATE.save();
     FCL.AUDIO.forge();
+    if (this.spawnAnimBurst) this.spawnAnimBurst('anim_forge_quench', this.w * 0.42, this.h * 0.52, Math.min(this.w, this.h) * 0.72, 0.72, 0, 0.92);
     var self = this;
     var blCfg = FCL.CONFIG.FORGE_BLESSINGS.find(function(b) { return b.id === blessingId; });
     if (blCfg) {

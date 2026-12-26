@@ -163,6 +163,15 @@ Object.assign(FCL.CONFIG, {
   ],
 
   // Daily Rotating Modes
+  DAILY_FORGE_ORDERS: [
+    { id: 'day_inferno',     name: 'ДЕНЬ РАЗДУТЫХ МЕХОВ',     ico: 'ember',      col: '#ff7028', bonusDesc: 'Криты героев поджигают врага (2х)',               enemyRule: 'Враги +15% АТК',                     rewardGold: 400, rewardSeals: 20, rewardStarEss: 2 },
+    { id: 'day_overclock',   name: 'ДЕНЬ ШЕСТЕРЁН ГОРНА',     ico: 'cls_tech',   col: '#38e8ff', bonusDesc: '+50% набора Ярости Дуэта и -1 КД за убийство',   enemyRule: 'Враги +18% СКР',                     rewardGold: 400, rewardSeals: 20, rewardStarEss: 2 },
+    { id: 'day_iron_parry',  name: 'ДЕНЬ СТАЛЬНОЙ НАКОВАЛЬНИ', ico: 'cls_steel', col: '#62d4ff', bonusDesc: 'Идеальный блок бьёт ×2 и даёт +12% щита отряду', enemyRule: 'Враги стартуют с 15% щитом',         rewardGold: 400, rewardSeals: 20, rewardStarEss: 2 },
+    { id: 'day_glass_forge', name: 'ДЕНЬ КРИТИЧЕСКОГО НАКАЛА', ico: 'crit_burst', col: '#ffd84a', bonusDesc: 'Все стороны: +30% урона и +20% шанса крита',     enemyRule: 'Смертельный накал для обеих сторон', rewardGold: 400, rewardSeals: 20, rewardStarEss: 2 },
+    { id: 'day_frost_rift',  name: 'ДЕНЬ АСТРАЛЬНОЙ СТУЖИ',   ico: 'frost',      col: '#c464ff', bonusDesc: 'Стихийные Реакции +45% урона + Сфера Горна',     enemyRule: 'Враги +15% HP',                      rewardGold: 400, rewardSeals: 20, rewardStarEss: 2 },
+    { id: 'day_titan_hunt',  name: 'ДЕНЬ ОХОТЫ НА КОЛОССОВ',  ico: 'boss_crown', col: '#ffae36', bonusDesc: '+25% по пробитому боссу и +1 Зв. Эсс. за пробой', enemyRule: 'У боссов +1 очко Пробоя',           rewardGold: 400, rewardSeals: 20, rewardStarEss: 2 }
+  ],
+
   DAILY_STAGES: [
     { id: 'd_gold',   name: 'ЗОЛОТОЙ КОНВОЙ',  ico: '', bg: 'bg_lava',   desc: 'Горы Золота на прокачку и Кузню!', scale: 1.0, waves: [['ash_bomber','imp'], ['goblin','golem'], ['boss_lava','ash_bomber']], rewardGold: 950, rewardSparks: 180, mats: ['ingot','ember'] },
     { id: 'd_sparks', name: 'ИСТОЧНИК ИСКР',   ico: '', bg: 'bg_cryo',   desc: 'Заряд Искр Опыта для быстрых уровней!', scale: 1.15, waves: [['cryo_guard','lich'], ['lich','cryo_guard'], ['boss_cryo','cryo_guard']], rewardGold: 320, rewardSparks: 900, mats: ['frost','rune'] },

@@ -14,6 +14,9 @@
 .fcl-atl-res1{background-image:url('../assets/ui/atlases/fcl_atl_res1.webp')}
 .fcl-atl-res2{background-image:url('../assets/ui/atlases/fcl_atl_res2.webp')}
 .fcl-atl-nav{background-image:url('../assets/ui/atlases/fcl_atl_nav.webp')}
+.fcl-atl-uiextra{background-image:url('../assets/ui/atlases/fcl_atl_ui_extra.webp')}
+.fcl-atl-4x4{background-size:400% 400%}
+.fcl-hex-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-filter:drop-shadow(0 2px 4px rgba(0,0,0,0.8));filter:drop-shadow(0 2px 4px rgba(0,0,0,0.8))}
 .fcl-atl-art1{background-image:url('../assets/ui/atlases/fcl_atl_art1.webp')}
 .fcl-atl-art2{background-image:url('../assets/ui/atlases/fcl_atl_art2.webp')}
 .fcl-hex-in .fcl-atl{border-radius:5px;box-shadow:inset 0 0 0 1px rgba(245,206,120,0.34)}

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#140b08">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Кузница Колоссов: Легенды Горна v18.5.15</title>
+<title>Кузница Колоссов: Легенды Горна v19.5.1</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
@@ -50,6 +50,8 @@
     <!-- 1. MODE HUB ("ВЫБЕРИТЕ БОЙ") -->
     <section id="view-modes" class="screen-view active">
       <canvas id="modes-fx-canvas" aria-hidden="true"></canvas>
+      <img class="hub-brazier is-left" src="assets/sprites/vfx/prop_hanging_brazier.webp" alt="" draggable="false" aria-hidden="true">
+      <img class="hub-brazier is-right" src="assets/sprites/vfx/prop_hanging_brazier.webp" alt="" draggable="false" aria-hidden="true">
       <div class="modes-wrap">
         <div class="modes-kicker">ВЫБЕРИТЕ БОЙ</div>
         <div id="modes-grid"></div>
@@ -94,6 +96,7 @@
 
     <!-- 3. ZIGZAG EPISODE MAP -->
     <section id="view-episodes" class="screen-view">
+      <canvas id="ep-fx-canvas" aria-hidden="true"></canvas>
       <div class="comic-subbar">
         <div class="subbar-left">
           <button type="button" class="btn-comic-back" id="btn-ep-back"><span>↩</span></button>
@@ -226,8 +229,19 @@
       <div class="base-map-stage" id="base-map-stage"></div>
     </section>
 
-    <!-- 10. FORGE SHOP ("КУЗНЯ") -->
+    <!-- 10. FORGE HUB ("КУЗНЯ": Лавка, Паки, Колода/Орден, Тигель) -->
     <section id="view-shop" class="screen-view">
+      <div class="comic-subbar shop-hub-bar">
+        <div class="subbar-left">
+          <div class="subbar-title" id="shop-hub-title">КУЗНЯ И КАЗНА</div>
+        </div>
+        <div class="diff-switch shop-hub-tabs" id="shop-hub-tabs">
+          <button type="button" class="diff-btn active" data-shtab="market"><span>ЛАВКА</span></button>
+          <button type="button" class="diff-btn" data-shtab="packs"><span>ПАКИ</span></button>
+          <button type="button" class="diff-btn" data-shtab="loadout"><span>КОЛОДА • ОРДЕН</span></button>
+          <button type="button" class="diff-btn hard" data-shtab="crucible"><span>ТИГЕЛЬ</span></button>
+        </div>
+      </div>
       <div id="shop-grid"></div>
     </section>
 
@@ -334,7 +348,7 @@
       <div class="sqm-foot">
         <div class="sqm-pow-duel" id="sqm-power"></div>
         <div class="sqm-foot-btns">
-          <button type="button" class="cbtn cbtn-cyan sqm-auto-btn" id="btn-sqm-auto">АВТО</button>
+          <button type="button" class="cbtn is-art-dark-cta sqm-auto-btn" id="btn-sqm-auto"><img class="cta-art-bg" src="assets/ui/forged_btn_dark.webp" alt="" draggable="false"><span class="cta-art-inner">АВТО</span></button>
           <button type="button" class="cbtn is-art-gold-cta sqm-go-btn sqm-go-art" id="btn-sqm-go"><img class="cta-art-bg" src="assets/ui/forged_btn_gold.webp" alt="" draggable="false"><span class="cta-art-inner">В БОЙ!</span></button>
         </div>
       </div>
@@ -370,8 +384,8 @@
       <div id="res-xp-wrap"></div>
       <div id="res-loot"></div>
       <div class="res-btns">
-        <button type="button" class="cbtn cbtn-purple" id="btn-res-exit">К КАРТЕ</button>
-        <button type="button" class="cbtn cbtn-gold" id="btn-res-retry">ПОВТОРИТЬ</button>
+        <button type="button" class="cbtn is-art-dark-cta res-dark-art" id="btn-res-exit"><img class="cta-art-bg" src="assets/ui/forged_btn_dark.webp" alt="" draggable="false"><span class="cta-art-inner">К КАРТЕ</span></button>
+        <button type="button" class="cbtn is-art-dark-cta res-retry-art" id="btn-res-retry"><img class="cta-art-bg" src="assets/ui/forged_btn_dark.webp" alt="" draggable="false"><span class="cta-art-inner">ПОВТОРИТЬ</span></button>
         <button type="button" class="cbtn is-art-gold-cta res-next-art" id="btn-res-next"><img class="cta-art-bg" src="assets/ui/forged_btn_gold.webp" alt="" draggable="false"><span class="cta-art-inner">ДАЛЬШЕ →</span></button>
       </div>
     </div>
@@ -390,6 +404,7 @@
   <div id="prologue-modal" class="comic-modal">
     <div class="cm-card pr-card is-living-vn" id="pr-box">
       <div class="pr-bg-layer" id="pr-bg-layer"></div>
+      <canvas class="pr-fx-canvas" id="pr-fx-canvas" aria-hidden="true"></canvas>
       <div class="pr-vignette" aria-hidden="true"></div>
       <div class="pr-top-strip">
         <span class="pr-kicker" id="pr-kicker">ПРОЛОГ • ГЛАВА 0</span>
@@ -473,6 +488,8 @@
         <div class="sb-toc" id="sb-toc"></div>
         <div class="sb-reader">
           <div class="sb-art-stage" id="sb-art-stage">
+            <div class="sb-ken-bg" id="sb-ken-bg" aria-hidden="true"></div>
+            <canvas class="story-fx-canvas" id="sb-fx-canvas" aria-hidden="true"></canvas>
             <div class="sb-chapter-tag" id="sb-chapter-tag">ПРОЛОГ</div>
             <div class="sb-scene-dots" id="sb-scene-dots"></div>
           </div>
@@ -500,6 +517,8 @@
 
   <div id="cutscene-modal" class="comic-modal">
     <div class="cm-card cs-card" id="cs-box">
+      <div class="cs-ken-bg" id="cs-ken-bg" aria-hidden="true"></div>
+      <canvas class="story-fx-canvas" id="cs-fx-canvas" aria-hidden="true"></canvas>
       <div class="cm-head">
         <div class="cm-title" id="cs-title">БОСС ГЛАВЫ</div>
       </div>
@@ -575,7 +594,7 @@
       </div>
       <input type="file" id="set-file-input" accept=".json,.txt,application/json,text/plain" style="display:none">
       <div class="set-foot-row">
-        <button type="button" class="set-ver-tap" id="btn-set-version" title="Версия сборки">Версия 18.5.15 • Кузница Колоссов</button>
+        <button type="button" class="set-ver-tap" id="btn-set-version" title="Версия сборки">Версия 19.5.1 • Кузница Колоссов</button>
         <div class="set-foot-acts">
           <button type="button" class="cbtn cbtn-gold hidden" id="btn-set-qa">QA-ТЕСТ</button>
           <button type="button" class="cbtn cbtn-red set-reset-btn" id="btn-set-reset">СБРОС ПРОГРЕССА</button>
@@ -669,6 +688,8 @@
     </div>
   </div>
 
+  <div id="fcl-tab-sweep" aria-hidden="true"></div>
+  <canvas id="fcl-loot-fx-canvas" aria-hidden="true"></canvas>
   <div id="fcl-slash-curtain" aria-hidden="true"></div>
   <div id="comic-toast"></div>
 </div>

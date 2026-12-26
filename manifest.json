@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Кузница Колоссов: Легенды Горна",
   "short_name": "Кузница Колоссов",
-  "description": "Оффлайн 2.5D RPG-игра: 20 героев (включая 3 Секретных Мифика), 6 глав, 30 этажей Башни, Рейды, Бесконечный Разлом и Цитадель (v18.0.1 APK-Ready)",
+  "description": "Модульная 2.5D RPG-игра для браузера и GitHub Pages (v19.5.1 Combat Balance Fix)",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",
@@ -36,5 +36,6 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "version": "19.5.1"
 }

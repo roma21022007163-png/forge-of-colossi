@@ -41,6 +41,7 @@ Object.assign(FCL.BATTLE, {
   },
 
   runAutoHeroTurn(u) {
+    if (this.battleStats) this.battleStats.usedAuto = true;
     var hasLiveBoss = Boolean(this.enemies && this.enemies.some(function(e) { return e && e.alive && e.isBoss; }));
     var isTacticalBoss = Boolean(hasLiveBoss && ((this.activePactSeals && this.activePactSeals.length > 0) || (this.cfg && this.cfg.hard)));
     if (!isTacticalBoss && this.frozenSkillSlot && this.frozenSkillSlot.taps > 0) {
@@ -145,6 +146,7 @@ Object.assign(FCL.BATTLE, {
       this.triggerCutIn(actor.asset, sk.name + (perfectTiming ? ' — ИДЕАЛЬНО!' : ''), (actSkinCfg && actSkinCfg.glow) || cutCol, 'hero');
       this.setCamFocus(target ? target.x : this.w * 0.66, target ? target.y - 24 : this.h * 0.54, 1.13);
     } else if (skillIdx >= 1 || style === 'aoe_sky') {
+      if (style === 'aoe_sky' && this.spawnAnimBurst) this.spawnAnimBurst('anim_sky_thunder', target ? target.x : this.w * 0.70, target ? (target.y - 86) : (this.h * 0.36), 270, 0.62, 0, 0.96);
       this.setCamFocus(target ? (actor.x + target.x) * 0.52 : this.w * 0.58, target ? target.y - 22 : this.h * 0.54, 1.06);
     } else if (!isSupport && target) {
       this.setCamFocus((actor.x + target.x) * 0.52, target.y - 24, 1.03);
@@ -304,6 +306,7 @@ Object.assign(FCL.BATTLE, {
   },
 
   runEnemyTurn(enemy) {
+    if ((this._synIronCd || 0) > 0) this._synIronCd--;
     var aliveH = this.heroes.filter(function(h) { return h.alive; });
     if (!aliveH.length) { this.checkWaveEnd(); return; }
     var intent = enemy.intent || this.computeEnemyIntent(enemy);
@@ -819,6 +822,7 @@ Object.assign(FCL.BATTLE, {
           fallen.tm = 35;
           this.spawnRing(fallen.x, fallen.y, '#ffe066', 18, 76);
           this.spawnComicWord(fallen.x, fallen.y - 54, 'ВОСКРЕШЕНИЕ!', '#ffe066');
+          if (this.spawnAnimBurst) this.spawnAnimBurst('anim_resurrect_wings', fallen.x, fallen.y - 54, 240, 0.78, 0, 1.0);
         }
       }
       if (sk.healPct && !this.cfg.noHeal) {
@@ -912,6 +916,89 @@ Object.assign(FCL.BATTLE, {
           }
           if (self.forgeFlameBuff) {
             self.addStatus(t, 'burn', 2);
+          }
+          // v18.5.17 Daily Forge Order: Day of Inferno (hero crits ignite target)
+          if (dmgInfo.crit && t.alive && self.cfg && self.cfg.dailyOrderId === 'day_inferno') {
+            self.addStatus(t, 'burn', 2);
+          }
+          // v18.5.17 Daily Forge Order: Day of Overclock (hero kill -> -1 CD all skills)
+          if (wasAlivePreHit && !t.alive && actor.alive && self.cfg && self.cfg.dailyOrderId === 'day_overclock' && actor.cds) {
+            for (var oci = 0; oci < actor.cds.length; oci++) {
+              if (actor.cds[oci] > 0) actor.cds[oci] = Math.max(0, actor.cds[oci] - 1);
+            }
+            self.spawnFloat(actor.x, actor.y - 74, 'ЗАКАЗ ДНЯ: -1 КД!', '#38e8ff', false);
+          }
+          // v18.5.17 Rule-Breaker Synergies (Monte Carlo balanced: +12.5%..+15.9%, zero recursion!)
+          if (!a.isFollowUp && !self._inSynProc) {
+            self._inSynProc = true;
+            try {
+              // 1) Fire Front: every 3rd hit on a Burning foe -> AoE SLAG EXPLOSION!
+              if (self.hasSynergy('fire_front') && (self.getUnitStatus(t, 'burn') || preDebuffs.indexOf('burn') !== -1)) {
+                self._synBurnHits = (self._synBurnHits || 0) + 1;
+                if (self._synBurnHits >= 3) {
+                  self._synBurnHits = 0;
+                  var slagAlive = self.enemies.filter(function(ee) { return ee.alive; });
+                  slagAlive.forEach(function(ee) {
+                    var sdmg = Math.max(28, Math.round((actor.atk || 150) * 0.28));
+                    if (ee.isBoss) sdmg = Math.min(sdmg, Math.max(95, Math.round(ee.maxHp * 0.14)));
+                    self.applyDirectDmg(ee, sdmg, '#ff6824', 'ВЗРЫВ ШЛАКА!');
+                    self.spawnRing(ee.x, ee.y - 24, '#ff6824', 12, 66);
+                  });
+                  if (self.addStylePoints) self.addStylePoints(10, 'ВЗРЫВ ШЛАКА!', '#ff7828');
+                  self.spawnComicWord(t.x, t.y - 92, 'ВЗРЫВ ШЛАКА!', '#ff7024');
+                  if (self.battleStats) self.battleStats.synProcs = (self.battleStats.synProcs || 0) + 1;
+                }
+              }
+              // 2) Combo Storm: Combo Detonation -> -1 CD actor, +18% TM slowest ally, 26% ATK chain splash!
+              if (dmgInfo.combo && self.hasSynergy('combo_storm')) {
+                if (actor.cds) {
+                  for (var csi = 0; csi < actor.cds.length; csi++) {
+                    if (actor.cds[csi] > 0) actor.cds[csi] = Math.max(0, actor.cds[csi] - 1);
+                  }
+                }
+                var slowA = self.heroes.filter(function(hh) { return hh.alive; }).sort(function(x, y) { return (x.tm || 0) - (y.tm || 0); })[0];
+                if (slowA) slowA.tm = Math.min(99, (slowA.tm || 0) + 18);
+                self.enemies.forEach(function(ee) {
+                  if (!ee.alive || ee === t) return;
+                  var csDmg = Math.max(24, Math.round((actor.atk || 150) * 0.26));
+                  if (ee.isBoss) csDmg = Math.min(csDmg, Math.max(75, Math.round(ee.maxHp * 0.08)));
+                  self.spawnBolt(t.x, t.y - 28, ee.x, ee.y - 26, '#ffd84a', 3);
+                  self.applyDirectDmg(ee, csDmg, '#ffd84a', 'ШТОРМ КОМБО!');
+                });
+                self.spawnFloat(actor.x, actor.y - 78, 'ШТОРМ КОМБО: -1 КД!', '#ffd84a', false);
+                if (self.battleStats) self.battleStats.synProcs = (self.battleStats.synProcs || 0) + 1;
+              }
+              // 3) Frost Eclipse: Crit vs Frozen/Marked -> Splash 32% ATK + Mark (1t) to neighbor!
+              if (dmgInfo.crit && self.hasSynergy('frost_eclipse') && (self.getUnitStatus(t, 'freeze') || self.getUnitStatus(t, 'mark') || preDebuffs.indexOf('freeze') !== -1 || preDebuffs.indexOf('mark') !== -1)) {
+                var feOthers = self.enemies.filter(function(ee) { return ee.alive && ee !== t; });
+                if (feOthers.length) {
+                  var feTgt = feOthers[Math.floor(Math.random() * feOthers.length)];
+                  var feDmg = Math.max(28, Math.round((actor.atk || 150) * 0.32));
+                  if (feTgt.isBoss) feDmg = Math.min(feDmg, Math.max(85, Math.round(feTgt.maxHp * 0.10)));
+                  self.spawnBolt(t.x, t.y - 26, feTgt.x, feTgt.y - 26, '#62f0ff', 3);
+                  self.applyDirectDmg(feTgt, feDmg, '#62f0ff', 'ЛЕДЯНОЙ РАСКОЛ!');
+                  if (feTgt.alive) self.addStatus(feTgt, 'mark', 1);
+                  if (self.battleStats) self.battleStats.synProcs = (self.battleStats.synProcs || 0) + 1;
+                }
+              }
+              // 4) Time Lords: Crit vs enemy >=45% TM -> Steal 22% TM, +14% actor TM, -1 CD, +10 Fury!
+              if (dmgInfo.crit && !self._synTimeUsed && t.alive && (t.tm || 0) >= 45 && self.hasSynergy('time_lords')) {
+                self._synTimeUsed = true;
+                t.tm = Math.max(0, (t.tm || 0) - 22);
+                actor.tm = Math.min(99, (actor.tm || 0) + 14);
+                if (actor.cds) {
+                  for (var tli = 0; tli < actor.cds.length; tli++) {
+                    if (actor.cds[tli] > 0) actor.cds[tli] = Math.max(0, actor.cds[tli] - 1);
+                  }
+                }
+                self.addFury(10);
+                self.spawnRing(t.x, t.y - 26, '#44ffba', 12, 64);
+                self.spawnFloat(actor.x, actor.y - 82, 'СДВИГ ЧАСОВ: -1 КД!', '#44ffba', false);
+                if (self.battleStats) self.battleStats.synProcs = (self.battleStats.synProcs || 0) + 1;
+              }
+            } finally {
+              self._inSynProc = false;
+            }
           }
           if (sk.tmDrain) {
             t.tm = Math.max(0, t.tm - Math.round(sk.tmDrain * 100));
@@ -1432,7 +1519,8 @@ Object.assign(FCL.BATTLE, {
           var hasPactPierce = Boolean(self.activePactSeals && self.activePactSeals.indexOf('pact_pierce') !== -1);
           var basePierce = (actor.isBoss && (a.skillIdx > 0 || sk.isCataclysm) && !a.parried) ? (isHighMyth ? 0.45 : 0.30) : (isHighMyth ? 0.25 : 0);
           if (hasPactPierce && !a.parried) basePierce = Math.min(0.75, basePierce + 0.35);
-          var piercePct = a.parried ? 0 : ((sk.shieldPierce) ? Math.max(basePierce, sk.shieldPierce) : basePierce);
+          var lvPierce = (!a.parried && dInfo && dInfo.lvPierce) ? dInfo.lvPierce : 0;
+          var piercePct = a.parried ? 0 : Math.max(lvPierce, (sk.shieldPierce) ? Math.max(basePierce, sk.shieldPierce) : basePierce);
           var dmgTag = a.parried ? (isMultiParry ? '' : 'БЛОК!') : ((!a.parried && isBossSpec && hasPactParryDmg) ? 'ПРОБИТ!' : (dInfo.crit ? 'КРИТ!' : ''));
           self._floatStaggerY = isMultiParry ? (tIdx * 16 - 24) : (eTargets.length > 1 ? (tIdx * 14 - 18) : 0);
           self.applyDirectDmg(h, finalDmg, a.parried ? '#24d8ff' : '#ff4f62', dmgTag, piercePct);
@@ -1584,6 +1672,35 @@ Object.assign(FCL.BATTLE, {
     return Math.round((1.0 + ((1.0 - hpR) / 0.75) * maxAdd) * 100) / 100;
   },
 
+  // v19.5.1 Balance: True RPG Level-Gap Pressure (Lv.2-3 heroes cannot brute-force Lv.8+ foes; exempts Prologue/Dummy/Raid!)
+  getLevelGapMod(attacker, defender) {
+    if (!attacker || !defender) return { dmgMult: 1.0, pierce: 0, gap: 0 };
+    if (this.isDummy || this.isRaid || (this.cfg && this.cfg.isPrologue)) return { dmgMult: 1.0, pierce: 0, gap: 0 };
+    var aLv = Math.max(1, attacker.lv || 1);
+    var dLv = Math.max(1, defender.lv || 1);
+    if (attacker.side === 'hero' && defender.side === 'enemy') {
+      var gapH = dLv - aLv;
+      if (gapH <= 1) return { dmgMult: 1.0, pierce: 0, gap: gapH };
+      if (gapH === 2) return { dmgMult: 0.86, pierce: 0, gap: gapH };
+      if (gapH === 3) return { dmgMult: 0.72, pierce: 0, gap: gapH };
+      if (gapH === 4) return { dmgMult: 0.56, pierce: 0, gap: gapH };
+      return { dmgMult: Math.max(0.22, 0.38 - (gapH - 5) * 0.06), pierce: 0, gap: gapH };
+    }
+    if (attacker.side === 'enemy' && defender.side === 'hero') {
+      var gapE = aLv - dLv;
+      if (gapE <= 1) return { dmgMult: 1.0, pierce: 0, gap: gapE };
+      if (gapE === 2) return { dmgMult: 1.16, pierce: 0, gap: gapE };
+      if (gapE === 3) return { dmgMult: 1.36, pierce: 0.10, gap: gapE };
+      if (gapE === 4) return { dmgMult: 1.60, pierce: 0.22, gap: gapE };
+      return {
+        dmgMult: Math.min(2.60, 1.95 + (gapE - 5) * 0.22),
+        pierce: Math.min(0.50, 0.35 + (gapE - 5) * 0.05),
+        gap: gapE
+      };
+    }
+    return { dmgMult: 1.0, pierce: 0, gap: 0 };
+  },
+
   calcDamage(attacker, defender, mult, sk, perfect) {
     var atk = attacker.atk;
     if (this.getUnitStatus(attacker, 'atkUp')) atk *= 1.30;
@@ -1675,6 +1792,12 @@ Object.assign(FCL.BATTLE, {
     if (attacker.side === 'hero' && this.riftBreakBonus > 0 && defender && defender.isBoss && defender.broken) {
       dmg *= 1.25;
     }
+    if (attacker.side === 'hero' && this.cfg && this.cfg.dailyOrderId === 'day_titan_hunt' && defender && defender.isBoss && defender.broken) {
+      dmg *= 1.25;
+    }
+    if (this.cfg && this.cfg.dailyOrderId === 'day_glass_forge') {
+      dmg *= 1.30;
+    }
         if (attacker.side === 'hero' && this.hasSynergy('fire_front') && this.getUnitStatus(defender, 'burn')) {
       dmg *= 1.15;
     }
@@ -1724,7 +1847,7 @@ Object.assign(FCL.BATTLE, {
 
     // Crit roll (boosted by Squad Luck!)
     var luckCrit = (attacker.side === 'hero' && this.luckRates) ? (this.luckRates.critBonus || 0) : 0;
-    var critChance = (attacker.crit || 12) + luckCrit + (attacker.relic === 'dragon_heart' ? 14 : 0);
+    var critChance = (attacker.crit || 12) + luckCrit + (attacker.relic === 'dragon_heart' ? 14 : 0) + ((this.cfg && this.cfg.dailyOrderId === 'day_glass_forge') ? 20 : 0);
     if (this.getUnitStatus(defender, 'mark')) critChance += 25;
     if (attacker.side === 'hero' && attacker.id === 'freya' && attacker.stars >= 2 && this.getUnitStatus(defender, 'freeze')) critChance += 18;
     if (attacker.side === 'hero' && attacker.id === 'valkyrie' && attacker.stars >= 2 && (this.waveHeroTurns || 0) <= 4) critChance += 12;
@@ -1760,8 +1883,10 @@ Object.assign(FCL.BATTLE, {
     if (perfect) dmg *= 1.25;
 
     if (attacker.side === 'hero' && rawBaseDmg > 0 && dmg > rawBaseDmg * 4.2) dmg = rawBaseDmg * 4.2;
-        dmg = Math.max(12, Math.round(dmg * (0.94 + Math.random() * 0.12)));
-    return { dmg: dmg, crit: isCrit, combo: combo, clsMult: clsMult };
+    var lvGap = this.getLevelGapMod(attacker, defender);
+    if (lvGap.dmgMult !== 1.0) dmg *= lvGap.dmgMult;
+    dmg = Math.max(8, Math.round(dmg * (0.94 + Math.random() * 0.12)));
+    return { dmg: dmg, crit: isCrit, combo: combo, clsMult: clsMult, lvPierce: lvGap.pierce, lvGap: lvGap.gap };
   },
 
   hitBossBreak(target, clsMult, perfect) {
@@ -1846,6 +1971,11 @@ Object.assign(FCL.BATTLE, {
         this.forgeCharge = Math.min(this.forgeMax || 3, (this.forgeCharge || 0) + 1);
         this.spawnFloat(this.w * 0.28, this.h * 0.30, 'ЗНАМЯ СПЛАВА: +1 ГОРН!', '#c45cff', false);
       }
+      if (this.cfg && this.cfg.dailyOrderId === 'day_titan_hunt' && !this._dailyTitanEssGiven) {
+        this._dailyTitanEssGiven = true;
+        if (this.battleStats) this.battleStats.starEssenceEarned = (this.battleStats.starEssenceEarned || 0) + 1;
+        this.spawnFloat(target.x, target.y - 84, 'ОХОТА ДНЯ: +1 ЗВ. ЭСС.!', '#ffd84a', true);
+      }
             if (this.orderId === 'anvil') {
         var selfAnv = this;
         this.heroes.forEach(function(hh) {
@@ -1878,6 +2008,7 @@ Object.assign(FCL.BATTLE, {
         this.spawnFloat(this.w * 0.28, this.h * 0.44, 'РУНЫ ПРОБИТЫ! +20% ХОД', '#38d8ff', true);
       }
       FCL.AUDIO.breakShatter(this.unitPan(target));
+      if (this.spawnAnimBurst) this.spawnAnimBurst('anim_armor_shatter', target.x, target.y - 36, target.isBoss ? 250 : 190, 0.60, 0, 1.0);
       var selfB = this;
       this.heroes.forEach(function(h) {
         if (h.alive && h.relic === 'prime_brand') {
@@ -2018,6 +2149,28 @@ Object.assign(FCL.BATTLE, {
       if (hadSh > 0 && u.shield <= 0 && u.side === 'enemy' && this.cfg && this.cfg.mutator === 'tower_aegis') {
         this.heroes.forEach(function(h) { if (h.alive) h.tm = Math.min(99, h.tm + 20); });
         this.spawnFloat(u.x, u.y - 68, 'ЩИТ СЛОМАН! +20% ХОД', '#38d8ff', true);
+      }
+      // v18.5.17 Rule-Breaker Synergy: Iron Bastion -> Shield absorb fires COUNTER-HAMMER (1 per 2 enemy turns)!
+      if (abs > 0 && u.side === 'hero' && !this._inSynProc && (this._synIronCd || 0) <= 0 && this.hasSynergy && this.hasSynergy('iron_bastion')) {
+        var enemyAtk = (this.anim && this.anim.actor && this.anim.actor.side === 'enemy' && this.anim.actor.alive) ? this.anim.actor : null;
+        if (enemyAtk) {
+          var bastH = this.heroes.find(function(hh) { return hh.alive && hh.id === 'bastion'; }) || this.heroes.filter(function(hh) { return hh.alive; }).sort(function(x, y) { return (y.def || 0) - (x.def || 0); })[0];
+          if (bastH) {
+            this._synIronCd = 2;
+            this._inSynProc = true;
+            try {
+              var ibDmg = Math.max(30, Math.round((bastH.def || 100) * 0.35 + (bastH.atk || 140) * 0.24));
+              if (enemyAtk.isBoss) ibDmg = Math.min(ibDmg, Math.max(80, Math.round(enemyAtk.maxHp * 0.08)));
+              this.spawnBolt(bastH.x + 14, bastH.y - 36, enemyAtk.x, enemyAtk.y - 26, '#62d4ff', 3);
+              this.applyDirectDmg(enemyAtk, ibDmg, '#62d4ff', 'КОНТР-МОЛОТ!');
+              this.addFury(8);
+              if (this.battleStats) this.battleStats.synProcs = (this.battleStats.synProcs || 0) + 1;
+              this.spawnFloat(bastH.x, bastH.y - 74, 'КОНТР-МОЛОТ +8 ЯР.!', '#62d4ff', false);
+            } finally {
+              this._inSynProc = false;
+            }
+          }
+        }
       }
     }
     if (this.isRaid && u.side === 'enemy' && rem > 0) {
@@ -2191,6 +2344,7 @@ Object.assign(FCL.BATTLE, {
         this.spawnRing(u.x, u.y - 28, '#ff2644', 14, 110);
         this.spawnParticles(u.x, u.y - 28, '#ff4d66', 26);
         this.spawnComicWord(u.x + 12, u.y - 72, 'ПОСЛЕДНИЙ ВЗДОХ! 1 HP', '#ff3b5c');
+        if (this.spawnAnimBurst) this.spawnAnimBurst('anim_resurrect_wings', u.x, u.y - 48, 220, 0.72, 0, 0.96);
         if (FCL.AUDIO && FCL.AUDIO.heartbeat) FCL.AUDIO.heartbeat();
         return;
       }
@@ -2213,6 +2367,7 @@ Object.assign(FCL.BATTLE, {
           this.killCamT = u.isBoss ? 0.44 : 0.32;
           this.shake = Math.max(this.shake, u.isBoss ? 19 : 14);
           if (this.setCamFocus) this.setCamFocus(u.x, u.y - 34, u.isBoss ? 1.26 : 1.18);
+          if (u.isBoss && this.spawnAnimBurst) this.spawnAnimBurst('anim_boss_death_nova', u.x, u.y - 48, 340, 0.95, 0, 1.0);
         }
       }
       this.spawnDust(u.x + u.koDir * 14, u.y + 6, 'rgba(225,190,155,0.85)', 8);
@@ -2333,6 +2488,7 @@ Object.assign(FCL.BATTLE, {
     var prevHpM = u.hp;
     u.hp = Math.min(u.maxHp, u.hp + amt);
     var healedReal = u.hp - prevHpM;
+    if (healedReal > 0 && this.spawnAnimBurst) this.spawnAnimBurst('anim_heal_pillar', u.x, u.y - 44, u.isBoss ? 220 : 168, 0.62, 0, 0.94);
     var overheal = Math.max(0, amt - healedReal);
     var hlSrc = sourceUnit || (this.anim && this.anim.actor) || this.activeUnit;
     if (overheal > 15 && u.side === 'hero' && hlSrc && hlSrc.id === 'seraphima') {
