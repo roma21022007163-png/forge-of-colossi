@@ -1,6 +1,7 @@
 name: Auto-Unpack Game ZIP
 
 on:
+  workflow_dispatch:
   push:
     branches: [ main, master ]
     paths:
@@ -11,6 +12,7 @@ permissions:
 
 jobs:
   unpack:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -35,4 +37,30 @@ jobs:
             git commit -m "Auto-unpack ${ZIPS[-1]}"
             git push
           fi
+
+  restore:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Restore files deleted by UPDATE_ONLY
+        run: |
+          BAD_COMMIT=$(git log --grep="Auto-unpack Forge_of_Colossi_v2_0_2_UPDATE_ONLY.zip" --format="%H" -n 1)
+          if [ -z "$BAD_COMMIT" ]; then
+            BAD_COMMIT="0f64bdd"
+          fi
+          git diff --diff-filter=D -z --name-only "${BAD_COMMIT}~1" "${BAD_COMMIT}" -- assets css js android \
+            | xargs -0 -r git checkout "${BAD_COMMIT}~1" --
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Restore files deleted by UPDATE_ONLY unpack"
+            git push
+          fi
+
 
