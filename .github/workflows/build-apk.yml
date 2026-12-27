@@ -73,7 +73,46 @@ jobs:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$KS_B64" ]; then
-            echo "$KS_B64" \vert{} tr -d '\n\r ' \vert{} base64 -d > "$RUNNER_TEMP/release.keystore"
+            KS_FILE="$RUNNER_TEMP/release.keystore"
+            printf '%s' "$KS_B64" \vert{} tr -d '\n\r ' \vert{} base64 -d > "$KS_FILE"
             echo "has_ks=true" >> "$GITHUB_OUTPUT"
-            echo "ks_path=$RUNNER_TEMP/release.keystore" >> "$GITHUB_OUTPUT" else echo "has_ks=false" >> "$
+            echo "ks_path=$KS_FILE" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_ks=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compile Android APK
+        working-directory: android
+        env:
+          KEYSTORE_FILE: ${{ steps.sign.outputs.ks_path }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEYALIAS || secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          if [ "${{ steps.sign.outputs.has_ks }}" = "true" ]; then
+            gradle assembleRelease --no-daemon --console=plain
+            cp app/build/outputs/apk/release/app-release.apk ../Forge_of_Colossi_Legends_v2.0.2.apk
+          else
+            gradle assembleDebug --no-daemon --console=plain
+            cp app/build/outputs/apk/debug/app-debug.apk ../Forge_of_Colossi_Legends_v2.0.2.apk
+          fi
+          ls -lh ../Forge_of_Colossi_Legends_v2.0.2.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Forge_of_Colossi_Legends_v2.0.2_APK
+          path: Forge_of_Colossi_Legends_v2.0.2.apk
+
+      - name: Publish APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v2.0.2-apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" Forge_of_Colossi_Legends_v2.0.2.apk --clobber
+          else
+            gh release create "$TAG" Forge_of_Colossi_Legends_v2.0.2.apk \
+              --title "Кузница Колоссов v2.0.2 (
+
 
