@@ -22,8 +22,8 @@ jobs:
           ZIPS=($(ls -v Forge_of_Colossi_*.zip))
           for ZIP_FILE in "${ZIPS[@]}"; do
             echo "Unpacking $ZIP_FILE..."
-            if [[ "$ZIP_FILE" != *PATCH* && "$ZIP_FILE" != *_part[2-9]* ]]; then
-              rm -rf assets css js android
+            if [[ "$ZIP_FILE" != *PATCH* && "$ZIP_FILE" != *UPDATE* && "$ZIP_FILE" != *_part[2-9]* ]]; then
+              rm -rf assets css js
             fi
             unzip -o "$ZIP_FILE"
           done
