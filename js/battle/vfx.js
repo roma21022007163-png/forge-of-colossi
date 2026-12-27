@@ -330,9 +330,17 @@ Object.assign(FCL.BATTLE, {
     });
   },
 
-  spawnFxShape(kind, x, y, col, dur) {
-    if (this.fxShapes.length >= 6) this.fxShapes.shift();
-    this.fxShapes.push({ kind: kind, x: x, y: y, col: col || '#ffd826', life: dur || 0.42, max: dur || 0.42 });
+  spawnFxShape(kind, x, y, col, dur, extra) {
+    if (this.fxShapes.length >= 10) this.fxShapes.shift();
+    var obj = { kind: kind, x: x, y: y, col: col || '#ffd826', life: dur || 0.48, max: dur || 0.48 };
+    if (extra) {
+      obj.x0 = extra.x0;
+      obj.y0 = extra.y0;
+      obj.dir = extra.dir || 1;
+      obj.col2 = extra.col2 || null;
+      obj.bladeKey = extra.bladeKey || null;
+    }
+    this.fxShapes.push(obj);
   },
 
   initMotes(bgKey) {
@@ -977,6 +985,234 @@ Object.assign(FCL.BATTLE, {
       } else if (fx.kind === 'holy_pillar') {
         self.drawVfxCell16(ctx, 2, 2, fx.x, fx.y + 4, 118 + p * 36, p * 1.1, env * 0.92, 0.38);
         self.drawVfxCell16(ctx, 2, 3, fx.x, fx.y - 52, 142 + p * 34, 0, env * 0.98, 1.28);
+      } else if (fx.kind === 'blink_cross') {
+        // 1. v20.0.7 Painted WebP Backstab Blink X-Cross Slash (vfx_blink_cross.webp, normal alpha to preserve obsidian shadow wisps!)
+        var bcImg = self.imgs && self.imgs.vfx_blink_cross;
+        var bCol = fx.col || '#ff385c';
+        var popSc = p < 0.16 ? (0.45 + (p / 0.16) * 0.72) : (1.17 - (p - 0.16) * 0.16);
+        var bSz = 168 * popSc;
+        ctx.save();
+        ctx.translate(fx.x, fx.y);
+        var bSt = self.getGlowStamp('#fff6d6', bCol);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = env * 0.72;
+        ctx.drawImage(bSt, -bSz * 0.52, -bSz * 0.52, bSz * 1.04, bSz * 1.04);
+        ctx.restore();
+        if (bcImg && bcImg.complete && bcImg.naturalWidth > 0) {
+          ctx.globalAlpha = env;
+          ctx.rotate((fx.dir || 1) * (p * 0.12 - 0.06));
+          ctx.drawImage(bcImg, -bSz * 0.5, -bSz * 0.5, bSz, bSz);
+        } else {
+          ctx.strokeStyle = bCol; ctx.lineWidth = 6; ctx.globalAlpha = env;
+          ctx.beginPath(); ctx.moveTo(-54, -54); ctx.lineTo(54, 54); ctx.moveTo(54, -54); ctx.lineTo(-54, 54); ctx.stroke();
+        }
+        ctx.restore();
+        self.drawVfxCell16(ctx, 3, 0, fx.x, fx.y, 92 + p * 36, p * 2.1, env * 0.84, 1.0);
+      } else if (fx.kind === 'ice_pillars') {
+        // 2. v20.0.7 Painted WebP Glacial Ice Pillars Eruption (vfx_ice_pillars.webp, ground-anchored spring pop!)
+        var ipImg = self.imgs && self.imgs.vfx_ice_pillars;
+        var spPop = p < 0.22 ? (0.18 + (1 - Math.pow(1 - p / 0.22, 2.6)) * 0.92) : (p < 0.36 ? (1.10 - ((p - 0.22) / 0.14) * 0.10) : 1.0);
+        self.drawVfxCell16(ctx, 1, 2, fx.x, fx.y + 4, 126 + p * 44, p * 0.7, env * 0.82, 0.36);
+        if (ipImg && ipImg.complete && ipImg.naturalWidth > 0) {
+          var ipW = 158;
+          var ipH = 158 * spPop;
+          ctx.save();
+          ctx.translate(fx.x, fx.y + 14);
+          ctx.globalAlpha = env;
+          ctx.drawImage(ipImg, -ipW * 0.5, -ipH, ipW, ipH);
+          ctx.restore();
+        } else {
+          self.drawVfxCell16(ctx, 1, 0, fx.x, fx.y - 36, 110, 0, env, 1.0);
+        }
+        if (p > 0.30) {
+          self.drawVfxCell16(ctx, 1, 0, fx.x, fx.y - 48, 86 + p * 42, p * 1.4, env * 0.88, 1.0);
+        }
+      } else if (fx.kind === 'chain_pull') {
+        // 3. v20.0.7 100% Painted WebP Molten Chain Strip + Shackle Lock (vfx_chain_strip.webp + vfx_chain_shackle.webp!)
+        var csImg = self.imgs && self.imgs.vfx_chain_strip;
+        var shImg = self.imgs && self.imgs.vfx_chain_shackle;
+        var cx0 = (fx.x0 !== undefined) ? fx.x0 : (fx.x - 180);
+        var cy0 = (fx.y0 !== undefined) ? fx.y0 : fx.y;
+        var ext = p < 0.34 ? Math.min(1, p / 0.34) : 1.0;
+        var curX = cx0 + (fx.x - cx0) * ext;
+        var curY = cy0 + (fx.y - cy0) * ext;
+        var dxC = curX - cx0, dyC = curY - cy0;
+        var distC = Math.max(16, Math.sqrt(dxC * dxC + dyC * dyC));
+        var angC = Math.atan2(dyC, dxC);
+        ctx.save();
+        ctx.globalAlpha = env;
+        if (csImg && csImg.complete && csImg.naturalWidth > 0) {
+          var chH = 30;
+          var segW = Math.max(88, Math.round(chH * (csImg.naturalWidth / Math.max(1, csImg.naturalHeight))));
+          ctx.save();
+          ctx.translate(cx0, cy0);
+          ctx.rotate(angC);
+          // Tile cleanly along exact taut length from Vulcan's hand to enemy!
+          var drawn = 0;
+          while (drawn < distC - 2) {
+            var rem = distC - drawn;
+            var drawW = Math.min(segW, rem);
+            var srcW = csImg.naturalWidth * (drawW / segW);
+            var whipY = (p < 0.42) ? Math.sin((drawn / Math.max(1, distC)) * Math.PI) * Math.sin(p * 18) * 8 * (1 - p) : 0;
+            ctx.drawImage(csImg, 0, 0, srcW, csImg.naturalHeight, drawn, -chH * 0.5 + whipY, drawW, chH);
+            drawn += segW - 4;
+          }
+          ctx.restore();
+        } else {
+          ctx.strokeStyle = '#ff7b1c'; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.moveTo(cx0, cy0); ctx.lineTo(curX, curY); ctx.stroke();
+        }
+        if (ext >= 0.85 && shImg && shImg.complete && shImg.naturalWidth > 0) {
+          var shP = Math.min(1, (p - 0.28) / 0.16);
+          var shSc = 0.72 + (1 - Math.pow(1 - Math.max(0, shP), 2.4)) * 0.34;
+          var shSz = 138 * shSc;
+          ctx.save();
+          ctx.translate(fx.x, fx.y);
+          ctx.rotate((fx.dir || 1) * (0.28 * (1 - Math.max(0, shP))));
+          ctx.drawImage(shImg, -shSz * 0.5, -shSz * 0.5, shSz, shSz);
+          ctx.restore();
+        }
+        ctx.restore();
+        var chSt = self.getGlowStamp('#fff2b8', '#ff6e1c');
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = env * 0.62;
+        ctx.drawImage(chSt, curX - 40, curY - 40, 80, 80);
+        ctx.restore();
+      } else if (fx.kind === 'blade_rain') {
+        // 4. v20.0.7 7 Staggered Plunging Painted Spirit Blades (vfx_spirit_blade.webp!)
+        var sbImg = self.imgs && (self.imgs[fx.bladeKey || 'vfx_spirit_blade'] || self.imgs.vfx_spirit_blade);
+        var brCol = fx.col || '#d878ff';
+        var bDir = fx.dir || 1;
+        ctx.save();
+        for (var bi = 0; bi < 7; bi++) {
+          var bDelay = bi * 0.058;
+          var bp = (p - bDelay) / 0.44;
+          if (bp < 0 || bp > 1.18) continue;
+          var bCl = Math.min(1, bp);
+          var spreadX = (bi - 3) * 28;
+          var spreadY = ((bi % 3) - 1) * 15;
+          var endX = fx.x + spreadX;
+          var endY = fx.y + spreadY + 8;
+          var stX = endX - bDir * 135;
+          var stY = endY - 210;
+          var bx = stX + (endX - stX) * bCl;
+          var by = stY + (endY - stY) * bCl;
+          var bAng = Math.atan2(endY - stY, endX - stX);
+          var bAlpha = bp <= 1 ? Math.min(1, bp * 4.5) : Math.max(0, 1 - (bp - 1) / 0.18);
+          ctx.save();
+          ctx.globalAlpha = bAlpha * env;
+          ctx.translate(bx, by);
+          ctx.rotate(bAng);
+          if (sbImg && sbImg.complete && sbImg.naturalWidth > 0) {
+            var bwS = 104 + (bi % 2) * 14;
+            var bhS = Math.round(bwS * (sbImg.naturalHeight / Math.max(1, sbImg.naturalWidth)));
+            ctx.drawImage(sbImg, -bwS * 0.72, -bhS * 0.5, bwS, bhS);
+          } else {
+            ctx.fillStyle = brCol;
+            ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(-14, -5); ctx.lineTo(-14, 5); ctx.closePath(); ctx.fill();
+          }
+          ctx.restore();
+          if (bp >= 0.86 && bp <= 1.16) {
+            self.drawVfxCell16(ctx, 3, 0, endX, endY, 62, bAng, (1.16 - bp) * 3.2, 1.0);
+          }
+        }
+        ctx.restore();
+      } else if (fx.kind === 'orbital_rift') {
+        // 5. v20.0.7 Painted Vertical Beam + 3 Real 3D-Perspective Counter-Spinning Astrolabe Rings (vfx_orbital_beam + vfx_astrolabe_ring!)
+        var obImg = self.imgs && self.imgs.vfx_orbital_beam;
+        var arImg = self.imgs && self.imgs.vfx_astrolabe_ring;
+        var orCol = fx.col || '#4cf4ff';
+        var slamY = p < 0.22 ? Math.min(1, p / 0.22) : 1.0;
+        var pulseW = p < 0.72 ? (1.0 + Math.sin(p * 34) * 0.05) : Math.max(0.18, 1.0 - (p - 0.72) / 0.28);
+        ctx.save();
+        var orSt = self.getGlowStamp('#ffffff', orCol);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = env * 0.82;
+        ctx.drawImage(orSt, fx.x - 102, fx.y - 38, 204, 88);
+        ctx.restore();
+        if (obImg && obImg.complete && obImg.naturalWidth > 0) {
+          var obW = 192 * pulseW;
+          var obH = Math.max(210, fx.y + 32) * slamY;
+          ctx.save();
+          ctx.globalAlpha = env;
+          ctx.drawImage(obImg, fx.x - obW * 0.5, fx.y + 24 - obH, obW, obH);
+          ctx.restore();
+        }
+        if (arImg && arImg.complete && arImg.naturalWidth > 0) {
+          // 3 real 3D-foreshortened spinning forged-gold astrolabe rings descending down the beam!
+          for (var ri = 0; ri < 3; ri++) {
+            var ry = fx.y - (ri * 56 + (1 - p) * 68);
+            if (ry < 14) continue;
+            var rSz = (116 + ri * 26) * (0.92 + pulseW * 0.10);
+            var spinDir = (ri % 2 === 0) ? 1 : -1;
+            ctx.save();
+            ctx.translate(fx.x, ry);
+            ctx.scale(1, 0.28);
+            ctx.rotate(spinDir * (p * 5.6 + ri * 1.1));
+            ctx.globalAlpha = env * 0.96;
+            ctx.drawImage(arImg, -rSz * 0.5, -rSz * 0.5, rSz, rSz);
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+        self.drawVfxCell16(ctx, 3, 2, fx.x, fx.y + 4, 132 + p * 44, p * 4.2, env * 0.88, 0.36);
+      } else if (fx.kind === 'elemental_vortex') {
+        // 6. v20.0.7 Aurelion Apex Painted 4-Element Supernova Vortex (vfx_elemental_vortex.webp — spins, contracts & detonates!)
+        var evImg = self.imgs && self.imgs.vfx_elemental_vortex;
+        var vSc = p < 0.58 ? (1.28 - (p / 0.58) * 0.52) : (0.76 + ((p - 0.58) / 0.42) * 0.78);
+        var vSz = 194 * vSc;
+        ctx.save();
+        ctx.translate(fx.x, fx.y);
+        if (evImg && evImg.complete && evImg.naturalWidth > 0) {
+          ctx.save();
+          ctx.rotate(p * 6.8);
+          ctx.globalAlpha = env;
+          ctx.drawImage(evImg, -vSz * 0.5, -vSz * 0.5, vSz, vSz);
+          ctx.restore();
+        }
+        var vSt = self.getGlowStamp('#fffbe0', p >= 0.54 ? '#ffd84a' : '#46ffbe');
+        var vGlowR = p >= 0.54 ? (82 + (p - 0.54) * 168) : (52 + p * 36);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = env * (p >= 0.54 ? 0.95 : 0.58);
+        ctx.drawImage(vSt, -vGlowR, -vGlowR, vGlowR * 2, vGlowR * 2);
+        ctx.restore();
+        self.drawVfxCell16(ctx, 2, 0, fx.x, fx.y, 118 + p * 64, -p * 3.8, env * 0.86, 1.0);
+      } else if (fx.kind === 'quake_shatter') {
+        // 7. v20.0.10 Painted WebP Tectonic Quake Shatter (vfx_quake_shatter.webp!)
+        var qsImg = self.imgs && self.imgs.vfx_quake_shatter;
+        var qPop = p < 0.20 ? (0.22 + (1 - Math.pow(1 - p / 0.20, 2.5)) * 0.90) : (p < 0.34 ? (1.12 - ((p - 0.20) / 0.14) * 0.12) : 1.0);
+        self.drawVfxCell16(ctx, 0, 2, fx.x, fx.y + 4, 128 + p * 46, p * 0.65, env * 0.80, 0.36);
+        if (qsImg && qsImg.complete && qsImg.naturalWidth > 0) {
+          var qsW = 164;
+          var qsH = 164 * qPop;
+          ctx.save();
+          ctx.translate(fx.x, fx.y + 14);
+          ctx.globalAlpha = env;
+          ctx.drawImage(qsImg, -qsW * 0.5, -qsH, qsW, qsH);
+          ctx.restore();
+        }
+      } else if (fx.kind === 'meteor_impact') {
+        // 8. v20.0.10 Painted WebP Volcanic Meteor Impact Detonation (vfx_meteor_impact.webp!)
+        var miImg = self.imgs && self.imgs.vfx_meteor_impact;
+        var mPop = p < 0.18 ? (0.35 + (1 - Math.pow(1 - p / 0.18, 2.4)) * 0.85) : (1.20 - (p - 0.18) * 0.18);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        var mSt = self.getGlowStamp('#fff6cc', '#ff5c1c');
+        ctx.globalAlpha = env * 0.78;
+        ctx.drawImage(mSt, fx.x - 102, fx.y - 102, 204, 204);
+        ctx.restore();
+        if (miImg && miImg.complete && miImg.naturalWidth > 0) {
+          var miW = 176 * mPop;
+          var miH = 176 * mPop;
+          ctx.save();
+          ctx.translate(fx.x, fx.y + 16);
+          ctx.globalAlpha = env;
+          ctx.drawImage(miImg, -miW * 0.5, -miH * 0.92, miW, miH);
+          ctx.restore();
+        }
       } else {
         // flame_cone / molten eruption
         self.drawVfxCell16(ctx, 0, 2, fx.x, fx.y + 4, 114 + p * 52, p * 0.9, env * 0.90, 0.40);
@@ -1381,7 +1617,7 @@ Object.assign(FCL.BATTLE, {
           ctx.font = '900 8.5px "FCNarrow", sans-serif';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillStyle = sp.col2 || '#ffe285';
-          ctx.fillText('⚔ ОСКОЛОК • ТАП!', sx, sy - 24.8);
+          ctx.fillText('ОСКОЛОК • ТАП!', sx, sy - 24.8);
         }
         ctx.restore();
       });
@@ -1619,8 +1855,8 @@ Object.assign(FCL.BATTLE, {
       var isCat = Boolean(pr.sk && pr.sk.isCataclysm);
       var curR = Math.max(22, 90 * (1 - pf * 0.76));
       var hasPactParryV = Boolean(this.activePactSeals && this.activePactSeals.indexOf('pact_parry') !== -1);
-      var loP = hasPactParryV ? (pr.wide ? 0.44 : 0.50) : (pr.wide ? 0.34 : 0.42);
-      var hiP = hasPactParryV ? (pr.wide ? 0.86 : 0.80) : (pr.wide ? 0.92 : 0.88);
+      var loP = pr.isPrologueParry ? 0.28 : (hasPactParryV ? (pr.wide ? 0.44 : 0.50) : (pr.wide ? 0.34 : 0.42));
+      var hiP = pr.isPrologueParry ? 0.92 : (hasPactParryV ? (pr.wide ? 0.86 : 0.80) : (pr.wide ? 0.92 : 0.88));
       var inSweet = (pf >= loP && pf <= hiP);
       ctx.save();
       // Dramatic radial danger vignette framing the arena (cached — 0 per-frame gradient allocs!)

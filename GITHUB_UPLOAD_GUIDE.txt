@@ -1,0 +1,12 @@
+FORGE OF COLOSSI: LEGENDS — FULL RELEASE v20.0.18 (versionCode 255)
+100% COMPLETE REPOSITORY (593 FILES, 0 OVERLAPS, 0 MISSING ASSETS, 0 404s)
+==========================================================================
+HOW TO UPLOAD TO GITHUB (WITH YOUR unpack-zip.yml BOT):
+1. All 3 ZIP archives below have ZERO overlapping files.
+2. Upload them to your GitHub repo root (one by one or together):
+   - Forge_of_Colossi_Legends_v20_0_18_FULL_part1.zip (167 files: Root, README, Android, CSS, JS, Audio, Fonts, Icons, UI)
+   - Forge_of_Colossi_Legends_v20_0_18_FULL_part2.zip (153 files: Arenas, Bosses, Enemies, Flipbooks, Heroes, Portraits)
+   - Forge_of_Colossi_Legends_v20_0_18_FULL_part3.zip (273 files: Skins, Story/Prologue, Cut-ins/Posters, VFX)
+3. Because none of the 3 files overlap, unpack order does NOT matter!
+4. Optional cleanup: delete old dead orphan `assets/ui/portrait_frame_hollow.webp` if it remained from v19.5.1.
+5. Open your GitHub Pages URL and hard-refresh once to activate Service Worker `fcl-v20.0.18`.

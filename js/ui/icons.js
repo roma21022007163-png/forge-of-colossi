@@ -229,7 +229,8 @@ FCL.ICONS = {
       aa1: 'art_compass', aa2: 'bastion_epochs', aa3: 'void_rift', aa4: 'rift_crown', aa5: 'void_cataclysm',
       ch1: 'chrono_gear', ch2: 'frost_hourglass', ch3: 'void_rift', ch4: 'rift_crown', ch5: 'void_cataclysm',
       mo1: 'blood_axe', mo2: 'soul_siphon', mo3: 'void_orb', mo4: 'ash_judgment', mo5: 'void_cataclysm',
-      he1: 'prime_hammer', he2: 'basalt_armor', he3: 'molten_wave', he4: 'anvil_heart', he5: 'prime_judgment'
+      he1: 'prime_hammer', he2: 'basalt_armor', he3: 'molten_wave', he4: 'anvil_heart', he5: 'prime_judgment',
+      ap1: 'lightning_chain', ap2: 'anvil_heart', ap3: 'blizzard_nova', ap4: 'valkyrie_halo', ap5: 'prime_judgment'
     };
     var kind = idMap[id];
     if (!kind) {
@@ -239,7 +240,12 @@ FCL.ICONS = {
       else if (vfx === 'meteor') kind = 'meteor_rain';
       else if (vfx === 'frostbolt' || vfx === 'blizzard') kind = 'frost_shard';
       else if (vfx === 'lightning' || vfx === 'storm') kind = 'lightning_chain';
-      else if (vfx === 'voidorb' || vfx === 'voidwave') kind = 'void_orb';
+      else if (vfx === 'voidorb' || vfx === 'voidwave' || vfx === 'orbital_rift') kind = 'void_orb';
+      else if (vfx === 'ice_pillars') kind = 'frost_shard';
+      else if (vfx === 'chain_pull') kind = 'magma_fist';
+      else if (vfx === 'blade_rain') kind = 'void_rift';
+      else if (vfx === 'backstab_blink') kind = 'soul_siphon';
+      else if (vfx === 'elemental_vortex') kind = 'prime_judgment';
       else kind = 'blood_axe';
     }
     return this.tile(kind, 'sk-svg', true);

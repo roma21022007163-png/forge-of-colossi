@@ -60,8 +60,8 @@ Object.assign(FCL.UI, {
   // ===== 3. ZIGZAG EPISODE MAP + RIGHT LOOT PANEL =====
   syncEpisodePath() {
     var wrap = document.getElementById('ep-nodes');
-    var svg = document.getElementById('ep-zigzag-svg');
-    if (!wrap || !svg) return;
+    var cvs = document.getElementById('ep-zigzag-canvas');
+    if (!wrap || !cvs) return;
     var wr = wrap.getBoundingClientRect();
     if (!wr || wr.width < 20 || wr.height < 20) return;
     var meds = wrap.querySelectorAll('.ep-medallion');
@@ -71,17 +71,70 @@ Object.assign(FCL.UI, {
       var r = meds[i].getBoundingClientRect();
       pts.push({ x: (r.left - wr.left) + r.width * 0.5, y: (r.top - wr.top) + r.height * 0.5 });
     }
-    svg.setAttribute('viewBox', '0 0 ' + Math.round(wr.width) + ' ' + Math.round(wr.height));
-    var d = 'M ' + pts[0].x.toFixed(1) + ',' + pts[0].y.toFixed(1);
-    for (var j = 1; j < pts.length; j++) {
-      var p0 = pts[j - 1], p1 = pts[j];
-      var mx = (p0.x + p1.x) * 0.5;
-      d += ' C ' + mx.toFixed(1) + ',' + p0.y.toFixed(1) + ' ' + mx.toFixed(1) + ',' + p1.y.toFixed(1) + ' ' + p1.x.toFixed(1) + ',' + p1.y.toFixed(1);
+    var w = Math.max(20, Math.round(wr.width));
+    var h = Math.max(20, Math.round(wr.height));
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (cvs.width !== pw || cvs.height !== ph) {
+      cvs.width = pw;
+      cvs.height = ph;
     }
-    ['ep-zz-p1', 'ep-zz-p2', 'ep-zz-p3'].forEach(function(pid) {
-      var el = document.getElementById(pid);
-      if (el) el.setAttribute('d', d);
-    });
+    this._epRouteState = {
+      cvs: cvs, w: w, h: h, dpr: dpr, pts: pts,
+      glow: cvs.getAttribute('data-glow') || (this.curHard ? '#e8382c' : '#e68c1c'),
+      core: cvs.getAttribute('data-core') || (this.curHard ? '#ff946b' : '#ffe478')
+    };
+    this.drawEpisodePath(this._epRouteDash || 0);
+  },
+
+  drawEpisodePath(dashOff) {
+    var st = this._epRouteState;
+    if (!st || !st.cvs || !st.pts || st.pts.length < 2) return;
+    var ctx = st.cvs.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
+    ctx.clearRect(0, 0, st.w, st.h);
+
+    var pts = st.pts;
+    function traceRoute() {
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (var j = 1; j < pts.length; j++) {
+        var p0 = pts[j - 1], p1 = pts[j];
+        var mx = (p0.x + p1.x) * 0.5;
+        ctx.bezierCurveTo(mx, p0.y, mx, p1.y, p1.x, p1.y);
+      }
+    }
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (ctx.setLineDash) ctx.setLineDash([]);
+
+    // Layer 1: Obsidian outline
+    ctx.strokeStyle = 'rgba(9, 5, 4, 0.84)';
+    ctx.lineWidth = 8;
+    traceRoute();
+    ctx.stroke();
+
+    // Layer 2: Forged ember/crimson glow
+    ctx.strokeStyle = st.glow;
+    ctx.globalAlpha = 0.74;
+    ctx.lineWidth = 4.2;
+    traceRoute();
+    ctx.stroke();
+
+    // Layer 3: Flowing dashed core
+    ctx.globalAlpha = 0.96;
+    ctx.strokeStyle = st.core;
+    ctx.lineWidth = 1.9;
+    if (ctx.setLineDash) {
+      ctx.setLineDash([7, 6]);
+      ctx.lineDashOffset = -(dashOff || 0);
+    }
+    traceRoute();
+    ctx.stroke();
+    ctx.restore();
   },
 
   _epFxRaf: null,
@@ -93,6 +146,7 @@ Object.assign(FCL.UI, {
       this._epFxRaf = null;
     }
     this._epFxChIdx = -1;
+    this._epRouteState = null;
   },
 
   // v18.5.21 Living Biome Weather Overlay on HD Campaign Maps (6 chapter biomes, 0 gradients/frame, 0 shadowBlur!)
@@ -210,6 +264,10 @@ Object.assign(FCL.UI, {
           }
         }
         ctx.restore();
+        if (self._epRouteState && self._epRouteState.cvs && self._epRouteState.cvs.parentNode) {
+          self._epRouteDash = ((self._epRouteDash || 0) + dt * 18) % 26;
+          self.drawEpisodePath(self._epRouteDash);
+        }
       }
       self._epFxRaf = requestAnimationFrame(tick);
     }
@@ -236,11 +294,7 @@ Object.assign(FCL.UI, {
     var pathCore = self.curHard ? '#ff946b' : '#ffe478';
     var nodesWrap = document.getElementById('ep-nodes');
     nodesWrap.innerHTML =
-      '<svg class="ep-zigzag-svg" id="ep-zigzag-svg" aria-hidden="true">' +
-        '<path id="ep-zz-p1" d="" fill="none" stroke="#090504" stroke-width="8" stroke-opacity="0.82" stroke-linecap="round"/>' +
-        '<path id="ep-zz-p2" d="" fill="none" stroke="' + pathGlow + '" stroke-width="4.2" stroke-opacity="0.72" stroke-linecap="round"/>' +
-        '<path id="ep-zz-p3" d="" fill="none" stroke="' + pathCore + '" stroke-width="1.8" stroke-dasharray="7 6" stroke-linecap="round"/>' +
-      '</svg>';
+      '<canvas class="ep-zigzag-svg" id="ep-zigzag-canvas" data-glow="' + pathGlow + '" data-core="' + pathCore + '" aria-hidden="true"></canvas>';
 
     ch.episodes.forEach(function(eItem, idx) {
       var open = FCL.STATE.isEpisodeUnlocked(self.curChIdx, idx, self.curHard);
@@ -295,7 +349,7 @@ Object.assign(FCL.UI, {
       var shCls = FCL.CONFIG.CLASSES[shardHeroCfg.cls];
       var shNeed = shSt.unlocked
         ? (shSt.stars < FCL.CONFIG.MAX_STARS ? FCL.CONFIG.STAR_SHARDS[shSt.stars + 1] : 0)
-        : (shardHeroCfg.unlockShards || 10);
+        : (shardHeroCfg.unlockShards || 30);
       var shPct = shNeed > 0 ? Math.min(100, Math.round((shSt.shards / shNeed) * 100)) : 100;
       var shStars = '';
       for (var k = 1; k <= 5; k++) shStars += '<span class="ephc-st' + (k <= (shSt.unlocked ? shSt.stars : shardHeroCfg.startStars) ? ' on' : '') + '">★</span>';
@@ -361,6 +415,10 @@ Object.assign(FCL.UI, {
       if (ep.seals) lootHexes.push({ svg: 'seals', lbl: '+' + ep.seals });
       if (ep.isBossEp && shardHeroCfg) {
         lootHexes.unshift({ svg: 'dna', lbl: shardHeroCfg.name + ' ×2', img: FCL.CONFIG.ASSETS[shardHeroCfg.asset], special: true });
+      }
+      var seraObj = FCL.STATE.getHeroState && FCL.STATE.getHeroState('seraphima');
+      if (ep.id === 'ch1_e4' && seraObj && !seraObj.unlocked) {
+        lootHexes.unshift({ svg: 'star', lbl: 'ГЕРОЙ: СЕРАФИМА', img: FCL.CONFIG.ASSETS.priestess, special: true });
       }
       var fillerPool = [{ svg: 'rune', lbl: 'Руна' }, { svg: 'core', lbl: 'Ядро' }, { svg: 'xp', lbl: '+Опыт' }];
       var fi = 0;
@@ -551,13 +609,53 @@ Object.assign(FCL.UI, {
       '<span class="ar-pill streak">' + FCL.ICONS.get('ember', 'ico-xs') + ' СЕРИЯ ×' + streak + (bonusPct > 0 ? (' (+' + bonusPct + '%)') : '') + '</span>' +
       '<span class="ar-pill pink">' + FCL.ICONS.get('dna', 'ico-xs') + ' ' + shName + ' ×' + shQty + '</span>';
 
+    if (FCL.MENTOR && FCL.MENTOR.renderArenaHint) FCL.MENTOR.renderArenaHint();
+    var canWager = Boolean(FCL.STATE && FCL.STATE.canUseArenaWager && FCL.STATE.canUseArenaWager());
+    var wagerOn = Boolean(FCL.STATE && FCL.STATE.isArenaWagerOn && FCL.STATE.isArenaWagerOn());
+    var apexWagerSh = (FCL.STATE && FCL.STATE.getArenaWagerApexShards) ? FCL.STATE.getArenaWagerApexShards(lg) : 0;
+
     var root = document.getElementById('arena-list');
     root.innerHTML = '';
+
+    // v20.0.8 Stage 9: Forged Art «СТАВКА ЧЕСТИ ×2» Banner (arena_wager_banner.webp + arena_wager_crest.webp)
+    var wBox = document.createElement('button');
+    wBox.type = 'button';
+    wBox.id = 'btn-arena-wager';
+    wBox.className = 'ar-wager-banner' + (wagerOn ? ' is-on' : (canWager ? ' is-ready' : ' is-locked'));
+    wBox.innerHTML =
+      '<img class="arw-crest" src="assets/ui/arena_wager_crest.webp" alt="" draggable="false">' +
+      '<div class="arw-mid">' +
+        '<div class="arw-title">СТАВКА ЧЕСТИ ×2' + (wagerOn ? ' <span class="arw-live-tag">АКТИВНА!</span>' : '') + '</div>' +
+        '<div class="arw-desc">' +
+          (canWager
+            ? ('Враги +16% сильнее • Награда: <b>×2 печатей, +40% золота</b>' + (apexWagerSh > 0 ? (', <b>+' + apexWagerSh + ' оск. АУРЕЛИОНА!</b>') : ', <b>+2 доп. оск.</b>') + ' • Поражение сжигает серию!')
+            : ('Победи 2 раза подряд (сейчас ' + streak + '/2), чтобы ставить серию на кон ради ×2 печатей' + (apexWagerSh > 0 ? (' и +' + apexWagerSh + ' оск. Аурелиона!') : ' и осколков Аурелиона в Золоте+!'))) +
+        '</div>' +
+      '</div>' +
+      '<div class="arw-right">' +
+        '<span class="arw-pill">' + (wagerOn ? 'ВКЛ • ×2' : (canWager ? 'РИСКНУТЬ' : (streak + '/2 СЕРИЯ'))) + '</span>' +
+      '</div>';
+    wBox.addEventListener('click', function() {
+      if (FCL.AUDIO && FCL.AUDIO.click) FCL.AUDIO.click();
+      if (!canWager) {
+        self.showToast('Нужна серия из 2 побед подряд на Арене (сейчас ' + streak + '/2)!', '#ff9b38');
+        return;
+      }
+      var nowOn = FCL.STATE.toggleArenaWager();
+      if (FCL.AUDIO && FCL.AUDIO.wagerArm) FCL.AUDIO.wagerArm(nowOn);
+      self.showToast(nowOn ? 'СТАВКА ЧЕСТИ ×2 АКТИВИРОВАНА! Чемпион лиги стал сильнее — удачи!' : 'Ставка Чести снята — обычный бой Арены.', nowOn ? '#ff5268' : '#ffd84a');
+      self.renderArena();
+    });
+    root.appendChild(wBox);
+
     lg.teams.forEach(function(team, idx) {
       var mutId = mods[(daySeed + idx) % mods.length];
       var mutObj = FCL.CONFIG.TOWER_MUTATORS ? FCL.CONFIG.TOWER_MUTATORS[mutId] : null;
-      var effPts = Math.round(lg.winPts * streakMult);
-      var effSeals = Math.round(lg.winSeals * streakMult);
+      var effPts = Math.round(lg.winPts * streakMult * (wagerOn ? 1.35 : 1));
+      var effSeals = Math.round(lg.winSeals * streakMult * (wagerOn ? 2.0 : 1));
+      var effGold = Math.round(lg.winGold * (wagerOn ? 1.40 : 1));
+      var effShQty = shQty + ((wagerOn && apexWagerSh === 0) ? 2 : 0);
+      var effScale = Number((lg.scale * (wagerOn ? 1.16 : 1)).toFixed(2));
       var icons = team.map(function(eid) {
         var e = FCL.CONFIG.ENEMIES[eid] || FCL.CONFIG.ENEMIES.arena_bastion;
         var pSrc = (FCL.STATE && FCL.STATE.getPortraitSrc) ? FCL.STATE.getPortraitSrc(e.asset) : (FCL.CONFIG.ASSETS[e.asset] || '');
@@ -566,31 +664,34 @@ Object.assign(FCL.UI, {
       }).join('');
       var rivalTitle = (lg.rivals && lg.rivals[idx]) ? lg.rivals[idx] : ('ОТРЯД СОПЕРНИКА #' + (idx + 1) + ' • ' + lg.name.toUpperCase());
       var card = document.createElement('div');
-      card.className = 'mode-row-card comic-row-v3 arena-card';
+      card.className = 'mode-row-card comic-row-v3 arena-card' + (wagerOn ? ' is-wager-on' : '');
       card.innerHTML =
         '<div class="ar-foes">' + icons + '</div>' +
         '<div class="mrc-info">' +
           '<div class="mrc-title">' + rivalTitle +
+            (wagerOn ? '<span class="ar-wager-chip">СТАВКА ×2</span>' : '') +
             (mutObj ? ('<span class="ar-mut-tag" style="border-color:' + mutObj.col + ';color:' + mutObj.col + '">' + mutObj.name + '</span>') : '') +
           '</div>' +
-          (mutObj ? ('<div class="mrc-desc">' + mutObj.short + '</div>') : '') +
+          (mutObj ? ('<div class="mrc-desc">' + mutObj.short + (wagerOn ? ' • Чемпион +16%!' : '') + '</div>') : '') +
           '<div class="mrc-rew">' +
             '<span class="rew-chip gold">' + FCL.ICONS.get('star', 'ico-xs') + ' +' + effPts + '</span>' +
-            '<span class="rew-chip gold">' + FCL.ICONS.get('gold', 'ico-xs') + ' +' + lg.winGold + '</span>' +
+            '<span class="rew-chip gold">' + FCL.ICONS.get('gold', 'ico-xs') + ' +' + effGold + '</span>' +
             '<span class="rew-chip cyan">' + FCL.ICONS.get('seals', 'ico-xs') + ' +' + effSeals + '</span>' +
-            '<span class="rew-chip pink">' + FCL.ICONS.get('dna', 'ico-xs') + ' ' + shName + ' ×' + shQty + '</span>' +
+            '<span class="rew-chip pink">' + FCL.ICONS.get('dna', 'ico-xs') + ' ' + shName + ' ×' + effShQty + '</span>' +
+            ((wagerOn && apexWagerSh > 0) ? ('<span class="rew-chip is-apex-sh">' + FCL.ICONS.get('star', 'ico-xs') + ' АУРЕЛИОН ×' + apexWagerSh + '</span>') : '') +
           '</div>' +
         '</div>' +
         '<div class="ar-vs-act">' +
-          '<img class="ar-vs-crest" src="assets/ui/battle_vs_crest.webp" alt="" draggable="false">' +
-          '<button type="button" class="cbtn is-art-gold-cta mrc-act-btn ar-fight-art"><img class="cta-art-bg" src="assets/ui/forged_btn_gold.webp" alt="" draggable="false"><span class="cta-art-inner">ВЫЗОВ</span></button>' +
+          '<img class="ar-vs-crest" src="' + (wagerOn ? 'assets/ui/arena_wager_crest.webp' : 'assets/ui/battle_vs_crest.webp') + '" alt="" draggable="false">' +
+          '<button type="button" class="cbtn is-art-gold-cta mrc-act-btn ar-fight-art"><img class="cta-art-bg" src="assets/ui/forged_btn_gold.webp" alt="" draggable="false"><span class="cta-art-inner">' + (wagerOn ? 'НА КОН ×2' : 'ВЫЗОВ') + '</span></button>' +
         '</div>';
       card.querySelector('button').addEventListener('click', function() {
         self.openSquadPicker({
-          mode: 'arena', title: 'АРЕНА • ' + lg.name, bg: lg.bg || 'bg_cryo',
-          waves: [team], scale: lg.scale, mutator: mutId,
-          arenaPts: effPts, rewardGold: lg.winGold, rewardSparks: Math.round(220 * (1 + lg.scale * 0.25)), rewardSeals: effSeals,
-          rewardMats: lg.id === 'prime' ? ['core','essence'] : ['rune','ingot'], shardHero: shHeroId, shardQty: shQty
+          mode: 'arena', title: (wagerOn ? 'СТАВКА ЧЕСТИ ×2 • ' : 'АРЕНА • ') + lg.name, bg: lg.bg || 'bg_cryo',
+          waves: [team], scale: effScale, mutator: mutId,
+          arenaWager: wagerOn, wagerApexShards: wagerOn ? apexWagerSh : 0, rivalName: rivalTitle,
+          arenaPts: effPts, rewardGold: effGold, rewardSparks: Math.round(220 * (1 + lg.scale * 0.25)), rewardSeals: effSeals,
+          rewardMats: lg.id === 'prime' ? ['core','essence'] : ['rune','ingot'], shardHero: shHeroId, shardQty: effShQty
         });
       });
       root.appendChild(card);

@@ -34,6 +34,7 @@ Object.assign(FCL.CONFIG, {
   ],
 
   DUO_ULTIMATES: [
+    { any: 'aurelion_apex', flipbook: 'ult_duo_apex', name: 'ЗОВ ЗОЛОТОГО ДРАКОНА', colA: '#ffd84a', colB: '#46ffbe', mult: 3.30, breakPts: 4, apply: 'break', ignoreDef: true, shieldPct: 0.28, tmBoost: 0.25, word: 'ЧЕТЫРЕ СТИХИИ!' },
     { pair: ['chronos_zero','morra'], mode: 'eye_clash', cutinA: 'cutin_hero_chronos', cutinB: 'cutin_hero_morra', name: 'ЗАТМЕНИЕ ВРЕМЕНИ', colA: '#4cf4ff', colB: '#ff385c', mult: 3.05, breakPts: 3, apply: 'mark', ignoreDef: true, tmDrain: 0.45, mythicDuo: 'time_eclipse', word: 'ЗАТМЕНИЕ ВРЕМЕНИ!' },
     { pair: ['chronos_zero','hephaestion'], mode: 'eye_clash', cutinA: 'cutin_hero_chronos', cutinB: 'cutin_hero_hephaestion', name: 'КУЗНИЦА ВЕЧНОСТИ', colA: '#4cf4ff', colB: '#ff962e', mult: 2.95, breakPts: 3, apply: 'break', shieldPct: 0.28, tmDrain: 0.50, mythicDuo: 'eternal_forge', word: 'КУЗНИЦА ВЕЧНОСТИ!' },
     { pair: ['morra','hephaestion'], mode: 'eye_clash', cutinA: 'cutin_hero_morra', cutinB: 'cutin_hero_hephaestion', name: 'ПЕПЕЛЬНЫЙ ТИГЕЛЬ', colA: '#ff385c', colB: '#ff962e', mult: 3.00, breakPts: 3, apply: 'burn', healPct: 0.22, stripShield: true, mythicDuo: 'ash_crucible', word: 'ПЕПЕЛЬНЫЙ ТИГЕЛЬ!' },
@@ -98,6 +99,11 @@ Object.assign(FCL.CONFIG, {
       asset: 'ult_duo_legend', mode: 'hd_cinema', dur: 1.56, impactAt: 0.92,
       vfxA: 'anim_hit_slash', vfxB: 'anim_ult_aura', tiltDir: -1,
       title: 'ЛЕГЕНДАРНЫЙ ДУЭТ'
+    },
+    ult_duo_apex: {
+      asset: 'ult_duo_apex', mode: 'hd_cinema', dur: 1.72, impactAt: 1.00,
+      vfxA: 'anim_rx_thermal_shock', vfxB: 'anim_sky_thunder', tiltDir: -1,
+      title: 'ЗОВ ЗОЛОТОГО ДРАКОНА'
     }
   },
 
@@ -276,6 +282,35 @@ Object.assign(FCL.CONFIG, {
     void_lord:        { name: 'Энтропия Разлома',   col: '#c45cff', desc: 'По врагу под 2+ ослаблениями: +14% урона и кража 10% шкалы хода.' },
     prime_colossus:   { name: 'Молот Судьи',        col: '#ffd84a', desc: 'Под щитом атаки Первоколосса дают +1 заряд Горна (раз в 2 х.) и +1 к срыву Омена.' },
     astral_architect: { name: 'Ось Мироздания',     col: '#b87dff', desc: 'Любая Стихийная Реакция в бою даёт всему отряду +8% хода и +12 Стиля.' }
+  },
+
+  // v20.0.4 Stage 5: 4 Elemental Coalitions (Rule-Breaker Mechanics, 2+ heroes or 4-Element Harmony)
+  COALITIONS: {
+    flame: {
+      id: 'flame', name: 'Коалиция Пламени', short: 'ПЛАМЯ', ico: 'ember', sealImg: 'assets/ui/seal_flame.webp', col: '#ff6e26',
+      need: 2, ruleTitle: 'Пепельный Накал',
+      desc: '2+ Пламени: каждые 2 Горения взрывают шлак по всем врагам (26% АТК) и дают +12 Жара.'
+    },
+    frost: {
+      id: 'frost', name: 'Коалиция Мороза', short: 'МОРОЗ', ico: 'frost', sealImg: 'assets/ui/seal_frost.webp', col: '#4ce8ff',
+      need: 2, ruleTitle: 'Ледяной Срез',
+      desc: '2+ Мороза: крит по Замороженному откатывает -20% хода, вешает Пролом и даёт +8 Ярости.'
+    },
+    storm: {
+      id: 'storm', name: 'Коалиция Молнии', short: 'МОЛНИЯ', ico: 'bolt_ico', sealImg: 'assets/ui/seal_storm.webp', col: '#c45cff',
+      need: 2, ruleTitle: 'Цепной Разряд',
+      desc: '2+ Молнии: детонация КОМБО бьёт цепью в соседа (42% АТК) и даёт -1 ход КД герою.'
+    },
+    earth: {
+      id: 'earth', name: 'Коалиция Земли', short: 'ЗЕМЛЯ', ico: 'shield', sealImg: 'assets/ui/seal_earth.webp', col: '#e6b84c',
+      need: 2, ruleTitle: 'Каменный Бастион',
+      desc: '2+ Земли: Пробитие босса или Парирование даёт отряду щит 12% HP и снимает 1 ослабление.'
+    }
+  },
+
+  COALITION_HARMONY: {
+    id: 'harmony4', name: 'Гармония 4 Стихий', short: '4 СТИХИИ', ico: 'star', col: '#ffd84a',
+    desc: 'Все 4 стихии в отряде: +15% стартовой Ярости, +12% урона Реакций и стартовые заряды всех 4 стихий!'
   },
 
   SYNERGIES: [

@@ -15,7 +15,7 @@ FCL.STATE = {
         lv: 1,
         xp: 0,
         stars: h.starter ? (h.id === 'bastion' ? 2 : 1) : (h.isMythic ? (h.startStars || 3) : 1),
-        shards: h.starter ? 3 : (h.id === 'valkyrie' ? 5 : h.id === 'seraphima' ? 2 : 0),
+        shards: h.starter ? 3 : (h.id === 'valkyrie' ? 2 : 0),
         skills: [1, 1, 1, 1, 1]
       };
     });
@@ -24,10 +24,10 @@ FCL.STATE = {
       playerName: 'Кузнец Горна',
       playerLv: 1,
       playerXp: 0,
-      gold: 450,
+      gold: 350,
       sparks: 360,
-      seals: 20,
-      squad: ['bastion', 'ragnar', 'iskra', 'seraphima'],
+      seals: 15,
+      squad: ['bastion', 'ragnar', 'iskra'],
       heroes: heroes,
       mats: { ingot: 6, ember: 6, frost: 4, rune: 4, core: 2, essence: 2 },
       starsNorm: {}, // epId -> 1..3
@@ -52,6 +52,7 @@ FCL.STATE = {
       },
       arenaStreak: 0,
       arenaBestStreak: 0,
+      arenaWager: false,
       raid: { day: '', dayScale: 0, todayDmg: 0, bestRun: 0, claimed: {} },
       records: { maxHit: 0, maxCombo: 0, totalParries: 0, totalDuos: 0, totalOrbs: 0 },
       trophiesClaimed: {},
@@ -60,15 +61,17 @@ FCL.STATE = {
       starEssence: 0,
       mythicPity: 0,
       pactSeals: [],
+      mentorStep: 0,
+      mentorMuted: false,
       stats: { wins: 0, combos: 0, forgeUses: 0, ch1Clear: 0, ch2Clear: 0, ch4Clear: 0, ch5Clear: 0, ch6Clear: 0, arenaWins: 0, upgrades: 0, smelts: 0, relicsForged: 0, advWins: 0, raidRuns: 0, raidChests: 0, armorSplinters: 0, sRanks: 0, masterworks: 0 },
       relicsOwned: {},
       heroRelics: {},
       relicLevels: {},
       relicMasterworks: {},
       squadPresets: [
-        ['bastion', 'ragnar', 'iskra', 'seraphima'],
-        ['bastion', 'ragnar', 'iskra', 'seraphima'],
-        ['bastion', 'ragnar', 'iskra', 'seraphima']
+        ['bastion', 'ragnar', 'iskra'],
+        ['bastion', 'ragnar', 'iskra'],
+        ['bastion', 'ragnar', 'iskra']
       ],
       activePreset: 0,
       skinsOwned: {},
@@ -136,6 +139,8 @@ FCL.STATE = {
     if (!def.styleHunt || typeof def.styleHunt !== 'object') def.styleHunt = { streak: 0, chestsOpened: 0 };
     if (typeof def.styleHunt.streak !== 'number' || isNaN(def.styleHunt.streak)) def.styleHunt.streak = 0;
     if (typeof def.styleHunt.chestsOpened !== 'number' || isNaN(def.styleHunt.chestsOpened)) def.styleHunt.chestsOpened = 0;
+    if (typeof def.arenaWager !== 'boolean') def.arenaWager = false;
+    if ((def.arenaStreak || 0) < 2) def.arenaWager = false;
     this.meta = def;
     this.refreshDailyShop();
     FCL.AUDIO.sfxOn = this.meta.sfxOn !== false;
@@ -567,24 +572,48 @@ FCL.STATE = {
     return done;
   },
 
-  recruitHeroByPoints(id) {
+  getApexSealsStatus() {
+    var m = this.meta || {};
+    var sn = m.starsNorm || {};
+    var sh = m.starsHard || {};
+    var st = m.stats || {};
+    function cleared(epId, statKey) {
+      return Boolean((sn[epId] || 0) > 0 || (sh[epId] || 0) > 0 || (st[statKey] || 0) > 0);
+    }
+    var flame = cleared('ch1_e4', 'ch1Clear');
+    var frost = cleared('ch2_e4', 'ch2Clear');
+    var storm = cleared('ch4_e4', 'ch4Clear');
+    var earth = cleared('ch5_e4', 'ch5Clear');
+    var cnt = (flame ? 1 : 0) + (frost ? 1 : 0) + (storm ? 1 : 0) + (earth ? 1 : 0);
+    return { flame: flame, frost: frost, storm: storm, earth: earth, count: cnt, allReady: cnt >= 4 };
+  },
+
+  isHeroStoryUnlocked(id) {
+    var cfg = this.getHeroCfg(id);
+    if (!cfg) return true;
+    if (cfg.isApex) return this.getApexSealsStatus().allReady;
+    if (!cfg.storyLockEp) return true;
+    var m = this.meta || {};
+    var sn = m.starsNorm || {};
+    var sh = m.starsHard || {};
+    if ((sn[cfg.storyLockEp] || 0) > 0 || (sh[cfg.storyLockEp] || 0) > 0) return true;
+    var st = m.stats || {};
+    var epMap = { ch1_e4: 'ch1Clear', ch2_e4: 'ch2Clear', ch4_e4: 'ch4Clear', ch5_e4: 'ch5Clear', ch6_e4: 'ch6Clear' };
+    var sk = epMap[cfg.storyLockEp];
+    return Boolean(sk && (st[sk] || 0) > 0);
+  },
+
+  canUnlockHero(id) {
     var cfg = this.getHeroCfg(id);
     var st = this.getHeroState(id);
-    if (!cfg || !st || st.unlocked || cfg.isMythic) return false;
-    var pts = cfg.unlockPoints || 40;
-    if ((this.meta.seals || 0) < pts) return false;
-    this.meta.seals -= pts;
-    st.unlocked = true;
-    st.stars = cfg.startStars || 2;
-    st.lv = Math.max(st.lv || 1, Math.min(FCL.CONFIG.MAX_LEVEL, Math.max(2, this.meta.playerLv || 1)));
-    st.xp = 0;
-    if (this.meta.squad.length < 4 && this.meta.squad.indexOf(id) === -1) {
-      this.meta.squad.push(id);
-    }
-    this.meta.stats.upgrades = (this.meta.stats.upgrades || 0) + 1;
-    this.addPlayerXp(100);
-    this.save();
-    return true;
+    if (!cfg || !st || st.unlocked) return false;
+    var need = cfg.unlockShards || 30;
+    return (st.shards || 0) >= need && this.isHeroStoryUnlocked(id);
+  },
+
+  recruitHeroByPoints(id) {
+    // v20.0.3: Disabled cheap 30-seal instant hero buyout — heroes are earned via shards, packs & campaign milestones!
+    return false;
   },
 
   levelUpHero(id) {
@@ -605,7 +634,8 @@ FCL.STATE = {
     var st = this.getHeroState(id);
     if (!st) return false;
     if (!st.unlocked) {
-      var need = cfg.unlockShards || 10;
+      var need = cfg.unlockShards || 30;
+      if (!this.isHeroStoryUnlocked(id)) return false;
       if (st.shards < need) return false;
       st.shards -= need;
       st.unlocked = true;
@@ -1013,7 +1043,43 @@ FCL.STATE = {
         }
       });
     });
+    if (heroId === 'aurelion_apex') {
+      var lgNow = this.getArenaLeague ? this.getArenaLeague() : null;
+      var goldOpen = Boolean(lgNow && (lgNow.minPts || 0) >= 380);
+      res.unshift({
+        isArenaWager: true,
+        title: 'Арена • Ставка Чести ×2 (Золото+)',
+        sub: goldOpen ? ('Победа по Ставке Чести: +' + this.getArenaWagerApexShards(lgNow) + ' оск. Аурелиона!') : 'Дойди до Золотой лиги (380+ очк.) и побеждай по Ставке Чести ×2 (+4..6 оск.)',
+        unlocked: true
+      });
+    }
     return res;
+  },
+
+  canUseArenaWager() {
+    return Boolean(this.meta && (this.meta.arenaStreak || 0) >= 2);
+  },
+
+  isArenaWagerOn() {
+    return Boolean(this.canUseArenaWager() && this.meta && this.meta.arenaWager);
+  },
+
+  toggleArenaWager() {
+    if (!this.canUseArenaWager()) {
+      if (this.meta) this.meta.arenaWager = false;
+      return false;
+    }
+    this.meta.arenaWager = !this.meta.arenaWager;
+    this.save();
+    return this.meta.arenaWager;
+  },
+
+  getArenaWagerApexShards(leagueObj) {
+    var lg = leagueObj || this.getArenaLeague();
+    if (!lg) return 0;
+    if (lg.id === 'legend' || lg.id === 'prime') return 6;
+    if (lg.id === 'gold' || lg.id === 'master') return 4;
+    return 0;
   },
 
   getArenaLeague() {
@@ -1056,7 +1122,7 @@ FCL.STATE = {
     FCL.CONFIG.HEROES.forEach(function(cfg) {
       var st = self.getHeroState(cfg.id);
       if (!st) return;
-      if (!st.unlocked && st.shards >= (cfg.unlockShards || 10)) cnt++;
+      if (!st.unlocked && self.canUnlockHero(cfg.id)) cnt++;
       else if (st.unlocked && st.stars < FCL.CONFIG.MAX_STARS && st.shards >= (FCL.CONFIG.STAR_SHARDS[st.stars + 1] || 50)) cnt++;
     });
     return cnt;
@@ -1105,7 +1171,7 @@ FCL.STATE = {
     var m = this.meta;
     if (!m.baseBlueprints) m.baseBlueprints = { forge: 0, bastion: 0, mine: 0, spire: 0 };
     var isGrand = (packType === 'grand' || packType === 5);
-    var cost = isGrand ? 700 : 300;
+    var cost = isGrand ? 1200 : 500;
     if (m.gold < cost) return { ok: false, msg: 'Нужно ' + cost + ' золота!' };
     m.gold -= cost;
 
@@ -1125,16 +1191,18 @@ FCL.STATE = {
       var hCfg = self.getHeroCfg(pickId) || FCL.CONFIG.HEROES[0];
       var hSt = self.getHeroState(hCfg.id);
       var isDbl = (Math.random() * 100) < lr.dblPct;
-      var baseQty = (rar === 'legendary') ? 5 : (rar === 'epic' ? 5 : 4);
-      var qty = baseQty * (isDbl ? 2 : 1);
+      var baseQty = (rar === 'legendary' || rar === 'epic') ? 3 : 2;
+      var qty = baseQty + (isDbl ? (rar === 'rare' ? 1 : 2) : 0);
       var wasLocked = !hSt.unlocked;
       var unlockedNow = false;
+      var storyBlocked = wasLocked && !self.isHeroStoryUnlocked(hCfg.id);
       hSt.shards = (hSt.shards || 0) + qty;
-      var need = hCfg.unlockShards || 10;
-      if (wasLocked && hSt.shards >= need) {
+      var need = hCfg.unlockShards || 30;
+      if (wasLocked && !storyBlocked && hSt.shards >= need) {
         hSt.shards -= need;
         hSt.unlocked = true;
         hSt.stars = Math.max(1, hCfg.startStars || 1);
+        if (m.squad && m.squad.length < 4 && m.squad.indexOf(hCfg.id) === -1) m.squad.push(hCfg.id);
         unlockedNow = true;
       }
       return {
@@ -1143,7 +1211,9 @@ FCL.STATE = {
         isDouble: isDbl,
         badge: unlockedNow ? 'НОВЫЙ ГЕРОЙ!' : 'ОСКОЛКИ ГЕРОЯ',
         title: hCfg.name,
-        sub: unlockedNow ? ('Призван в отряд! ' + hCfg.title) : ('+' + qty + ' осколков героя (звёзды и пробуждение)'),
+        sub: unlockedNow
+          ? ('Призван в отряд! ' + hCfg.title)
+          : (storyBlocked ? ('+' + qty + ' оск. • ' + (hCfg.storyLockLabel || 'Откроется в Сюжете')) : ('+' + qty + ' оск. (' + hSt.shards + '/' + need + ')')),
         art: FCL.CONFIG.ASSETS[hCfg.asset],
         isHeroSprite: true,
         heroId: hCfg.id
@@ -1254,7 +1324,7 @@ FCL.STATE = {
         isPity: Boolean(viaPity),
         isDouble: false,
         unlockedNow: unlockedNow,
-        badge: unlockedNow ? (viaPity ? '★ ПРИЗМА-ГАРАНТ 30/30 ★' : '★ СЕКРЕТНЫЙ МИФИК! ★') : '★ ДУБЛЬ МИФИКА ★',
+        badge: unlockedNow ? (viaPity ? '★ ПРИЗМА-ГАРАНТ 40/40 ★' : '★ СЕКРЕТНЫЙ МИФИК! ★') : '★ ДУБЛЬ МИФИКА ★',
         title: mCfg.name,
         sub: unlockedNow
           ? ('ПРИЗВАН НА ★' + mSt.stars + '! ' + mCfg.title)
@@ -1268,9 +1338,9 @@ FCL.STATE = {
     }
 
     m.mythicPity = (m.mythicPity || 0) + (isGrand ? 2 : 1);
-    var softBoost = m.mythicPity > 20 ? (m.mythicPity - 20) * 0.55 : 0;
-    var mythicChancePct = (isGrand ? 4.5 : 1.8) + softBoost;
-    var mythicHardPity = (m.mythicPity >= 30);
+    var softBoost = m.mythicPity > 26 ? (m.mythicPity - 26) * 0.45 : 0;
+    var mythicChancePct = (isGrand ? 2.4 : 0.9) + softBoost;
+    var mythicHardPity = (m.mythicPity >= 40);
     var mythicTriggered = mythicHardPity || ((Math.random() * 100) < mythicChancePct);
     var mythicHeroId = null;
 
@@ -1292,7 +1362,7 @@ FCL.STATE = {
       var pityPool = ['lord_lava', 'cryo_colossus', 'void_lord', 'ash_dragon', 'prime_colossus', 'astral_architect', 'vulcan', 'vector', 'selena', 'freya'];
       var pId = pityPool[Math.floor(Math.random() * pityPool.length)];
       var pCfg = this.getHeroCfg(pId) || FCL.CONFIG.HEROES[0];
-      var pShards = 5;
+      var pShards = 4;
       if (this.addShards) this.addShards(pCfg.id, pShards);
       items.push({
         kind: 'hero', rar: 'legendary', isDouble: false, isPity: true,
@@ -1327,18 +1397,18 @@ FCL.STATE = {
   getShopOffers() {
     this.refreshDailyShop();
     return [
-      { id: 'sh_valk',   title: 'Осколки Валькирии ×5',  ico: '', heroId: 'valkyrie',      qty: 5,  cur: 'gold',  cost: 320 },
-      { id: 'sh_sera',   title: 'Осколки Серафимы ×5',   ico: '', heroId: 'seraphima',     qty: 5,  cur: 'gold',  cost: 320 },
-      { id: 'sh_alch',   title: 'Осколки Алхимика ×5',   ico: '', heroId: 'alchemist',     qty: 5,  cur: 'gold',  cost: 360 },
-      { id: 'sh_vulcan', title: 'Осколки Вулкана ×5',    ico: '', heroId: 'vulcan',        qty: 5,  cur: 'gold',  cost: 380 },
-      { id: 'sh_vector', title: 'Осколки Вектора ×5',    ico: '', heroId: 'vector',        qty: 5,  cur: 'gold',  cost: 380 },
-      { id: 'sh_selena', title: 'Осколки Селены ×5',     ico: '', heroId: 'selena',        qty: 5,  cur: 'gold',  cost: 380 },
-      { id: 'sh_freya',  title: 'Осколки Фрейи ×5',      ico: '', heroId: 'freya',         qty: 5,  cur: 'gold',  cost: 380 },
-      { id: 'sh_lava',   title: 'Осколки Лорда Лавы ×5', ico: '', heroId: 'lord_lava',     qty: 5,  cur: 'seals', cost: 25 },
-      { id: 'sh_cryo',   title: 'Осколки Крио-Колосса ×5',ico: '', heroId: 'cryo_colossus', qty: 5,  cur: 'seals', cost: 30 },
-      { id: 'sh_void',   title: 'Осколки Лорда Бездны ×5',ico: '', heroId: 'void_lord',     qty: 5,  cur: 'seals', cost: 40 },
-      { id: 'sh_drag',   title: 'Осколки Пепел. Дракона ×5',ico: '', heroId: 'ash_dragon',   qty: 5,  cur: 'seals', cost: 35 },
-      { id: 'sh_prime',  title: 'Осколки Первоколосса ×5', ico: '', heroId: 'prime_colossus',qty: 5,  cur: 'seals', cost: 55 },
+      { id: 'sh_valk',   title: 'Осколки Валькирии ×3',  ico: '', heroId: 'valkyrie',      qty: 3,  cur: 'gold',  cost: 360 },
+      { id: 'sh_sera',   title: 'Осколки Серафимы ×3',   ico: '', heroId: 'seraphima',     qty: 3,  cur: 'gold',  cost: 360 },
+      { id: 'sh_alch',   title: 'Осколки Алхимика ×3',   ico: '', heroId: 'alchemist',     qty: 3,  cur: 'gold',  cost: 380 },
+      { id: 'sh_vulcan', title: 'Осколки Вулкана ×3',    ico: '', heroId: 'vulcan',        qty: 3,  cur: 'gold',  cost: 440 },
+      { id: 'sh_vector', title: 'Осколки Вектора ×3',    ico: '', heroId: 'vector',        qty: 3,  cur: 'gold',  cost: 440 },
+      { id: 'sh_selena', title: 'Осколки Селены ×3',     ico: '', heroId: 'selena',        qty: 3,  cur: 'gold',  cost: 440 },
+      { id: 'sh_freya',  title: 'Осколки Фрейи ×3',      ico: '', heroId: 'freya',         qty: 3,  cur: 'gold',  cost: 440 },
+      { id: 'sh_lava',   title: 'Осколки Лорда Лавы ×3', ico: '', heroId: 'lord_lava',     qty: 3,  cur: 'seals', cost: 32 },
+      { id: 'sh_cryo',   title: 'Осколки Крио-Колосса ×3',ico: '', heroId: 'cryo_colossus', qty: 3,  cur: 'seals', cost: 38 },
+      { id: 'sh_void',   title: 'Осколки Лорда Бездны ×3',ico: '', heroId: 'void_lord',     qty: 3,  cur: 'seals', cost: 48 },
+      { id: 'sh_drag',   title: 'Осколки Пепел. Дракона ×3',ico: '', heroId: 'ash_dragon',   qty: 3,  cur: 'seals', cost: 42 },
+      { id: 'sh_prime',  title: 'Осколки Первоколосса ×3', ico: '', heroId: 'prime_colossus',qty: 3,  cur: 'seals', cost: 65 },
       { id: 'sh_mats1',  title: 'Набор Слитков и Угля ×4',ico: '', desc: '+4 Слитка Стали, +4 Угля Горна', mats: { ingot: 4, ember: 4 },     cur: 'gold',  cost: 240 },
       { id: 'sh_mats2',  title: 'Набор Рун и Ядер ×3',   ico: '', desc: '+3 Руны, +3 Ядра, +3 Крио-Кристалла', mats: { rune: 3, core: 3, frost: 3 }, cur: 'gold', cost: 380 },
       { id: 'sh_mats3',  title: 'Ядра и Эссенции ×3',    ico: '', desc: '+3 Ядра Колосса, +3 Эссенции Бездны', mats: { core: 3, essence: 3 },    cur: 'gold',  cost: 480 },
@@ -1392,6 +1462,10 @@ FCL.STATE = {
       if (typeof def.mythicPity !== 'number' || isNaN(def.mythicPity)) def.mythicPity = 0;
     if (!Array.isArray(def.pactSeals)) def.pactSeals = [];
       if (!def.relicMasterworks || typeof def.relicMasterworks !== 'object') def.relicMasterworks = {};
+      if (typeof def.mentorStep !== 'number') def.mentorStep = 0;
+      if (typeof def.mentorMuted !== 'boolean') def.mentorMuted = false;
+      if (typeof def.arenaWager !== 'boolean') def.arenaWager = false;
+      if ((def.arenaStreak || 0) < 2) def.arenaWager = false;
       this.meta = def;
       this.save();
       return true;
@@ -1401,6 +1475,8 @@ FCL.STATE = {
   resetSave() {
     try { localStorage.removeItem(FCL.CONFIG.SAVE_KEY); } catch (e) {}
     this.meta = this.defaultMeta();
+    if (typeof this.meta.mentorStep !== 'number') this.meta.mentorStep = 0;
+    if (typeof this.meta.mentorMuted !== 'boolean') this.meta.mentorMuted = false;
     this.save();
     return this.meta;
   }
@@ -1469,6 +1545,30 @@ FCL.STATE = {
     return true;
   },
 
+  getActiveCoalitions(squadIds) {
+    var ids = squadIds || (this.meta && this.meta.squad) || [];
+    var counts = { flame: 0, frost: 0, storm: 0, earth: 0 };
+    var hasApex = false;
+    ids.forEach(function(id) {
+      var c = FCL.STATE.getHeroCfg(id);
+      if (c && c.isApex) hasApex = true;
+      if (c && c.coalition && counts[c.coalition] !== undefined) counts[c.coalition]++;
+    });
+    var defs = (FCL.CONFIG && FCL.CONFIG.COALITIONS) || {};
+    var activeIds = [];
+    var activeList = [];
+    ['flame', 'frost', 'storm', 'earth'].forEach(function(cid) {
+      var def = defs[cid];
+      if (def && counts[cid] >= (def.need || 2)) {
+        activeIds.push(cid);
+        activeList.push(def);
+      }
+    });
+    var litTypes = (counts.flame >= 1 ? 1 : 0) + (counts.frost >= 1 ? 1 : 0) + (counts.storm >= 1 ? 1 : 0) + (counts.earth >= 1 ? 1 : 0);
+    var harmony4 = Boolean(litTypes >= 4 || (hasApex && litTypes >= 3));
+    return { counts: counts, activeIds: activeIds, activeList: activeList, harmony4: harmony4 };
+  },
+
   getActiveSynergies(squadIds) {
     var ids = squadIds || (this.meta && this.meta.squad) || [];
     var cfgs = ids.map(function(id) { return FCL.STATE.getHeroCfg(id); });
@@ -1514,12 +1614,12 @@ FCL.STATE = {
     var hs = (this.meta && this.meta.heroes) || {};
     (FCL.CONFIG.HEROES || []).forEach(function(h) {
       var st = hs[h.id];
-      if (h.isMythic) mythicTotalCnt++;
-      else regularTotalCnt++;
+      if (h.isMythic && !h.isApex) mythicTotalCnt++;
+      else if (!h.isApex) regularTotalCnt++;
       if (st && st.unlocked) {
         unlockedCnt++;
-        if (h.isMythic) mythicUnlockedCnt++;
-        else regularUnlockedCnt++;
+        if (h.isMythic && !h.isApex) mythicUnlockedCnt++;
+        else if (!h.isApex) regularUnlockedCnt++;
         totalStars += (st.stars || 1);
         totalExtraLv += Math.max(0, (st.lv || 1) - 1);
       }

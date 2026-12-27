@@ -16,17 +16,27 @@ Object.assign(FCL.UI, {
       sources.forEach(function(s) {
         var row = document.createElement('div');
         row.className = 'fm-row';
-        row.innerHTML =
-          '<div class="fm-info"><b>Глава ' + (s.chIdx + 1) + ' • Эпизод ' + s.epNum + '</b> (' + (s.hard ? 'СЛОЖНЫЙ' : 'НОРМАЛЬНЫЙ') + ')<br>' + s.epName + '</div>' +
-          '<button type="button" class="cbtn ' + (s.unlocked ? 'cbtn-lime' : 'cbtn-purple') + '"' + (s.unlocked ? '' : ' disabled') + '>' + (s.unlocked ? 'ПЕРЕЙТИ →' : (FCL.ICONS.get('lock', 'ico-xs') + ' ЗАКРЫТО')) + '</button>';
-        row.querySelector('button').addEventListener('click', function() {
-          if (!s.unlocked) return;
-          modal.classList.remove('open');
-          self.curChIdx = s.chIdx;
-          self.curEpIdx = s.epIdx;
-          self.curHard = s.hard;
-          self.go('episodes');
-        });
+        if (s.isArenaWager) {
+          row.innerHTML =
+            '<div class="fm-info"><b>' + s.title + '</b><br>' + s.sub + '</div>' +
+            '<button type="button" class="cbtn cbtn-gold">НА АРЕНУ →</button>';
+          row.querySelector('button').addEventListener('click', function() {
+            modal.classList.remove('open');
+            self.go('arena');
+          });
+        } else {
+          row.innerHTML =
+            '<div class="fm-info"><b>Глава ' + (s.chIdx + 1) + ' • Эпизод ' + s.epNum + '</b> (' + (s.hard ? 'СЛОЖНЫЙ' : 'НОРМАЛЬНЫЙ') + ')<br>' + s.epName + '</div>' +
+            '<button type="button" class="cbtn ' + (s.unlocked ? 'cbtn-lime' : 'cbtn-purple') + '"' + (s.unlocked ? '' : ' disabled') + '>' + (s.unlocked ? 'ПЕРЕЙТИ →' : (FCL.ICONS.get('lock', 'ico-xs') + ' ЗАКРЫТО')) + '</button>';
+          row.querySelector('button').addEventListener('click', function() {
+            if (!s.unlocked) return;
+            modal.classList.remove('open');
+            self.curChIdx = s.chIdx;
+            self.curEpIdx = s.epIdx;
+            self.curHard = s.hard;
+            self.go('episodes');
+          });
+        }
         body.appendChild(row);
       });
     }
@@ -68,7 +78,7 @@ Object.assign(FCL.UI, {
   _triggerPackChestOpen(packType, skipStrike) {
     if (this._packOpening) return;
     var isGrandReq = (packType === 'grand' || packType === 5);
-    var costNeed = isGrandReq ? 700 : 300;
+    var costNeed = isGrandReq ? 1200 : 500;
     if ((FCL.STATE.meta.gold || 0) < costNeed) {
       this.showToast('Нужно ' + costNeed + ' золота!', '#ff6b80');
       this.renderPackModal();
@@ -80,11 +90,11 @@ Object.assign(FCL.UI, {
       this.openForgeStrikeModal({
         kind: 'chest',
         kicker: 'ВСКРЫТИЕ СУНДУКА • ТАЙМИНГ',
-        title: 'ВЕЛИКИЙ ИМПЕРСКИЙ СУНДУК ×5',
+        title: 'КОРОЛЕВСКИЙ СУНДУК ×5',
         art: A0.ui_chest_grand || A0.ui_card_art_soul_chalice || '',
         col: '#ffd84a',
-        bonusTxt: 'ИДЕАЛЬНЫЙ УДАР → ВОЗВРАТ ДАНИ +175 ЗОЛОТА!',
-        perfectSub: 'ВОЗВРАТ ДАНИ +175 ЗОЛОТА!',
+        bonusTxt: 'ИДЕАЛЬНЫЙ УДАР → ВОЗВРАТ ДАНИ +250 ЗОЛОТА!',
+        perfectSub: 'ВОЗВРАТ ДАНИ +250 ЗОЛОТА!',
         onDone: function(isPerfect) {
           self._executePackChestOpen('grand', isPerfect);
         }
@@ -106,8 +116,8 @@ Object.assign(FCL.UI, {
     var isGrand = (res.packType === 'grand');
     res.masterStrike = Boolean(isMasterStrike && isGrand);
     if (res.masterStrike) {
-      FCL.STATE.meta.gold = (FCL.STATE.meta.gold || 0) + 175;
-      res.cashbackGold = 175;
+      FCL.STATE.meta.gold = (FCL.STATE.meta.gold || 0) + 250;
+      res.cashbackGold = 250;
       FCL.STATE.save();
     }
     this._packOpening = true;
@@ -120,7 +130,7 @@ Object.assign(FCL.UI, {
     // Phase 5 (v11.5): Animated Chest Shake & Burst Theater before dealing face-down cards
     var stageEl = document.getElementById('pkm-cards');
     var subEl = document.getElementById('pkm-sub');
-    if (subEl) subEl.textContent = res.mythicTriggered ? '✦ ПРИЗМАТИЧЕСКИЙ РЕЗОНАНС! ПРОБУЖДЕНИЕ МИФИКА... ✦' : (isGrand ? 'ВСКРЫВАЕМ ВЕЛИКИЙ ИМПЕРСКИЙ СУНДУК...' : 'ВСКРЫВАЕМ МАЛЫЙ ИМПЕРСКИЙ СУНДУК...');
+    if (subEl) subEl.textContent = res.mythicTriggered ? '✦ ПРИЗМАТИЧЕСКИЙ ЗОВ! ПРОБУЖДЕНИЕ МИФИКА... ✦' : (isGrand ? 'ВСКРЫВАЕМ КОРОЛЕВСКИЙ СУНДУК...' : 'ВСКРЫВАЕМ КОВАНЫЙ СУНДУК...');
     var A = FCL.CONFIG.ASSETS || {};
     var chestSrc = isGrand ? (A.ui_chest_grand || A.ui_card_art_soul_chalice) : (A.ui_chest_small || A.ui_card_art_hammer);
     var chestOpenSrc = isGrand ? (A.ui_chest_grand_open || chestSrc) : (A.ui_chest_small_open || chestSrc);
@@ -158,6 +168,8 @@ Object.assign(FCL.UI, {
         }
       }
       if (res.mythicTriggered && FCL.AUDIO && FCL.AUDIO.mythicPullChime) FCL.AUDIO.mythicPullChime();
+      if (FCL.STATE && FCL.STATE.meta && FCL.STATE.meta.stats) FCL.STATE.meta.stats.packsOpened = (FCL.STATE.meta.stats.packsOpened || 0) + 1;
+      if (FCL.MENTOR && FCL.MENTOR.react) FCL.MENTOR.react('pack');
       else if (FCL.AUDIO && FCL.AUDIO.chestReveal) FCL.AUDIO.chestReveal(isGrand ? 3 : 2);
     }, 360);
     setTimeout(function() {
@@ -227,39 +239,39 @@ Object.assign(FCL.UI, {
     var A = FCL.CONFIG.ASSETS || {};
     var luckEl = document.getElementById('pkm-luck-pill');
     if (luckEl) {
-      luckEl.innerHTML = FCL.ICONS.get('star', 'ico-xs') + ' УДАЧА <b>' + lr.luck + '</b> • ГАРАНТ <b>' + (m.packPity || 0) + '/10</b> • <span class="pkm-pity-myth">ПРИЗМА <b>' + (m.mythicPity || 0) + '/30</b></span> • ' + FCL.ICONS.get('star_essence', 'ico-xs') + ' <b>' + (m.starEssence || 0) + '</b>';
+      luckEl.innerHTML = FCL.ICONS.get('star', 'ico-xs') + ' УДАЧА <b>' + lr.luck + '</b> • ГАРАНТ <b>' + (m.packPity || 0) + '/10</b> • <span class="pkm-pity-myth">ПРИЗМА <b>' + (m.mythicPity || 0) + '/40</b></span> • ' + FCL.ICONS.get('star_essence', 'ico-xs') + ' <b>' + (m.starEssence || 0) + '</b>';
     }
     var subEl = document.getElementById('pkm-sub');
     var stageEl = document.getElementById('pkm-cards');
     var res = this._lastPackResult;
     if (stageEl) {
       if (!res || !res.items || !res.items.length) {
-        if (subEl) subEl.textContent = 'Выбери Имперский Сундук Горна: Герои, Чертежи Цитадели, Колода и Ядра!';
+        if (subEl) subEl.textContent = 'Выбери сундук хранилища: Герои, Чертежи Цитадели, Колода и Ядра.';
         var smArt = A.ui_chest_small || A.ui_card_art_hammer;
         var grArt = A.ui_chest_grand || A.ui_card_art_soul_chalice;
         stageEl.innerHTML =
           '<div class="pkm-chests">' +
-            '<button type="button" class="pkm-chest-card is-small" id="btn-pkm-chest-small"' + (m.gold < 300 ? ' disabled' : '') + '>' +
+            '<button type="button" class="pkm-chest-card is-small" id="btn-pkm-chest-small"' + (m.gold < 500 ? ' disabled' : '') + '>' +
               '<div class="pkm-ch-glow"></div>' +
               '<div class="pkm-ch-rays" aria-hidden="true"></div>' +
               '<img class="pkm-ch-img" src="' + smArt + '" alt="">' +
               '<div class="pkm-ch-meta">' +
                 '<span class="pkm-ch-tag">СУНДУК ×3</span>' +
-                '<b>Малый Имперский Сундук</b>' +
+                '<b>Кованый Сундук</b>' +
                 '<span>Герой + Карта Колоды + Ресурсы Кузни</span>' +
-                '<span class="pkm-ch-cta">' + FCL.ICONS.get('gold', 'ico-xs') + ' ОТКРЫТЬ • 300</span>' +
+                '<span class="pkm-ch-cta">' + FCL.ICONS.get('gold', 'ico-xs') + ' ОТКРЫТЬ • 500</span>' +
               '</div>' +
             '</button>' +
-            '<button type="button" class="pkm-chest-card is-grand" id="btn-pkm-chest-grand"' + (m.gold < 700 ? ' disabled' : '') + '>' +
+            '<button type="button" class="pkm-chest-card is-grand" id="btn-pkm-chest-grand"' + (m.gold < 1200 ? ' disabled' : '') + '>' +
               '<div class="pkm-ch-glow"></div>' +
               '<div class="pkm-ch-rays is-grand-rays" aria-hidden="true"></div>' +
               '<span class="pkm-ch-hot">ЛЕГЕНДА +' + (lr.legPct + 10) + '%</span>' +
               '<img class="pkm-ch-img" src="' + grArt + '" alt="">' +
               '<div class="pkm-ch-meta">' +
                 '<span class="pkm-ch-tag is-gold">ВЕЛИКИЙ ×5</span>' +
-                '<b>Великий Имперский Сундук</b>' +
-                '<span>Колоссы, <b>ПРИЗМА-МИФИК (4.5%)</b> и +1 ★ Эссенция</span>' +
-                '<span class="pkm-ch-cta is-gold">' + FCL.ICONS.get('gold', 'ico-xs') + ' ОТКРЫТЬ • 700</span>' +
+                '<b>Королевский Сундук</b>' +
+                '<span>Колоссы, <b>ПРИЗМА-МИФИК (2.4%)</b> и +1 ★ Эссенция</span>' +
+                '<span class="pkm-ch-cta is-gold">' + FCL.ICONS.get('gold', 'ico-xs') + ' ОТКРЫТЬ • 1200</span>' +
               '</div>' +
             '</button>' +
           '</div>';
@@ -268,7 +280,7 @@ Object.assign(FCL.UI, {
         if (chS) chS.onclick = function() { self._triggerPackChestOpen('small'); };
         if (chG) chG.onclick = function() { self._triggerPackChestOpen('grand'); };
       } else {
-        if (subEl) subEl.textContent = (res.mythicTriggered ? '✦ ПРИЗМАТИЧЕСКИЙ ДРОП! ВНУТРИ СКРЫТ СЕКРЕТНЫЙ МИФИК! ✦' : (res.packType === 'grand' ? (res.masterStrike ? '★ ШЕДЕВР ВСКРЫТИЯ! +175 ЗОЛОТА • +1 ★ ЗВ. ЭССЕНЦИЯ!' : 'ВЕЛИКИЙ СУНДУК (×5) • +1 ★ ЗВ. ЭССЕНЦИЯ!') : 'МАЛЫЙ СУНДУК (×3)')) + ' — тапни по рубашке карты!';
+        if (subEl) subEl.textContent = (res.mythicTriggered ? '✦ ПРИЗМАТИЧЕСКИЙ ДРОП! ВНУТРИ СКРЫТ СЕКРЕТНЫЙ МИФИК! ✦' : (res.packType === 'grand' ? (res.masterStrike ? '★ ШЕДЕВР ВСКРЫТИЯ! +250 ЗОЛОТА • +1 ★ ЗВ. ЭССЕНЦИЯ!' : 'ВЕЛИКИЙ СУНДУК (×5) • +1 ★ ЗВ. ЭССЕНЦИЯ!') : 'МАЛЫЙ СУНДУК (×3)')) + ' — тапни по рубашке карты!';
         var backImg = A.ui_card_back || '';
         stageEl.innerHTML = res.items.map(function(it, idx) {
           var rc = FCL.CONFIG.CARD_RARITIES[it.rar] || FCL.CONFIG.CARD_RARITIES.rare;
@@ -312,13 +324,13 @@ Object.assign(FCL.UI, {
     var b3 = document.getElementById('btn-pkm-open3');
     var b5 = document.getElementById('btn-pkm-open5');
     if (b3) {
-      b3.innerHTML = FCL.ICONS.get('gold', 'ico-xs') + ' 300 • ПАК ×3';
-      b3.disabled = (m.gold < 300);
+      b3.innerHTML = FCL.ICONS.get('gold', 'ico-xs') + ' 500 • ПАК ×3';
+      b3.disabled = (m.gold < 500);
       b3.onclick = function() { self._triggerPackChestOpen('small'); };
     }
     if (b5) {
-      b5.innerHTML = FCL.ICONS.get('gold', 'ico-xs') + ' 700 • ВЕЛИКИЙ ×5';
-      b5.disabled = (m.gold < 700);
+      b5.innerHTML = FCL.ICONS.get('gold', 'ico-xs') + ' 1200 • ВЕЛИКИЙ ×5';
+      b5.disabled = (m.gold < 1200);
       b5.onclick = function() { self._triggerPackChestOpen('grand'); };
     }
   },
@@ -585,7 +597,7 @@ Object.assign(FCL.UI, {
           '<div class="rm-name" style="color:' + r.col + '">' + r.name +
             (isOwned && FCL.STATE.getRelicLevel(r.id) > 0 ? (' <span class="rm-lv-pill">+' + FCL.STATE.getRelicLevel(r.id) + '</span>') : '') +
             (isMw ? ' <span class="rm-mw-tag">★ ШЕДЕВР +15%</span>' : '') +
-            (r.isMythicRelic ? ('<span class="rm-sig-tag' + (isSigMatch ? ' is-match' : '') + '">' + (isSigMatch ? '★ РЕЗОНАНС АКТИВЕН' : '★ ИМЕННАЯ МИФИКА') + '</span>') : '') +
+            (r.isMythicRelic ? ('<span class="rm-sig-tag' + (isSigMatch ? ' is-match' : '') + '">' + (isSigMatch ? '★ КЛЕЙМО МАСТЕРА' : '★ ИМЕННАЯ МИФИКА') + '</span>') : '') +
             (rSet ? ('<span class="rm-set-tag" style="border-color:' + rSet.col + ';color:' + rSet.col + '">' + rSet.name + '</span>') : '') +
             (isEqHere ? ' <span class="rm-eq-tag">НАДЕТО</span>' : (holderId ? (' <span class="rm-holder">(' + holderName + ')</span>') : '')) +
           '</div>' +
@@ -753,7 +765,7 @@ Object.assign(FCL.UI, {
     if (hitBtn) {
       hitBtn.disabled = false;
       hitBtn.className = 'cbtn is-art-gold-cta fsm-hit-btn';
-      setHitLabel('⚒ УДАРИТЬ МОЛОТОМ');
+      setHitLabel('УДАРИТЬ МОЛОТОМ');
     }
     if (card) card.classList.remove('is-strike-shake', 'is-perfect-glow');
 
@@ -873,7 +885,7 @@ Object.assign(FCL.UI, {
       var inSweet = (st.phase === 'aim' && frac >= st.sweetLo && frac <= st.sweetHi);
       if (hitBtn && st.phase === 'aim') {
         hitBtn.classList.toggle('is-sweet', inSweet);
-        setHitLabel(inSweet ? '★ БЕЙ СЕЙЧАС! ★' : '⚒ УДАРИТЬ МОЛОТОМ');
+        setHitLabel(inSweet ? '★ БЕЙ СЕЙЧАС! ★' : 'УДАРИТЬ МОЛОТОМ');
       }
 
       ctx.save();
@@ -904,16 +916,25 @@ Object.assign(FCL.UI, {
       ctx.drawImage(glSt, cx - 106, cy - 64, 212, 130);
       ctx.restore();
 
-      ctx.save();
-      var shG = ctx.createRadialGradient(cx, cy + 32, 6, cx, cy + 32, 64);
-      shG.addColorStop(0, 'rgba(6, 3, 2, 0.88)');
-      shG.addColorStop(0.65, 'rgba(10, 5, 3, 0.46)');
-      shG.addColorStop(1, 'rgba(10, 5, 3, 0)');
-      ctx.fillStyle = shG;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + 32, 66, 15, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      if (!self._fsShadowSprite) {
+        var shCv = document.createElement('canvas');
+        shCv.width = 132; shCv.height = 32;
+        var shCtx = shCv.getContext('2d');
+        shCtx.save();
+        shCtx.translate(66, 16);
+        shCtx.scale(1, 15 / 66);
+        var shG = shCtx.createRadialGradient(0, 0, 6, 0, 0, 64);
+        shG.addColorStop(0, 'rgba(6, 3, 2, 0.88)');
+        shG.addColorStop(0.65, 'rgba(10, 5, 3, 0.46)');
+        shG.addColorStop(1, 'rgba(10, 5, 3, 0)');
+        shCtx.fillStyle = shG;
+        shCtx.beginPath();
+        shCtx.arc(0, 0, 66, 0, Math.PI * 2);
+        shCtx.fill();
+        shCtx.restore();
+        self._fsShadowSprite = shCv;
+      }
+      ctx.drawImage(self._fsShadowSprite, cx - 66, cy + 16, 132, 32);
 
       // 3. Target Relic / Grand Chest cleanly centered above Forged Scroll Ribbon
       if (itemImg && itemImg.complete && itemImg.naturalWidth > 0) {
@@ -1291,6 +1312,7 @@ Object.assign(FCL.UI, {
     };
     var syns = FCL.STATE.getActiveSynergies(cfg.squad);
     var rSets = FCL.STATE.getActiveRelicSets(cfg.squad);
+    var coalInfo = FCL.STATE.getActiveCoalitions ? FCL.STATE.getActiveCoalitions(cfg.squad) : { activeList: [], harmony4: false };
     var actBan = FCL.STATE.getActiveBanner ? FCL.STATE.getActiveBanner() : null;
     var synEl = document.getElementById('sqm-synergies');
     if (synEl) {
@@ -1318,6 +1340,15 @@ Object.assign(FCL.UI, {
         var dOrdP = FCL.STATE.getTodayForgeOrder();
         if (dOrdP) pills.unshift('<span class="syn-pill is-order" style="border-color:' + dOrdP.col + ';color:' + dOrdP.col + '" title="' + dOrdP.bonusDesc + ' • ' + dOrdP.enemyRule + '">' + FCL.ICONS.get(dOrdP.ico || 'ember', 'ico-xs') + '<span>' + dOrdP.name + '</span></span>');
       }
+      if (coalInfo && coalInfo.harmony4 && FCL.CONFIG.COALITION_HARMONY) {
+        var ch4 = FCL.CONFIG.COALITION_HARMONY;
+        pills.unshift('<span class="syn-pill is-coalition is-harmony4" style="border-color:' + ch4.col + ';color:' + ch4.col + '" title="' + ch4.desc + '">' + FCL.ICONS.get(ch4.ico, 'ico-xs') + '<span>' + ch4.short + '</span></span>');
+      }
+      if (coalInfo && coalInfo.activeList && coalInfo.activeList.length) {
+        coalInfo.activeList.forEach(function(co) {
+          pills.unshift('<span class="syn-pill is-coalition" style="border-color:' + co.col + ';color:' + co.col + '" title="' + co.desc + '"><img class="hd-seal-ico" src="' + (co.sealImg || '') + '" alt=""><span>' + co.short + ' • ' + co.ruleTitle + '</span></span>');
+        });
+      }
       if (actOrd) {
         pills.unshift('<span class="syn-pill is-order" style="border-color:' + actOrd.col + ';color:' + actOrd.col + '" title="' + actOrd.rule1 + ' ' + actOrd.rule2 + '">' + FCL.ICONS.get(actOrd.ico, 'ico-xs') + '<span>' + actOrd.name + '</span></span>');
       }
@@ -1326,7 +1357,7 @@ Object.assign(FCL.UI, {
       }
       synEl.innerHTML = pills.length
         ? pills.join('')
-        : '<span class="syn-hint">Подбери контр-классы (▲ +25%), 3 класса или 2 реликвии одной Школы для Резонанса</span>';
+        : '<span class="syn-hint">Подбери контр-классы (▲ +25%), 3 стихии или 2 реликвии одной Школы для Синергии</span>';
       // v18.3.4: Never show Pact of the Forge risk seals on Training Dummy DPS test!
       var isDummyMode = (cfg.mode === 'dummy');
       var allowPact = !isDummyMode && (cfg.mode === 'tower' || cfg.mode === 'raid' || cfg.mode === 'rift' || cfg.mode === 'adventure' || Boolean(summary.bossCls));
@@ -1545,6 +1576,7 @@ Object.assign(FCL.UI, {
     });
 
     var shardTxt = '';
+    var grantedHeroName = '';
     if (cfg.shardHero && cfg.shardQty) {
       m.heroes[cfg.shardHero].shards += cfg.shardQty;
       var hCfg = FCL.STATE.getHeroCfg(cfg.shardHero);
@@ -1554,17 +1586,37 @@ Object.assign(FCL.UI, {
     if (cfg.mode === 'story' && cfg.epId) {
       var smap = cfg.hard ? m.starsHard : m.starsNorm;
       smap[cfg.epId] = Math.max(smap[cfg.epId] || 0, stars);
-      if (cfg.epId === 'ch1_e4') m.stats.ch1Clear = 1;
+      if (cfg.epId === 'ch1_e4') {
+        m.stats.ch1Clear = 1;
+        var seraSt = m.heroes && m.heroes.seraphima;
+        if (seraSt && !seraSt.unlocked) {
+          seraSt.unlocked = true;
+          seraSt.stars = Math.max(2, seraSt.stars || 2);
+          seraSt.lv = Math.max(seraSt.lv || 1, Math.min(FCL.CONFIG.MAX_LEVEL, Math.max(3, m.playerLv || 1)));
+          if (m.squad && m.squad.length < 4 && m.squad.indexOf('seraphima') === -1) m.squad.push('seraphima');
+          grantedHeroName = 'СЕРАФИМА';
+        }
+      }
       if (cfg.epId === 'ch2_e4') m.stats.ch2Clear = 1;
       if (cfg.epId === 'ch4_e4') m.stats.ch4Clear = 1;
       if (cfg.epId === 'ch5_e4') m.stats.ch5Clear = 1;
       if (cfg.epId === 'ch6_e4') m.stats.ch6Clear = 1;
     }
+    var wagerWon = false;
+    var wagerApexGot = 0;
     if (cfg.mode === 'arena') {
       m.arenaPts = (m.arenaPts || 0) + (cfg.arenaPts || 35);
       m.arenaStreak = (m.arenaStreak || 0) + 1;
       m.arenaBestStreak = Math.max(m.arenaBestStreak || 0, m.arenaStreak);
       m.stats.arenaWins = (m.stats.arenaWins || 0) + 1;
+      if (cfg.arenaWager) {
+        wagerWon = true;
+        m.stats.wagerWins = (m.stats.wagerWins || 0) + 1;
+        if (cfg.wagerApexShards && cfg.wagerApexShards > 0 && m.heroes && m.heroes.aurelion_apex) {
+          m.heroes.aurelion_apex.shards = (m.heroes.aurelion_apex.shards || 0) + cfg.wagerApexShards;
+          wagerApexGot = cfg.wagerApexShards;
+        }
+      }
     }
     if (cfg.mode === 'tower' && cfg.towerFloor) {
       m.towerBest = Math.max(m.towerBest || 0, cfg.towerFloor);
@@ -1624,7 +1676,7 @@ Object.assign(FCL.UI, {
     if (starEss > 0) m.starEssence = (m.starEssence || 0) + starEss;
     if (pactPityBonus > 0) m.mythicPity = Math.min(29, (m.mythicPity || 0) + pactPityBonus);
     FCL.STATE.save();
-    return { gold: gold, smeltedGold: smeltedGold, sparks: sparks, seals: seals, starEssence: starEss, pactCnt: pactCnt, pactGoldPct: pactGoldPct, pactPityBonus: pactPityBonus, styleRank: styleRank, styleIdx: styleIdx, styleLootPct: stylePct, manualStyleBonus: manualStyleBonus, styleHuntStreak: styleHuntStreak, styleChestOpened: styleChestOpened, dailyOrderReward: dailyOrderReward, matsGot: matsGot, shardTxt: shardTxt, heroXp: heroXp, cardDrop: cardDrop, luckBonusPct: totLootPct };
+    return { gold: gold, grantedHeroName: grantedHeroName, wagerWon: wagerWon, wagerApexGot: wagerApexGot, smeltedGold: smeltedGold, sparks: sparks, seals: seals, starEssence: starEss, pactCnt: pactCnt, pactGoldPct: pactGoldPct, pactPityBonus: pactPityBonus, styleRank: styleRank, styleIdx: styleIdx, styleLootPct: stylePct, manualStyleBonus: manualStyleBonus, styleHuntStreak: styleHuntStreak, styleChestOpened: styleChestOpened, dailyOrderReward: dailyOrderReward, matsGot: matsGot, shardTxt: shardTxt, heroXp: heroXp, cardDrop: cardDrop, luckBonusPct: totLootPct };
   },
 
   buildDefeatDiagnosis(cfg, res) {
@@ -1757,6 +1809,18 @@ Object.assign(FCL.UI, {
       if (FCL.CONFIG.ASSETS[cKey]) { crestEl.src = FCL.CONFIG.ASSETS[cKey]; crestEl.style.display = 'block'; }
     }
     if (FCL.AUDIO && FCL.AUDIO.setMode) FCL.AUDIO.setMode((res && res.win) ? 'victory' : 'hub');
+    if (res && res.win && cfg && cfg.mode === 'arena' && cfg.arenaWager && FCL.AUDIO && FCL.AUDIO.wagerWin) FCL.AUDIO.wagerWin();
+    if (FCL.MENTOR && FCL.MENTOR.react) {
+      if (res && res.win) {
+        if (cfg && cfg.mode === 'arena' && cfg.arenaWager) FCL.MENTOR.react('wagerWin');
+        else if (cfg && cfg.mode === 'arena' && (FCL.STATE.meta.arenaStreak || 0) >= 2) FCL.MENTOR.react('arenaStreak');
+        else FCL.MENTOR.react('victory');
+      } else if (cfg && cfg.mode === 'arena') {
+        FCL.MENTOR.react(cfg.arenaWager ? 'wagerLoss' : 'arenaLoss');
+      } else {
+        FCL.MENTOR.react('defeat');
+      }
+    }
 
     if (FCL.STATE.recordBattleMetrics) FCL.STATE.recordBattleMetrics(res);
     this.renderBattleAnalytics(res && res.stats);
@@ -1767,6 +1831,9 @@ Object.assign(FCL.UI, {
       var dummyRec = (cfg.mode === 'dummy' && FCL.STATE.recordDummyDmg) ? FCL.STATE.recordDummyDmg(res.dummyDmg || 0) : null;
       var riftRec = (cfg.mode === 'rift' && FCL.STATE.recordRiftRun) ? FCL.STATE.recordRiftRun(res.riftWaves || 0) : null;
       var loot = this.grantBattleRewards(cfg, res.stars, res);
+      if (loot && loot.grantedHeroName && FCL.MENTOR && FCL.MENTOR.react) {
+        FCL.MENTOR.react('victory', { tag: 'НОВЫЙ БОЕЦ', text: 'Серафима встала в строй. Её свет удержит отряд в Ледяной Цитадели.' });
+      }
       var xpWrap = document.getElementById('res-xp-wrap');
       if (xpWrap && loot.heroXp && loot.heroXp.length) {
         xpWrap.style.display = 'flex';
@@ -1821,11 +1888,14 @@ Object.assign(FCL.UI, {
           '<div class="rl-pill green">' + FCL.ICONS.get('sparks', 'ico-xs') + ' +' + loot.sparks + '</div>' +
           (loot.seals ? '<div class="rl-pill cyan">' + FCL.ICONS.get('seals', 'ico-xs') + ' +' + loot.seals + '</div>' : '') +
           (loot.matsGot.length ? '<div class="rl-pill">' + loot.matsGot.join(' ') + '</div>' : '') +
+          (loot.grantedHeroName ? '<div class="rl-pill gold is-smelt-pill">' + FCL.ICONS.get('star', 'ico-xs') + ' НОВЫЙ ГЕРОЙ: ' + loot.grantedHeroName + '!</div>' : '') +
           (loot.smeltedGold ? '<div class="rl-pill gold is-smelt-pill">' + FCL.ICONS.get('anvil', 'ico-xs') + ' ВЫПЛАВКА +' + loot.smeltedGold + '</div>' : '') +
           (loot.starEssence ? '<div class="rl-pill star-ess">' + FCL.ICONS.get('star_essence', 'ico-xs') + ' +' + loot.starEssence + ' Зв. Эсс.</div>' : '') +
           (loot.dailyOrderReward ? '<div class="rl-pill is-daily-order">' + FCL.ICONS.get('ember', 'ico-xs') + ' ЗАКАЗ ДНЯ ВЫПОЛНЕН! +' + loot.dailyOrderReward.starEss + ' Зв. Эсс.</div>' : '') +
           (loot.styleChestOpened ? '<div class="rl-pill is-style-chest">' + FCL.ICONS.get('star', 'ico-xs') + ' СУНДУК МАСТЕРА СТИЛЯ! +2 Зв. Эсс. • +500 Зол.</div>' : (loot.manualStyleBonus ? '<div class="rl-pill is-style-chest">' + FCL.ICONS.get('star', 'ico-xs') + ' ОХОТА S+: ' + loot.styleHuntStreak + '/3</div>' : '')) +
           (loot.pactCnt ? '<div class="rl-pill is-pact-pill">ПАКТ ×' + loot.pactCnt + ' +' + loot.pactGoldPct + '%' + (loot.pactPityBonus ? (' • +' + loot.pactPityBonus + ' ПРИЗМА') : '') + '</div>' : '') +
+          (loot.wagerWon ? '<div class="rl-pill is-wager-win">' + FCL.ICONS.get('ember', 'ico-xs') + ' СТАВКА ЧЕСТИ ×2 ВЗЯТА!</div>' : '') +
+          (loot.wagerApexGot ? '<div class="rl-pill is-apex-sh">' + FCL.ICONS.get('star', 'ico-xs') + ' АУРЕЛИОН ×' + loot.wagerApexGot + '</div>' : '') +
           (loot.shardTxt ? '<div class="rl-pill pink">' + FCL.ICONS.get('dna', 'ico-xs') + ' ' + loot.shardTxt + '</div>' : '') +
           cdHtml;
       }
@@ -1863,7 +1933,7 @@ Object.assign(FCL.UI, {
       FCL.STATE.meta.sparks += 60;
       FCL.STATE.meta.gold += 50;
       FCL.STATE.save();
-      if (cfg.mode === 'arena') { FCL.STATE.meta.arenaStreak = 0; FCL.STATE.save(); }
+      if (cfg.mode === 'arena') { FCL.STATE.meta.arenaStreak = 0; FCL.STATE.meta.arenaWager = false; FCL.STATE.save(); }
       modal.classList.remove('is-win');
       var xpW2 = document.getElementById('res-xp-wrap'); if (xpW2) xpW2.style.display = 'none';
       var stEl2 = document.getElementById('res-stats');
@@ -1872,7 +1942,7 @@ Object.assign(FCL.UI, {
         stEl2.style.display = 'flex';
         stEl2.innerHTML =
           '<div class="res-diag">' +
-            '<div class="rd-tag">ДИАГНОЗ БОЯ</div>' +
+            '<div class="rd-tag">' + ((cfg && cfg.arenaWager) ? 'СТАВКА ЧЕСТИ СГОРЕЛА • СЕРИЯ 0' : 'ДИАГНОЗ БОЯ') + '</div>' +
             '<div class="rd-text">' + diag.text + '</div>' +
             '<button type="button" class="cbtn cbtn-gold rd-btn" id="btn-res-diag-go">' + diag.btnLabel + '</button>' +
           '</div>';
@@ -2190,7 +2260,7 @@ Object.assign(FCL.UI, {
       btn.className = 'rb-opt' + (bl.cursed ? ' is-cursed' : '');
       btn.style.borderColor = bl.col;
       btn.innerHTML =
-        (bl.cursed ? '<span class="rb-cursed-tag">☠ ПРОКЛЯТЫЙ ДАР</span>' : '') +
+        (bl.cursed ? '<span class="rb-cursed-tag">' + FCL.ICONS.get('skull', 'ico-xs') + ' ПРОКЛЯТЫЙ ДАР</span>' : '') +
         '<div class="rb-ico">' + FCL.ICONS.get(bl.ico || 'anvil', 'ico-lg') + '</div>' +
         '<div class="rb-name" style="color:' + bl.col + '">' + bl.name + '</div>' +
         '<div class="rb-desc">' + bl.desc + '</div>';

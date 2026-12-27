@@ -260,6 +260,7 @@ FCL.AUDIO = {
   },
 
   preloadSfx() {
+    if (typeof fetch !== 'function') return;
     var self = this;
     var files = (FCL.CONFIG && FCL.CONFIG.SFX_FILES) || {};
     Object.keys(files).forEach(function(k) {
@@ -413,7 +414,18 @@ FCL.AUDIO = {
   vfxSfx(vfx, pan) {
     if (!this.canPlay('vfx_' + vfx, 75)) return;
     var p = pan || 0;
-    if (vfx === 'frostbolt' || vfx === 'blizzard') {
+    if (vfx === 'backstab_blink' || vfx === 'blade_rain') {
+      this.ironRing(680, 0.16, 0.085, 0, p, 0.30);
+      this.noise(0.14, 2400, 620, 0.11, 0, false, { pan: p, rev: 0.26 });
+    } else if (vfx === 'chain_pull') {
+      this.ironRing(380, 0.22, 0.095, 0, p, 0.32);
+      this.ironRing(540, 0.18, 0.075, 0.06, p, 0.28);
+      this.subDrop(110, 48, 0.24, 0.18, 0.04, p);
+    } else if (vfx === 'orbital_rift' || vfx === 'elemental_vortex') {
+      this.subDrop(148, 38, 0.42, 0.24, 0, p);
+      this.ironRing(620, 0.30, 0.085, 0.04, p, 0.50);
+      this.noise(0.28, 1800, 260, 0.12, 0.02, false, { pan: p, rev: 0.44 });
+    } else if (vfx === 'frostbolt' || vfx === 'blizzard' || vfx === 'ice_pillars') {
       this.ironRing(780, 0.24, 0.075, 0, p, 0.46);
       this.noise(0.22, 2600, 900, 0.10, 0, false, { pan: p, rev: 0.34 });
     } else if (vfx === 'fireball' || vfx === 'meteor' || vfx === 'bomb') {
@@ -936,7 +948,7 @@ FCL.AUDIO = {
       try { this.bgmBus.gain.value = this.bgmOn ? +(0.52 * (typeof this.bgmVol === 'number' ? this.bgmVol : 0.75)).toFixed(3) : 0; } catch (e) {}
     }
     if (!this.bgmOn || typeof Audio === 'undefined') {
-      if (this._bgmFadeIv) { clearInterval(this._bgmFadeIv); this._bgmFadeIv = null; }
+      if (this._bgmFadeIv) { cancelAnimationFrame(this._bgmFadeIv); this._bgmFadeIv = null; }
       if (this._bgmActiveEl) { try { this._bgmActiveEl.pause(); } catch (e) {} this._bgmActiveEl = null; this._bgmActiveMode = null; }
       return;
     }
@@ -972,26 +984,28 @@ FCL.AUDIO = {
       });
     }
     if (this._bgmFadeIv) {
-      clearInterval(this._bgmFadeIv);
+      cancelAnimationFrame(this._bgmFadeIv);
       this._bgmFadeIv = null;
       if (this._bgmPrevEl && this._bgmPrevEl !== el) {
         try { this._bgmPrevEl.pause(); this._bgmPrevEl.volume = 0; } catch (e) {}
       }
     }
     this._bgmPrevEl = prev;
-    var step = 0;
-    this._bgmFadeIv = setInterval(function() {
-      step++;
-      var k = Math.min(1, step / 12);
+    var fadeT0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    function stepFade(nowTs) {
+      var k = Math.min(1, Math.max(0, (nowTs - fadeT0) / 720));
       var tgtVol = (self._bgmBaseVol || 0.24) * (self._bgmDuckMult || 1.0);
       if (prev && prev !== el) { try { prev.volume = Math.max(0, (1 - k) * tgtVol); } catch (e) {} }
       if (self._bgmActiveEl === el && self.bgmOn) { try { el.volume = Math.min(tgtVol, k * tgtVol); } catch (e) {} }
       if (k >= 1) {
         if (prev && prev !== el) { try { prev.pause(); } catch (e) {} }
-        if (self._bgmFadeIv) { clearInterval(self._bgmFadeIv); self._bgmFadeIv = null; }
+        self._bgmFadeIv = null;
         self._bgmPrevEl = null;
+        return;
       }
-    }, 60);
+      self._bgmFadeIv = requestAnimationFrame(stepFade);
+    }
+    this._bgmFadeIv = requestAnimationFrame(stepFade);
   },
 
   setBiome(b) { this.bgmBiome = b || 'bg_lava'; },

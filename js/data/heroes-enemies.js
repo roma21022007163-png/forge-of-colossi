@@ -48,8 +48,8 @@ Object.assign(FCL.CONFIG, {
   // 10 Playable Fighters (6 Heroes + 4 Unlockable Bosses/Villains!)
   HEROES: [
     {
-      id: 'bastion', name: 'БАСТИОН', title: 'Страж Наковальни', cls: 'steel',
-      asset: 'tank', role: 'Танк • Провокация и Пролом', starter: true, startStars: 2, unlockShards: 10, unlockPoints: 0,
+      id: 'bastion', name: 'БАСТИОН', title: 'Страж Наковальни', cls: 'steel', coalition: 'earth',
+      asset: 'tank', role: 'Танк • Провокация и Пролом', starter: true, startStars: 2, unlockShards: 30, unlockPoints: 0,
       baseHp: 940, baseAtk: 135, baseDef: 92, baseSpd: 98, crit: 12,
       comicBg: 'radial-gradient(circle at 50% 45%,#1c78c4 0%,#0b254a 75%)',
       skills: [
@@ -61,8 +61,8 @@ Object.assign(FCL.CONFIG, {
       ]
     },
     {
-      id: 'ragnar', name: 'РАГНАР', title: 'Берсерк Пламени', cls: 'might',
-      asset: 'berserk', role: 'Урон • Горение и Детонация', starter: true, startStars: 2, unlockShards: 10, unlockPoints: 0,
+      id: 'ragnar', name: 'РАГНАР', title: 'Берсерк Пламени', cls: 'might', coalition: 'flame',
+      asset: 'berserk', role: 'Урон • Горение и Детонация', starter: true, startStars: 2, unlockShards: 30, unlockPoints: 0,
       baseHp: 760, baseAtk: 192, baseDef: 62, baseSpd: 108, crit: 22,
       comicBg: 'radial-gradient(circle at 50% 45%,#d9321c 0%,#4f0912 75%)',
       skills: [
@@ -74,34 +74,34 @@ Object.assign(FCL.CONFIG, {
       ]
     },
     {
-      id: 'iskra', name: 'ИСКРА', title: 'Маг Шторма и Льда', cls: 'spirit',
-      asset: 'mage', role: 'Маг • Контроль и Заморозка', starter: true, startStars: 2, unlockShards: 10, unlockPoints: 0,
+      id: 'iskra', name: 'ИСКРА', title: 'Маг Шторма и Льда', cls: 'spirit', coalition: 'frost',
+      asset: 'mage', role: 'Маг • Контроль и Заморозка', starter: true, startStars: 2, unlockShards: 30, unlockPoints: 0,
       baseHp: 690, baseAtk: 178, baseDef: 58, baseSpd: 114, crit: 18,
       comicBg: 'radial-gradient(circle at 50% 45%,#1290e6 0%,#0b1a4d 75%)',
       skills: [
         { id: 'i1', vfx: 'frostbolt', short: 'Урон + Лёд', name: 'Искра Холода', ico: '', cd: 0, target: 'enemy', mult: 1.05, apply: { id: 'freeze', dur: 2, chance: 0.70 }, mats: ['frost','rune'], desc: 'Ледяной разряд. Шанс 70% наложить Заморозку (-30% скорости хода).' },
         { id: 'i2', vfx: 'blizzard', short: 'Всем • Лёд', name: 'Цепная Молния', ico: '', cd: 2, target: 'all_enemies', mult: 1.02, comboDetonate: 'freeze', comboMult: 1.60, comboWord: 'ШОК!', mats: ['frost','ember'], desc: 'Бьёт всех врагов током. КОМБО по Заморозке: +60% урона и срез 30% шкалы хода!' },
         { id: 'i3', vfx: 'lightning', short: 'Метка -35%ход', name: 'Печать Бури', ico: '', cd: 3, target: 'enemy', mult: 1.45, apply: { id: 'mark', dur: 2, chance: 1.0 }, tmDrain: 0.35, mats: ['rune','frost'], desc: 'Сильный удар, 100% Метка на 2 хода и откат Шкалы Хода врага на 35%.' },
-        { id: 'i4', name: 'Резонанс Маны', ico: '', passive: true, unlockStar: 2, mats: ['rune','essence'], desc: 'ПАССИВКА: В начале битвы даёт всему отряду +18% Шкалы Хода.' },
+        { id: 'i4', name: 'Отклик Маны', ico: '', passive: true, unlockStar: 2, mats: ['rune','essence'], desc: 'ПАССИВКА: В начале битвы даёт всему отряду +18% Шкалы Хода.' },
         { id: 'i5', vfx: 'storm', short: 'УЛЬТА • Всем', name: 'ГРОЗА ЦИТАДЕЛИ', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 1.65, timedRing: true, apply: { id: 'freeze', dur: 2, chance: 0.85 }, mats: ['core','essence'], desc: 'УЛЬТА: Шквал молний по всей арене с высоким шансом Заморозки.' }
       ]
     },
     {
-      id: 'valkyrie', name: 'ВАЛЬКИРИЯ', title: 'Небесное Копьё', cls: 'agility',
-      asset: 'valkyrie', role: 'Убийца • Скорость и Метка', starter: false, startStars: 2, unlockShards: 10, unlockPoints: 30,
+      id: 'valkyrie', name: 'ВАЛЬКИРИЯ', title: 'Небесное Копьё', cls: 'agility', coalition: 'storm',
+      asset: 'valkyrie', role: 'Убийца • Скорость и Метка', starter: false, startStars: 2, unlockShards: 30, unlockPoints: 0,
       baseHp: 710, baseAtk: 196, baseDef: 60, baseSpd: 126, crit: 28,
       comicBg: 'radial-gradient(circle at 50% 45%,#f2a81d 0%,#542505 75%)',
       skills: [
         { id: 'v1', vfx: 'spear', short: 'Урон + Метка', name: 'Выпад Копьём', ico: '', cd: 0, target: 'enemy', mult: 1.08, apply: { id: 'mark', dur: 2, chance: 0.75 }, mats: ['ingot','rune'], desc: 'Быстрый укол с шансом 75% повесить Метку (+25% крита по цели).' },
-        { id: 'v2', vfx: 'spear', short: 'Урон • Метка', name: 'Крылатая Казнь', ico: '', cd: 2, target: 'enemy', mult: 1.60, comboDetonate: 'mark', comboMult: 1.70, comboWord: 'КАЗНЬ!', mats: ['rune','core'], desc: 'Смертельный удар. КОМБО по Метке: +70% урона и +50% Шкалы Хода при крите!' },
+        { id: 'v2', vfx: 'backstab_blink', short: 'Урон • Метка', name: 'Крылатая Казнь', ico: '', cd: 2, target: 'enemy', mult: 1.60, comboDetonate: 'mark', comboMult: 1.70, comboWord: 'КАЗНЬ!', mats: ['rune','core'], desc: 'Смертельный удар. КОМБО по Метке: +70% урона и +50% Шкалы Хода при крите!' },
         { id: 'v3', short: 'Отряд +30%ход', name: 'Клич Вальгаллы', ico: '', cd: 3, target: 'all_allies', tmBoost: 0.30, applyAllies: { id: 'atkUp', dur: 2 }, mats: ['rune','ember'], desc: 'Ускоряет весь отряд на +30% Шкалы Хода и даёт Ярость +30% на 2 хода.' },
         { id: 'v4', name: 'Полёт Сокола', ico: '', passive: true, unlockStar: 2, mats: ['ingot','core'], desc: 'ПАССИВКА: +15 к Скорости и +12% шанса крита в первом раунде каждого этапа.' },
         { id: 'v5', vfx: 'spear', short: 'УЛЬТА • Сквозь броню', name: 'КОПЬЁ РАССВЕТА', ico: '', cd: 4, unlockStar: 3, target: 'enemy', mult: 2.45, timedRing: true, ignoreDef: true, mats: ['core','rune'], desc: 'УЛЬТА: Игнорирует броню цели и пробивает любые щиты!' }
       ]
     },
     {
-      id: 'seraphima', name: 'СЕРАФИМА', title: 'Жрица Света', cls: 'spirit',
-      asset: 'priestess', role: 'Поддержка • Лечение и Очищение', starter: true, startStars: 2, unlockShards: 10, unlockPoints: 45,
+      id: 'seraphima', name: 'СЕРАФИМА', title: 'Жрица Света', cls: 'spirit', coalition: 'earth',
+      asset: 'priestess', role: 'Поддержка • Лечение и Очищение', starter: false, startStars: 2, unlockShards: 30, unlockPoints: 0, storyGrantEp: 'ch1_e4',
       baseHp: 820, baseAtk: 142, baseDef: 74, baseSpd: 110, crit: 12,
       comicBg: 'radial-gradient(circle at 50% 45%,#36d6a8 0%,#0b3b3d 75%)',
       skills: [
@@ -113,8 +113,8 @@ Object.assign(FCL.CONFIG, {
       ]
     },
     {
-      id: 'alchemist', name: 'АЛХИМИК', title: 'Мастер Кислоты', cls: 'tech',
-      asset: 'alchemist', role: 'Алхимия • Яд и Взрывные колбы', starter: false, startStars: 2, unlockShards: 12, unlockPoints: 60,
+      id: 'alchemist', name: 'АЛХИМИК', title: 'Мастер Кислоты', cls: 'tech', coalition: 'storm',
+      asset: 'alchemist', role: 'Алхимия • Яд и Взрывные колбы', starter: false, startStars: 2, unlockShards: 30, unlockPoints: 0,
       baseHp: 740, baseAtk: 175, baseDef: 66, baseSpd: 112, crit: 18,
       comicBg: 'radial-gradient(circle at 50% 45%,#28b85c 0%,#152b16 75%)',
       skills: [
@@ -126,8 +126,8 @@ Object.assign(FCL.CONFIG, {
       ]
     },
     {
-      id: 'goblin_pyro', name: 'ПОДЖИГАТЕЛЬ', title: 'Диверсант Гоблинов', cls: 'agility',
-      asset: 'hero_goblin', role: 'Боец-Злодей • Гранаты и Горение', starter: false, startStars: 2, unlockShards: 15, unlockPoints: 80,
+      id: 'goblin_pyro', name: 'ПОДЖИГАТЕЛЬ', title: 'Диверсант Гоблинов', cls: 'agility', coalition: 'flame',
+      asset: 'hero_goblin', role: 'Боец-Злодей • Гранаты и Горение', starter: false, startStars: 2, unlockShards: 30, unlockPoints: 0,
       baseHp: 700, baseAtk: 188, baseDef: 55, baseSpd: 122, crit: 25,
       comicBg: 'radial-gradient(circle at 50% 45%,#d96612 0%,#3d100a 75%)',
       skills: [
@@ -139,8 +139,8 @@ Object.assign(FCL.CONFIG, {
       ]
     },
     {
-      id: 'lord_lava', name: 'ЛОРД ЛАВЫ', title: 'Колосс Главы 1', cls: 'might', isBossHero: true,
-      asset: 'hero_lava', role: 'Колосс • Магма и Сокрушение', starter: false, startStars: 3, unlockShards: 25, unlockPoints: 140,
+      id: 'lord_lava', name: 'ЛОРД ЛАВЫ', title: 'Колосс Главы 1', cls: 'might', coalition: 'flame',
+      asset: 'hero_lava', role: 'Колосс • Магма и Сокрушение', isBossHero: true, starter: false, startStars: 3, unlockShards: 60, unlockPoints: 0, storyLockEp: 'ch1_e4', storyLockLabel: 'Победи Лорда Лавы (Глава 1)',
       baseHp: 1120, baseAtk: 215, baseDef: 88, baseSpd: 96, crit: 20,
       comicBg: 'radial-gradient(circle at 50% 45%,#ff5200 0%,#360708 75%)',
       skills: [
@@ -152,34 +152,34 @@ Object.assign(FCL.CONFIG, {
       ]
     },
     {
-      id: 'cryo_colossus', name: 'КРИО-КОЛОСС', title: 'Колосс Главы 2', cls: 'steel', isBossHero: true,
-      asset: 'hero_cryo', role: 'Колосс • Вечная Мерзлота', starter: false, startStars: 3, unlockShards: 30, unlockPoints: 170,
+      id: 'cryo_colossus', name: 'КРИО-КОЛОСС', title: 'Колосс Главы 2', cls: 'steel', coalition: 'frost',
+      asset: 'hero_cryo', role: 'Колосс • Вечная Мерзлота', isBossHero: true, starter: false, startStars: 3, unlockShards: 60, unlockPoints: 0, storyLockEp: 'ch2_e4', storyLockLabel: 'Победи Крио-Колосса (Глава 2)',
       baseHp: 1180, baseAtk: 185, baseDef: 105, baseSpd: 94, crit: 15,
       comicBg: 'radial-gradient(circle at 50% 45%,#1cc4ff 0%,#081f3b 75%)',
       skills: [
         { id: 'c1', vfx: 'frostbolt', short: 'Урон + Лёд', name: 'Ледяная Глыба', ico: '', cd: 0, target: 'enemy', mult: 1.10, apply: { id: 'freeze', dur: 2, chance: 0.85 }, mats: ['frost','core'], desc: 'Бьёт льдом с шансом 85% Заморозки.' },
-        { id: 'c2', vfx: 'blizzard', short: 'Всем • Лёд', name: 'Снежный Буран', ico: '', cd: 3, target: 'all_enemies', mult: 1.15, comboDetonate: 'freeze', comboMult: 1.65, comboWord: 'КОЛАПС!', apply: { id: 'freeze', dur: 2, chance: 0.70 }, mats: ['frost','core'], desc: 'Массовый удар морозом. КОМБО по Заморозке: +65% урона и Оглушение!' },
+        { id: 'c2', vfx: 'ice_pillars', short: 'Всем • Лёд', name: 'Снежный Буран', ico: '', cd: 3, target: 'all_enemies', mult: 1.15, comboDetonate: 'freeze', comboMult: 1.65, comboWord: 'КОЛАПС!', apply: { id: 'freeze', dur: 2, chance: 0.70 }, mats: ['frost','core'], desc: 'Массовый удар морозом. КОМБО по Заморозке: +65% урона и Оглушение!' },
         { id: 'c3', short: 'Щит отряду 26%', name: 'Крио-Барьер', ico: '', cd: 3, target: 'all_allies', teamShieldPct: 0.26, applyAllies: { id: 'defUp', dur: 2 }, mats: ['frost','ingot'], desc: 'Укрывает весь отряд ледяным щитом 26% HP и Бронёй на 2 хода.' },
         { id: 'c4', name: 'Стужа Веков', ico: '', passive: true, unlockStar: 2, mats: ['frost','rune'], desc: 'ПАССИВКА: В начале битвы замедляет всех врагов на 20% Шкалы Хода.' },
-        { id: 'c5', vfx: 'blizzard', short: 'УЛЬТА • Всем', name: 'АБСОЛЮТНЫЙ НОЛЬ', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 1.80, timedRing: true, apply: { id: 'stun', dur: 1, chance: 0.75 }, mats: ['core','frost'], desc: 'УЛЬТА: Замораживает всю арену с шансом Оглушения 75%!' }
+        { id: 'c5', vfx: 'ice_pillars', short: 'УЛЬТА • Всем', name: 'АБСОЛЮТНЫЙ НОЛЬ', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 1.80, timedRing: true, apply: { id: 'stun', dur: 1, chance: 0.75 }, mats: ['core','frost'], desc: 'УЛЬТА: Замораживает всю арену с шансом Оглушения 75%!' }
       ]
     },
     {
-      id: 'void_lord', name: 'ЛОРД БЕЗДНЫ', title: 'Колосс Главы 4', cls: 'tech', isBossHero: true,
-      asset: 'hero_void', role: 'Колосс • Проклятия и Хаос', starter: false, startStars: 3, unlockShards: 40, unlockPoints: 210,
+      id: 'void_lord', name: 'ЛОРД БЕЗДНЫ', title: 'Колосс Главы 4', cls: 'tech', coalition: 'storm',
+      asset: 'hero_void', role: 'Колосс • Проклятия и Хаос', isBossHero: true, starter: false, startStars: 3, unlockShards: 60, unlockPoints: 0, storyLockEp: 'ch4_e4', storyLockLabel: 'Победи Лорда Бездны (Глава 4)',
       baseHp: 1050, baseAtk: 228, baseDef: 82, baseSpd: 118, crit: 26,
       comicBg: 'radial-gradient(circle at 50% 45%,#a832ff 0%,#1a0633 75%)',
       skills: [
         { id: 'vl1', vfx: 'voidorb', short: 'Урон + Пролом', name: 'Клинок Пустоты', ico: '', cd: 0, target: 'enemy', mult: 1.18, apply: { id: 'break', dur: 2, chance: 0.80 }, mats: ['essence','core'], desc: 'Тёмный удар с 80% шансом Пролома брони.' },
-        { id: 'vl2', vfx: 'voidwave', short: 'Всем • Пролом', name: 'Разлом Бездны', ico: '', cd: 2, target: 'all_enemies', mult: 1.25, comboDetonate: 'break', comboMult: 1.65, comboWord: 'АННИГИЛЯЦИЯ!', tmDrain: 0.25, mats: ['essence','core'], desc: 'Урон всем и откат хода. КОМБО по Пролому: +65% урона!' },
+        { id: 'vl2', vfx: 'orbital_rift', short: 'Всем • Пролом', name: 'Разлом Бездны', ico: '', cd: 2, target: 'all_enemies', mult: 1.25, comboDetonate: 'break', comboMult: 1.65, comboWord: 'АННИГИЛЯЦИЯ!', tmDrain: 0.25, mats: ['essence','core'], desc: 'Урон всем и откат хода. КОМБО по Пролому: +65% урона!' },
         { id: 'vl3', vfx: 'voidorb', short: 'Яд + Вампиризм', name: 'Высасывание Душ', ico: '', cd: 3, target: 'enemy', mult: 1.85, healSelfPct: 0.30, apply: { id: 'poison', dur: 3, chance: 1.0 }, mats: ['essence','rune'], desc: 'Мощный удар, 100% Яд на 3 хода и самоисцеление на 30% HP.' },
         { id: 'vl4', name: 'Владыка Разлома', ico: '', passive: true, unlockStar: 2, mats: ['essence','core'], desc: 'ПАССИВКА: +15% крита и +15% урона всему отряду против боссов.' },
-        { id: 'vl5', vfx: 'voidwave', short: 'УЛЬТА • Сквозь броню', name: 'КОНЕЦ ВРЕМЁН', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 2.05, timedRing: true, ignoreDef: true, mats: ['core','essence'], desc: 'УЛЬТА: Игнорирует броню всех врагов и наносит сокрушительный урон Бездны!' }
+        { id: 'vl5', vfx: 'orbital_rift', short: 'УЛЬТА • Сквозь броню', name: 'КОНЕЦ ВРЕМЁН', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 2.05, timedRing: true, ignoreDef: true, mats: ['core','essence'], desc: 'УЛЬТА: Игнорирует броню всех врагов и наносит сокрушительный урон Бездны!' }
       ]
     },
     {
-      id: 'ash_dragon', name: 'ПЕПЕЛЬНЫЙ ДРАКОН', title: 'Повелитель Пиков', cls: 'agility',
-      asset: 'hero_dragon', role: 'БОСС • Добивание и Сферы Пламени', isBossHero: true, starter: false, startStars: 2, unlockShards: 18, unlockPoints: 110,
+      id: 'ash_dragon', name: 'ПЕПЕЛЬНЫЙ ДРАКОН', title: 'Повелитель Пиков', cls: 'agility', coalition: 'flame',
+      asset: 'hero_dragon', role: 'БОСС • Добивание и Сферы Пламени', isBossHero: true, starter: false, startStars: 2, unlockShards: 45, unlockPoints: 0, storyLockEp: 'ch3_e4', storyLockLabel: 'Победи Пепельного Дракона (Глава 3)',
       baseHp: 870, baseAtk: 214, baseDef: 72, baseSpd: 118, crit: 26,
       comicBg: 'radial-gradient(circle at 50% 45%,#ff9e24 0%,#5c1208 75%)',
       skills: [
@@ -191,8 +191,8 @@ Object.assign(FCL.CONFIG, {
       ]
     },
     {
-      id: 'prime_colossus', name: 'ПЕРВОКОЛОСС', title: 'Сердце Первого Горна', cls: 'steel', isBossHero: true,
-      asset: 'hero_prime', role: 'КОЛОСС • Щиты, Очищение и Суд Горна', starter: false, startStars: 3, unlockShards: 45, unlockPoints: 240,
+      id: 'prime_colossus', name: 'ПЕРВОКОЛОСС', title: 'Сердце Первого Горна', cls: 'steel', coalition: 'earth',
+      asset: 'hero_prime', role: 'КОЛОСС • Щиты, Очищение и Суд Горна', isBossHero: true, starter: false, startStars: 3, unlockShards: 60, unlockPoints: 0, storyLockEp: 'ch5_e4', storyLockLabel: 'Победи Первоколосса (Глава 5)',
       baseHp: 1120, baseAtk: 232, baseDef: 96, baseSpd: 116, crit: 24,
       comicBg: 'radial-gradient(circle at 50% 45%,#ffd84a 0%,#361606 75%)',
       skills: [
@@ -204,34 +204,34 @@ Object.assign(FCL.CONFIG, {
       ]
     },
     {
-      id: 'astral_architect', name: 'АРХИТЕКТОР', title: 'Зодчий Разлома', cls: 'tech', isBossHero: true,
-      asset: 'hero_astral', role: 'МИФИК • Астральный Контроль, Сферы и Пробой', starter: false, startStars: 3, unlockShards: 50, unlockPoints: 300,
+      id: 'astral_architect', name: 'АРХИТЕКТОР', title: 'Зодчий Разлома', cls: 'tech', coalition: 'storm',
+      asset: 'hero_astral', role: 'МИФИК • Астральный Контроль, Сферы и Пробой', isBossHero: true, starter: false, startStars: 3, unlockShards: 60, unlockPoints: 0, storyLockEp: 'ch6_e4', storyLockLabel: 'Победи Архитектора (Глава 6)',
       baseHp: 1180, baseAtk: 248, baseDef: 102, baseSpd: 124, crit: 26,
       comicBg: 'radial-gradient(circle at 50% 45%,#a44dff 0%,#140826 76%)',
       skills: [
         { id: 'aa1', vfx: 'crescent', short: 'Срез • Метка', name: 'Компас Разлома', ico: '', cd: 0, target: 'enemy', mult: 1.24, ignoreDef: true, apply: { id: 'mark', dur: 2, chance: 0.85 }, mats: ['core','rune'], desc: 'Рассекает пространство в обход брони с 85% шансом Метки на 2 хода.' },
         { id: 'aa2', vfx: 'support', short: 'Щит + Ход + Ярость', name: 'Орбитальный Контур', ico: '', cd: 3, target: 'all_allies', teamShieldPct: 0.25, tmBoost: 0.18, cleanseAll: 1, mats: ['core','essence'], desc: 'Окружает отряд щитом 25% HP, ускоряет ход на +18% и снимает 1 ослабление.' },
-        { id: 'aa3', vfx: 'voidwave', short: 'Всем • Пролом', name: 'Астролябия Бездны', ico: '', cd: 2, target: 'all_enemies', mult: 1.32, apply: { id: 'break', dur: 2, chance: 0.85 }, comboDetonate: 'mark', comboMult: 1.65, comboWord: 'СИНГУЛЯРНОСТЬ!', mats: ['rune','essence'], desc: 'Обрушивает звёздный разлом на всех врагов (85% Пролом). КОМБО по Метке: +65% урона!' },
+        { id: 'aa3', vfx: 'blade_rain', short: 'Всем • Пролом', name: 'Астролябия Бездны', ico: '', cd: 2, target: 'all_enemies', mult: 1.32, apply: { id: 'break', dur: 2, chance: 0.85 }, comboDetonate: 'mark', comboMult: 1.65, comboWord: 'СИНГУЛЯРНОСТЬ!', mats: ['rune','essence'], desc: 'Обрушивает звёздный разлом на всех врагов (85% Пролом). КОМБО по Метке: +65% урона!' },
         { id: 'aa4', name: 'Сердце Астролябии', ico: '', passive: true, unlockStar: 2, mats: ['core','essence'], desc: 'ПАССИВКА: В начале волны даёт себе Щит 16% HP, +12% Ярости Дуэта и +1 заряд Горна!' },
-        { id: 'aa5', vfx: 'voidwave', short: 'УЛЬТА • Сфера', name: 'ЭДИКТ ВЕЧНОСТИ', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 2.38, timedRing: true, ignoreDef: true, spawnOrb: true, comboDetonate: 'break', comboMult: 1.65, comboWord: 'ПЕРЕКОВКА МИРА!', mats: ['core','essence'], desc: 'УЛЬТА: Игнорирует броню, призывает Сферу Бездны и взрывает Пролом (+65% урона)!' }
+        { id: 'aa5', vfx: 'orbital_rift', short: 'УЛЬТА • Сфера', name: 'ЭДИКТ ВЕЧНОСТИ', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 2.38, timedRing: true, ignoreDef: true, spawnOrb: true, comboDetonate: 'break', comboMult: 1.65, comboWord: 'ПЕРЕКОВКА МИРА!', mats: ['core','essence'], desc: 'УЛЬТА: Игнорирует броню, призывает Сферу Бездны и взрывает Пролом (+65% урона)!' }
       ]
     },
     {
-      id: 'vulcan', name: 'ВУЛКАН', title: 'Гладиатор Горна', cls: 'might',
-      asset: 'hero_vulcan', role: 'Разрушитель щитов • Цепи • Накал', starter: false, startStars: 1, unlockShards: 12, unlockPoints: 0,
+      id: 'vulcan', name: 'ВУЛКАН', title: 'Гладиатор Горна', cls: 'might', coalition: 'flame',
+      asset: 'hero_vulcan', role: 'Разрушитель щитов • Цепи • Накал', starter: false, startStars: 1, unlockShards: 45, unlockPoints: 0,
       baseHp: 890, baseAtk: 174, baseDef: 76, baseSpd: 105, crit: 20,
       comicBg: 'radial-gradient(circle at 50% 45%,#d94212 0%,#260a05 78%)',
       skills: [
         { id: 'vu1', vfx: 'melee', short: 'Щит-бой • Накал', name: 'Цепной Разрез', ico: '', cd: 0, target: 'enemy', mult: 1.08, stripShield: true, apply: { id: 'burn', dur: 2, chance: 0.65 }, mats: ['ember','ingot'], desc: 'Рубит врага цепным клинком, срывает Щит и с шансом 65% вешает Горение (2 х.).' },
-        { id: 'vu2', vfx: 'chain', short: 'Пролом • Комбо', name: 'Раскалённый Захват', ico: '', cd: 2, target: 'enemy', mult: 1.42, apply: { id: 'break', dur: 2, chance: 0.85 }, comboDetonate: 'break', comboMult: 1.55, comboWord: 'ВЗРЫВ ЦЕПИ!', mats: ['ember','rune'], desc: 'Тяжёлый захват с Проломом (85%). КОМБО по Пролому: +55% урона!' },
+        { id: 'vu2', vfx: 'chain_pull', short: 'Пролом • Комбо', name: 'Раскалённый Захват', ico: '', cd: 2, target: 'enemy', mult: 1.42, apply: { id: 'break', dur: 2, chance: 0.85 }, comboDetonate: 'break', comboMult: 1.55, comboWord: 'ВЗРЫВ ЦЕПИ!', mats: ['ember','rune'], desc: 'Тяжёлый захват с Проломом (85%). КОМБО по Пролому: +55% урона!' },
         { id: 'vu3', vfx: 'quake', short: 'Всем • Ожог', name: 'Лавовый Вихрь', ico: '', cd: 3, target: 'all_enemies', mult: 1.04, apply: { id: 'burn', dur: 2, chance: 0.78 }, comboDetonate: 'burn', comboMult: 1.55, comboWord: 'ПЛАВКА!', mats: ['ember','core'], desc: 'Круговой удар магмы по всем врагам. КОМБО по Горению: +55% урона!' },
         { id: 'vu4', name: 'Цепи Магмы', ico: '', passive: true, unlockStar: 2, mats: ['ember','core'], desc: 'ПАССИВКА: На старте волны даёт +20 Накала и +14% урона по врагам с Проломом или Щитом.' },
-        { id: 'vu5', vfx: 'meteor', short: 'УЛЬТА • Пробой', name: 'ГНЕВ ТИГЛЯ', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 2.25, timedRing: true, stripShield: true, comboDetonate: 'burn', comboMult: 1.65, comboWord: 'КАЗНЬ ГОРНА!', mats: ['core','essence'], desc: 'УЛЬТА: Срывает вражеские щиты, крушит всех врагов и взрывает Горение (+65%)!' }
+        { id: 'vu5', vfx: 'chain_pull', short: 'УЛЬТА • Пробой', name: 'ГНЕВ ТИГЛЯ', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 2.25, timedRing: true, stripShield: true, comboDetonate: 'burn', comboMult: 1.65, comboWord: 'КАЗНЬ ГОРНА!', mats: ['core','essence'], desc: 'УЛЬТА: Срывает вражеские щиты, крушит всех врагов и взрывает Горение (+65%)!' }
       ]
     },
     {
-      id: 'vector', name: 'ВЕКТОР', title: 'Инженер Шестерён', cls: 'tech',
-      asset: 'hero_vector', role: 'Дрон-добивание • Метка • Ускорение', starter: false, startStars: 1, unlockShards: 12, unlockPoints: 0,
+      id: 'vector', name: 'ВЕКТОР', title: 'Инженер Шестерён', cls: 'tech', coalition: 'storm',
+      asset: 'hero_vector', role: 'Дрон-добивание • Метка • Ускорение', starter: false, startStars: 1, unlockShards: 45, unlockPoints: 0,
       baseHp: 780, baseAtk: 168, baseDef: 68, baseSpd: 118, crit: 22,
       comicBg: 'radial-gradient(circle at 50% 45%,#6e26c4 0%,#140b24 78%)',
       skills: [
@@ -239,40 +239,40 @@ Object.assign(FCL.CONFIG, {
         { id: 've2', vfx: 'drone', short: 'Игнор • Метка', name: 'Залп Дрона', ico: '', cd: 2, target: 'enemy', mult: 1.44, ignoreDef: true, comboDetonate: 'mark', comboMult: 1.60, comboWord: 'ПРИЦЕЛ!', mats: ['rune','core'], desc: 'Дрон бьёт в обход брони! КОМБО по Метке: +60% урона.' },
         { id: 've3', vfx: 'support', short: 'Отряд • +Ход', name: 'Паровая Перегрузка', ico: '', cd: 3, target: 'all_allies', teamShieldPct: 0.14, tmBoost: 0.22, applyAllies: { id: 'atkUp', dur: 2 }, mats: ['ingot','rune'], desc: 'Ускоряет весь отряд на +22% шкалы хода, даёт Щит 14% HP и +30% АТК (2 х.).' },
         { id: 've4', name: 'Механо-Дрон', ico: '', passive: true, unlockStar: 2, mats: ['rune','essence'], desc: 'ПАССИВКА: В начале этапа дрон вешает Метку на врага и даёт Вектору +15% шкалы хода.' },
-        { id: 've5', vfx: 'storm', short: 'УЛЬТА • Разряд', name: 'ОРБИТАЛЬНЫЙ РАЗРЯД', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 2.10, timedRing: true, ignoreDef: true, comboDetonate: 'mark', comboMult: 1.60, comboWord: 'ПЕРЕГРУЗКА!', mats: ['core','essence'], desc: 'УЛЬТА: Игнорирует броню всех врагов и взрывает Метку (+60% урона)!' }
+        { id: 've5', vfx: 'orbital_rift', short: 'УЛЬТА • Разряд', name: 'ОРБИТАЛЬНЫЙ РАЗРЯД', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 2.10, timedRing: true, ignoreDef: true, comboDetonate: 'mark', comboMult: 1.60, comboWord: 'ПЕРЕГРУЗКА!', mats: ['core','essence'], desc: 'УЛЬТА: Игнорирует броню всех врагов и взрывает Метку (+60% урона)!' }
       ]
     },
     {
-      id: 'selena', name: 'СЕЛЕНА', title: 'Оракул Затмения', cls: 'spirit',
-      asset: 'hero_selena', role: 'Контроль хода • Щиты • Рассеивание', starter: false, startStars: 1, unlockShards: 12, unlockPoints: 0,
+      id: 'selena', name: 'СЕЛЕНА', title: 'Оракул Затмения', cls: 'spirit', coalition: 'frost',
+      asset: 'hero_selena', role: 'Контроль хода • Щиты • Рассеивание', starter: false, startStars: 1, unlockShards: 45, unlockPoints: 0,
       baseHp: 820, baseAtk: 154, baseDef: 74, baseSpd: 114, crit: 18,
       comicBg: 'radial-gradient(circle at 50% 45%,#7e24b8 0%,#12081c 78%)',
       skills: [
         { id: 'se1', vfx: 'crescent', short: 'Срыв щита • -Ход', name: 'Лунный Удар', ico: '', cd: 0, target: 'enemy', mult: 1.02, stripShield: true, tmDrain: 0.15, apply: { id: 'weak', dur: 2, chance: 0.65 }, mats: ['rune','essence'], desc: 'Срывает вражеский Щит, ослабляет цель (65%) и замедляет её ход.' },
         { id: 'se2', vfx: 'support', short: 'Очищ. + Щит', name: 'Покров Затмения', ico: '', cd: 3, target: 'all_allies', teamShieldPct: 0.18, cleanseAll: 1, applyAllies: { id: 'atkUp', dur: 2 }, mats: ['rune','frost'], desc: 'Снимает 1 ослабление с отряда, даёт Щит 18% HP и +30% АТК (2 х.).' },
-        { id: 'se3', vfx: 'voidwave', short: 'Всем • Слабость', name: 'Сдвиг Фазы', ico: '', cd: 3, target: 'all_enemies', mult: 1.00, apply: { id: 'weak', dur: 2, chance: 0.80 }, comboDetonate: 'mark', comboMult: 1.55, comboWord: 'ЗАТМЕНИЕ!', mats: ['essence','rune'], desc: 'Накрывает всех врагов Слабостью (80%). КОМБО по Метке: +55% урона!' },
+        { id: 'se3', vfx: 'blade_rain', short: 'Всем • Слабость', name: 'Сдвиг Фазы', ico: '', cd: 3, target: 'all_enemies', mult: 1.00, apply: { id: 'weak', dur: 2, chance: 0.80 }, comboDetonate: 'mark', comboMult: 1.55, comboWord: 'ЗАТМЕНИЕ!', mats: ['essence','rune'], desc: 'Накрывает всех врагов Слабостью (80%). КОМБО по Метке: +55% урона!' },
         { id: 'se4', name: 'Орбита Луны', ico: '', passive: true, unlockStar: 2, mats: ['essence','core'], desc: 'ПАССИВКА: На старте волны даёт отряду +12 Ярости Дуэта и +10% шкалы хода.' },
-        { id: 'se5', vfx: 'voidwave', short: 'УЛЬТА • Пролом', name: 'ПОЛНОЕ ЗАТМЕНИЕ', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 2.05, timedRing: true, stripShield: true, apply: { id: 'break', dur: 2, chance: 0.90 }, healPct: 0.14, mats: ['essence','core'], desc: 'УЛЬТА: Срывает щиты всех врагов, вешает Пролом (90%) и лечит отряд на 14% HP!' }
+        { id: 'se5', vfx: 'blade_rain', short: 'УЛЬТА • Пролом', name: 'ПОЛНОЕ ЗАТМЕНИЕ', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 2.05, timedRing: true, stripShield: true, apply: { id: 'break', dur: 2, chance: 0.90 }, healPct: 0.14, mats: ['essence','core'], desc: 'УЛЬТА: Срывает щиты всех врагов, вешает Пролом (90%) и лечит отряд на 14% HP!' }
       ]
     },
     {
-      id: 'freya', name: 'ФРЕЙЯ', title: 'Крио-Охотница', cls: 'agility',
-      asset: 'hero_freya', role: 'Снайпер • Заморозка • Пробитие', starter: false, startStars: 1, unlockShards: 12, unlockPoints: 0,
+      id: 'freya', name: 'ФРЕЙЯ', title: 'Крио-Охотница', cls: 'agility', coalition: 'frost',
+      asset: 'hero_freya', role: 'Снайпер • Заморозка • Пробитие', starter: false, startStars: 1, unlockShards: 45, unlockPoints: 0,
       baseHp: 740, baseAtk: 184, baseDef: 62, baseSpd: 122, crit: 26,
       comicBg: 'radial-gradient(circle at 50% 45%,#1c98d4 0%,#081c2e 78%)',
       skills: [
         { id: 'fr1', vfx: 'aurora_arrow', short: 'Игнор • Лёд', name: 'Ледяная Стрела', ico: '', cd: 0, target: 'enemy', mult: 1.08, ignoreDef: true, apply: { id: 'freeze', dur: 1, chance: 0.55 }, mats: ['frost','ingot'], desc: 'Точный выстрел в обход брони с шансом 55% наложить Заморозку.' },
         { id: 'fr2', vfx: 'spear', short: 'Снайпер • Лёд', name: 'Пробивной Залп', ico: '', cd: 2, target: 'enemy', mult: 1.52, ignoreDef: true, comboDetonate: 'freeze', comboMult: 1.65, comboWord: 'РАСКОЛ ЛЬДА!', mats: ['frost','rune'], desc: 'Сверхточный выстрел без учёта брони! КОМБО по Заморозке: +65% урона!' },
-        { id: 'fr3', vfx: 'blizzard', short: 'Всем • Лёд', name: 'Град Инея', ico: '', cd: 3, target: 'all_enemies', mult: 1.02, apply: { id: 'freeze', dur: 1, chance: 0.72 }, comboDetonate: 'break', comboMult: 1.50, comboWord: 'СТУЖА!', mats: ['frost','core'], desc: 'Обрушивает ледяные стрелы на всех врагов (72% Заморозка). КОМБО по Пролому: +50%!' },
+        { id: 'fr3', vfx: 'ice_pillars', short: 'Всем • Лёд', name: 'Град Инея', ico: '', cd: 3, target: 'all_enemies', mult: 1.02, apply: { id: 'freeze', dur: 1, chance: 0.72 }, comboDetonate: 'break', comboMult: 1.50, comboWord: 'СТУЖА!', mats: ['frost','core'], desc: 'Обрушивает ледяные стрелы на всех врагов (72% Заморозка). КОМБО по Пролому: +50%!' },
         { id: 'fr4', name: 'Охотничий Глаз', ico: '', passive: true, unlockStar: 2, mats: ['frost','essence'], desc: 'ПАССИВКА: Начинает каждую волну с +20% шкалы хода и получает +18% крита по целям со Льдом.' },
-        { id: 'fr5', vfx: 'blizzard', short: 'УЛЬТА • Крио', name: 'СТРЕЛА ЗИМЫ', ico: '', cd: 4, unlockStar: 3, target: 'enemy', mult: 2.55, timedRing: true, ignoreDef: true, comboDetonate: 'freeze', comboMult: 1.70, comboWord: 'АБСОЛЮТ!', mats: ['frost','core'], desc: 'УЛЬТА: Сокрушительный снайперский выстрел в обход брони! КОМБО по Льду: +70%!' }
+        { id: 'fr5', vfx: 'blade_rain', short: 'УЛЬТА • Крио', name: 'СТРЕЛА ЗИМЫ', ico: '', cd: 4, unlockStar: 3, target: 'enemy', mult: 2.55, timedRing: true, ignoreDef: true, comboDetonate: 'freeze', comboMult: 1.70, comboWord: 'АБСОЛЮТ!', mats: ['frost','core'], desc: 'УЛЬТА: Сокрушительный снайперский выстрел в обход брони! КОМБО по Льду: +70%!' }
       ]
     },
     // === v16.22 Step 15: 3 SECRET MYTHICS (Prismatic Tier — Gods of the Forge) ===
     {
-      id: 'chronos_zero', name: 'ХРОНОС-0', title: 'Повелитель Нулевого Часа', cls: 'tech',
+      id: 'chronos_zero', name: 'ХРОНОС-0', title: 'Повелитель Нулевого Часа', cls: 'tech', coalition: 'frost',
       asset: 'hero_chronos', role: 'МИФИК • Остановка Времени, Откат и Воскрешение',
-      isMythic: true, isBossHero: true, starter: false, startStars: 3, unlockShards: 60, unlockPoints: 0,
+      isMythic: true, isBossHero: true, starter: false, startStars: 3, unlockShards: 100, unlockPoints: 0,
       baseHp: 1320, baseAtk: 274, baseDef: 112, baseSpd: 132, crit: 30,
       spriteScale: 1.07, anchorX: 0.416, anchorAtkX: 0.459,
       mythicCol: '#4cf4ff', mythicCol2: '#c468ff', mythicScar: 'mythic_chronos',
@@ -280,15 +280,15 @@ Object.assign(FCL.CONFIG, {
       skills: [
         { id: 'ch1', vfx: 'crescent', short: 'Игнор • -Ход', name: 'Разрез Хроноса', ico: '', cd: 0, target: 'enemy', mult: 1.28, ignoreDef: true, tmDrain: 0.18, apply: { id: 'mark', dur: 2, chance: 0.90 }, mats: ['rune','essence'], desc: 'Рассекает время в обход брони, крадёт 18% шкалы хода и с шансом 90% вешает Метку.' },
         { id: 'ch2', vfx: 'support', short: 'Откат • Щит • Ход', name: 'Петля Времени', ico: '', cd: 3, target: 'all_allies', teamShieldPct: 0.28, tmBoost: 0.28, healPct: 0.18, cleanseAll: 2, mats: ['rune','core'], desc: 'Перематывает раны отряда: лечит 18% HP, даёт Щит 28% HP, +28% хода и снимает 2 ослабления.' },
-        { id: 'ch3', vfx: 'voidwave', short: 'Всем • Заморозка', name: 'Осколок Эпох', ico: '', cd: 2, target: 'all_enemies', mult: 1.42, apply: { id: 'freeze', dur: 1, chance: 0.85 }, apply2: { id: 'break', dur: 2, chance: 0.85 }, comboDetonate: 'mark', comboMult: 1.75, comboWord: 'ВНЕ ВРЕМЕНИ!', mats: ['essence','core'], desc: 'Дробит циферблат над врагами (85% Заморозка и Пролом). КОМБО по Метке: +75% урона!' },
+        { id: 'ch3', vfx: 'orbital_rift', short: 'Всем • Заморозка', name: 'Осколок Эпох', ico: '', cd: 2, target: 'all_enemies', mult: 1.42, apply: { id: 'freeze', dur: 1, chance: 0.85 }, apply2: { id: 'break', dur: 2, chance: 0.85 }, comboDetonate: 'mark', comboMult: 1.75, comboWord: 'ВНЕ ВРЕМЕНИ!', mats: ['essence','core'], desc: 'Дробит циферблат над врагами (85% Заморозка и Пролом). КОМБО по Метке: +75% урона!' },
         { id: 'ch4', name: 'Хранитель Циферблата', ico: '', passive: true, unlockStar: 2, mats: ['core','essence'], desc: 'ПАССИВКА: Раз за бой отматывает смертельный удар по союзнику, возвращая его в строй! На старте волны +18% шкалы хода и Щит.' },
-        { id: 'ch5', vfx: 'voidwave', short: 'УЛЬТА • Стоп-Время', name: 'ОСТАНОВКА ВЕЧНОСТИ', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 2.65, timedRing: true, ignoreDef: true, tmDrain: 0.45, apply: { id: 'stun', dur: 1, chance: 0.85 }, mythicScar: 'mythic_chronos', comboDetonate: 'freeze', comboMult: 1.75, comboWord: 'НУЛЕВОЙ ЧАС!', mats: ['core','essence'], desc: 'УЛЬТА: Останавливает время врагов (-45% хода, 85% Стан), бьёт сквозь броню и впечатывает Разлом Времени в арену!' }
+        { id: 'ch5', vfx: 'orbital_rift', short: 'УЛЬТА • Стоп-Время', name: 'ОСТАНОВКА ВЕЧНОСТИ', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 2.65, timedRing: true, ignoreDef: true, tmDrain: 0.45, apply: { id: 'stun', dur: 1, chance: 0.85 }, mythicScar: 'mythic_chronos', comboDetonate: 'freeze', comboMult: 1.75, comboWord: 'НУЛЕВОЙ ЧАС!', mats: ['core','essence'], desc: 'УЛЬТА: Останавливает время врагов (-45% хода, 85% Стан), бьёт сквозь броню и впечатывает Разлом Времени в арену!' }
       ]
     },
     {
-      id: 'morra', name: 'МОРРА', title: 'Жнец Пепла и Душ', cls: 'agility',
+      id: 'morra', name: 'МОРРА', title: 'Жнец Пепла и Душ', cls: 'agility', coalition: 'storm',
       asset: 'hero_morra', role: 'МИФИК • Кровь как Сила ×2.4, Души и Казнь',
-      isMythic: true, isBossHero: true, starter: false, startStars: 3, unlockShards: 60, unlockPoints: 0,
+      isMythic: true, isBossHero: true, starter: false, startStars: 3, unlockShards: 100, unlockPoints: 0,
       baseHp: 1240, baseAtk: 296, baseDef: 98, baseSpd: 136, crit: 34,
       spriteScale: 1.07, anchorX: 0.400, anchorAtkX: 0.472, hoverAmp: 5.5,
       mythicCol: '#ff385c', mythicCol2: '#46ffd2', mythicScar: 'mythic_morra',
@@ -296,15 +296,15 @@ Object.assign(FCL.CONFIG, {
       skills: [
         { id: 'mo1', vfx: 'crescent', short: 'Игнор • Жатва', name: 'Жатва Душ', ico: '', cd: 0, target: 'enemy', mult: 1.32, ignoreDef: true, healSelfPct: 0.08, apply: { id: 'burn', dur: 2, chance: 0.85 }, mats: ['ember','essence'], desc: 'Рассекает цель двойной косой в обход брони (85% Ожог) и поглощает 8% HP из фонарей душ.' },
         { id: 'mo2', vfx: 'voidorb', short: 'Казнь • -15%HP', name: 'Кровавый Обет', ico: '', cd: 2, target: 'enemy', mult: 1.92, hpCostPct: 0.15, executeBonus: true, ignoreDef: true, apply: { id: 'break', dur: 2, chance: 0.90 }, comboDetonate: 'burn', comboMult: 1.75, comboWord: 'ПЕПЕЛ ДУШ!', mats: ['core','essence'], desc: 'Жертвует 15% HP ради разгона урона (до ×2.4): смертоносный выпад в обход брони с добиванием и 90% Проломом. КОМБО по Горению: +75%!' },
-        { id: 'mo3', vfx: 'voidwave', short: 'Всем • -15%HP', name: 'Фонари Затмения', ico: '', cd: 3, target: 'all_enemies', mult: 1.38, hpCostPct: 0.15, stripShield: true, tmBoostSelf: 0.25, apply: { id: 'mark', dur: 2, chance: 0.90 }, apply2: { id: 'weak', dur: 2, chance: 0.80 }, mats: ['rune','essence'], desc: 'Жертвует 15% HP и выпускает духов из трёх фонарей: срывает щиты, вешает Метку и Слабость, ускоряя Морру на +25% хода.' },
+        { id: 'mo3', vfx: 'backstab_blink', short: 'Всем • -15%HP', name: 'Фонари Затмения', ico: '', cd: 3, target: 'all_enemies', mult: 1.38, hpCostPct: 0.15, stripShield: true, tmBoostSelf: 0.25, apply: { id: 'mark', dur: 2, chance: 0.90 }, apply2: { id: 'weak', dur: 2, chance: 0.80 }, mats: ['rune','essence'], desc: 'Жертвует 15% HP и выпускает духов из трёх фонарей: срывает щиты, вешает Метку и Слабость, ускоряя Морру на +25% хода.' },
         { id: 'mo4', name: 'Цена Бессмертия', ico: '', passive: true, unlockStar: 2, mats: ['core','essence'], desc: 'ПАССИВКА: Чем ниже HP Морры, тем яростнее горят три орбитальные души (до ×2.4 урона и призрачный доп. удар)!' },
-        { id: 'mo5', vfx: 'voidwave', short: 'УЛЬТА • Жатва Богов', name: 'ЗАТМЕНИЕ ЖНЕЦА', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 2.75, timedRing: true, ignoreDef: true, stripShield: true, executeBonus: true, mythicScar: 'mythic_morra', comboDetonate: 'mark', comboMult: 1.80, comboWord: 'ЖАТВА БОГОВ!', mats: ['core','essence'], desc: 'УЛЬТА: Срывает щиты, казнит ослабленных врагов сквозь броню и выжигает Печать Жнеца на полу арены!' }
+        { id: 'mo5', vfx: 'backstab_blink', short: 'УЛЬТА • Жатва Богов', name: 'ЗАТМЕНИЕ ЖНЕЦА', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 2.75, timedRing: true, ignoreDef: true, stripShield: true, executeBonus: true, mythicScar: 'mythic_morra', comboDetonate: 'mark', comboMult: 1.80, comboWord: 'ЖАТВА БОГОВ!', mats: ['core','essence'], desc: 'УЛЬТА: Срывает щиты, казнит ослабленных врагов сквозь броню и выжигает Печать Жнеца на полу арены!' }
       ]
     },
     {
-      id: 'hephaestion', name: 'ГЕФЕСТИОН', title: 'Первокузнец Титанов', cls: 'might',
+      id: 'hephaestion', name: 'ГЕФЕСТИОН', title: 'Первокузнец Титанов', cls: 'might', coalition: 'earth',
       asset: 'hero_hephaestion', role: 'МИФИК • Живой Сплав, Рост Титана и Выплавка',
-      isMythic: true, isBossHero: true, starter: false, startStars: 3, unlockShards: 60, unlockPoints: 0,
+      isMythic: true, isBossHero: true, starter: false, startStars: 3, unlockShards: 100, unlockPoints: 0,
       baseHp: 1460, baseAtk: 282, baseDef: 124, baseSpd: 118, crit: 28,
       spriteScale: 1.09, anchorX: 0.473, anchorAtkX: 0.435,
       mythicCol: '#ff7b1c', mythicCol2: '#ffe252', mythicScar: 'mythic_hephaestion',
@@ -314,7 +314,23 @@ Object.assign(FCL.CONFIG, {
         { id: 'he2', vfx: 'support', short: 'Щит Титана • АТК+', name: 'Доменный Сплав', ico: '', cd: 3, target: 'self', shieldPct: 0.42, teamShieldPct: 0.22, applySelf: { id: 'atkUp', dur: 2 }, applySelf2: { id: 'defUp', dur: 2 }, mats: ['ember','core'], desc: 'Закаляет броню расплавом: Щит 42% себе, 22% отряду, Ярость +30% и Броня +30% на 2 хода.' },
         { id: 'he3', vfx: 'meteor', short: 'Всем • Расплав', name: 'Молот Катаклизма', ico: '', cd: 2, target: 'all_enemies', mult: 1.48, apply: { id: 'burn', dur: 2, chance: 0.95 }, comboDetonate: 'break', comboMult: 1.75, comboWord: 'ПЕРЕПЛАВКА!', mats: ['ember','core'], desc: 'Заливает арену жидким металлом (95% Горение). КОМБО по Пролому: +75% урона!' },
         { id: 'he4', name: 'Живой Сплав', ico: '', passive: true, unlockStar: 2, mats: ['core','essence'], desc: 'ПАССИВКА: Каждый ход и удар копит стаки «Живого Сплава» — Гефестион физически растёт в бою, усиливает урон и выплавляет золото!' },
-        { id: 'he5', vfx: 'meteor', short: 'УЛЬТА • Клеймо Горна', name: 'КЛЕЙМО ПЕРВОГОРНА', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 2.70, timedRing: true, ignoreDef: true, stripShield: true, spawnOrb: true, mythicScar: 'mythic_hephaestion', comboDetonate: 'burn', comboMult: 1.80, comboWord: 'КУЗНИЦА МИРОВ!', mats: ['core','essence'], desc: 'УЛЬТА: Вбивает раскалённую наковальню в арену сквозь броню, призывает Сферу Горна и взрывает Горение (+80%)!' }
+        { id: 'he5', vfx: 'meteor', short: 'УЛЬТА • Переплавка', name: 'КЛЕЙМО ПЕРВОГОРНА', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 2.70, timedRing: true, ignoreDef: true, stripShield: true, spawnOrb: true, mythicScar: 'mythic_hephaestion', comboDetonate: 'burn', comboMult: 1.80, comboWord: 'КУЗНИЦА МИРОВ!', mats: ['core','essence'], desc: 'УЛЬТА: Вбивает раскалённую наковальню в арену сквозь броню, призывает Сферу Горна и взрывает Горение (+80%)!' }
+      ]
+    },
+    {
+      id: 'aurelion_apex', name: 'АУРЕЛИОН', title: 'Владыка Четырёх Стихий', cls: 'spirit', coalition: 'apex',
+      asset: 'hero_apex', goldAsset: 'hero_apex_gold', role: 'АПЕКС • Сбор 4 Стихий и Золотое Пробуждение',
+      isApex: true, isMythic: true, isBossHero: true, starter: false, startStars: 3, unlockShards: 120, unlockPoints: 0, storyLockLabel: 'Собери 4 Стихийные Печати (Гл.1, 2, 4, 5)',
+      baseHp: 1580, baseAtk: 312, baseDef: 132, baseSpd: 134, crit: 32,
+      spriteScale: 1.15, anchorX: 0.48, anchorAtkX: 0.45,
+      mythicCol: '#46ffbe', mythicCol2: '#ffd84a', mythicScar: 'mythic_hephaestion',
+      comicBg: 'radial-gradient(circle at 50% 45%,#46ffbe 0%,#ffd84a 36%,#120a1c 82%)',
+      skills: [
+        { id: 'ap1', vfx: 'lightning', short: 'Игнор • Сфера', name: 'Клинок Стихий', ico: '', cd: 0, target: 'enemy', mult: 1.36, ignoreDef: true, apply: { id: 'burn', dur: 2, chance: 0.85 }, mats: ['rune','core'], desc: 'Удар в обход брони (85% Горение). Зажигает недостающую Сферу Стихии вокруг Аурелиона.' },
+        { id: 'ap2', vfx: 'support', short: 'Щит • +2 Сферы', name: 'Колесо Четырёх Печатей', ico: '', cd: 3, target: 'all_allies', teamShieldPct: 0.26, tmBoost: 0.24, applyAllies: { id: 'atkUp', dur: 2 }, apexOrbGain: 2, mats: ['rune','essence'], desc: 'Даёт отряду Щит 26% HP, +24% хода, Ярость +30% и зажигает сразу 2 недостающие Стихии!' },
+        { id: 'ap3', vfx: 'elemental_vortex', short: 'Всем • Лёд+Пролом', name: 'Вихрь Первогорна', ico: '', cd: 2, target: 'all_enemies', mult: 1.54, apply: { id: 'freeze', dur: 1, chance: 0.85 }, apply2: { id: 'break', dur: 2, chance: 0.85 }, comboDetonate: 'burn', comboMult: 1.75, comboWord: 'КАТАКЛИЗМ СТИХИЙ!', mats: ['frost','core'], desc: 'Замораживает и пробивает всех врагов (85%). КОМБО по Горению: +75% урона!' },
+        { id: 'ap4', name: 'Золотое Пробуждение', ico: '', passive: true, unlockStar: 2, mats: ['core','essence'], desc: 'ПАССИВКА: Ходы союзников Пламени, Мороза, Молнии и Земли зажигают 4 Сферы. При 4/4 Аурелион пробуждается в ЗОЛОТУЮ ФОРМУ: сбрасывает КД, получает Золотой Щит 35%, +28% АТК и +20% крита!' },
+        { id: 'ap5', vfx: 'elemental_vortex', short: 'УЛЬТА • 4 Стихии', name: 'СУД ЧЕТЫРЁХ СТИХИЙ', ico: '', cd: 4, unlockStar: 3, target: 'all_enemies', mult: 2.85, timedRing: true, ignoreDef: true, stripShield: true, apply: { id: 'stun', dur: 1, chance: 0.90 }, comboDetonate: 'break', comboMult: 1.85, comboWord: 'ЗОЛОТОЙ ДРАКОН!', mats: ['core','essence'], desc: 'УЛЬТА: Золотой Дракон обрушивает вихрь 4 стихий сквозь броню и щиты (90% Стан). В Золотой Форме +25% урона!' }
       ]
     }
   ],

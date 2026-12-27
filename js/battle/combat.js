@@ -111,7 +111,10 @@ Object.assign(FCL.BATTLE, {
     if (vfx === 'spear') return 'dive';
     if (vfx === 'melee') return 'melee';
     if (vfx === 'quake') return 'quake';
-    if (vfx === 'meteor' || vfx === 'blizzard' || vfx === 'storm' || vfx === 'voidwave') return 'aoe_sky';
+    if (vfx === 'backstab_blink') return 'blink';
+    if (vfx === 'ice_pillars') return 'erupt';
+    if (vfx === 'chain_pull') return 'chain_pull';
+    if (vfx === 'meteor' || vfx === 'blizzard' || vfx === 'storm' || vfx === 'voidwave' || vfx === 'blade_rain' || vfx === 'orbital_rift' || vfx === 'elemental_vortex') return 'aoe_sky';
     return 'ranged';
   },
 
@@ -121,7 +124,9 @@ Object.assign(FCL.BATTLE, {
       fireball: '#ff6e26', meteor: '#ff4226', frostbolt: '#5ceeff', blizzard: '#7ef3ff',
       chain: '#ff7b1c', drone: '#38e8ff', crescent: '#d878ff', aurora_arrow: '#46ffbe',
       lightning: '#ffe84d', storm: '#b68cff', flask: '#6bff85', voidorb: '#c06bff',
-      voidwave: '#a94cff', lightbeam: '#fff3a1'
+      voidwave: '#a94cff', lightbeam: '#fff3a1',
+      backstab_blink: '#ff385c', ice_pillars: '#5ceeff', chain_pull: '#ff7b1c',
+      blade_rain: '#d878ff', orbital_rift: '#4cf4ff', elemental_vortex: '#ffd84a'
     };
     return map[vfx] || '#ffd826';
   },
@@ -262,7 +267,7 @@ Object.assign(FCL.BATTLE, {
     boss.omen = cfgOmen;
     this.spawnRing(boss.x, boss.y - 32, '#ff2640', 18, 118);
     this.spawnParticles(boss.x, boss.y - 38, cfgOmen.col, 20);
-    this.spawnComicWord(boss.x, boss.y - 86, '⚠ ОМЕН: ' + cfgOmen.label + '!', '#ff3850');
+    this.spawnComicWord(boss.x, boss.y - 86, 'ОМЕН: ' + cfgOmen.label + '!', '#ff3850');
     if (FCL.AUDIO && FCL.AUDIO.lethalWarn) FCL.AUDIO.lethalWarn(this.unitPan(boss));
     if (!this.weakZone) {
       this.weakZone = { uid: boss.uid, rx: -0.04, ry: -0.52, label: 'ЯДРО', col: '#ff4738', life: 6.5, max: 6.5 };
@@ -349,20 +354,43 @@ Object.assign(FCL.BATTLE, {
           shieldPierce: Math.max(0.45, bestCat.shieldPierce || 0),
           mult: Math.max(1.85, (bestCat.mult || 1.2) * 1.85)
         });
-        this.spawnComicWord(enemy.x, enemy.y - 84, '⚠ ' + omTitle + '!', '#ff2640');
+        this.spawnComicWord(enemy.x, enemy.y - 84, omTitle + '!', '#ff2640');
       } else if (!enemy.broken && enemy.bossTurns % 3 === 0 && !this.isDummy && !(this.cfg && this.cfg.isPrologue)) {
         this.startBossOmen(enemy);
       }
     }
+    var isPrologueFirstBossStrike = Boolean(this.cfg && this.cfg.isPrologue && enemy.isBoss && !this._prologueParryDone);
+    if (isPrologueFirstBossStrike && enemy.skills.length > 1) {
+      pickIdx = 1;
+      sk = enemy.skills[1];
+      target = this.heroes.find(function(hh) { return hh.alive && hh.id === 'bastion'; }) || target;
+    }
     if (sk.cd && !isOmenCataclysm) enemy.cds[pickIdx] = sk.cd + 1;
     enemy.intent = null;
     var isSupport = Boolean(sk.shieldPct && !sk.mult);
+    if (isPrologueFirstBossStrike && this.autoMode && target) {
+      // Auto-battle safety: execute spectacular Auto-Block + Counter + Fury 100% so AUTO never stalls or misses the climax!
+      this._prologueParryDone = true;
+      this.fury = 100;
+      this._duoCdT = 0;
+      if (this.spawnAnimBurst) this.spawnAnimBurst('anim_parry_clash', target.x + 18, target.y - 40, 235, 0.46, 0, 1.0);
+      if (FCL.AUDIO && FCL.AUDIO.parryDeflect) FCL.AUDIO.parryDeflect(this.unitPan(target));
+      this.spawnComicWord(this.w * 0.36, this.h * 0.32, 'АВТО-БЛОК! +100% ДУЭТ', '#4ce8ff');
+      this.showBanner('АВТО-ПАРИРОВАНИЕ! ЯРОСТЬ 100% — ГОТОВ ДУЭТ!', '#4ce8ff', 2.0);
+      this.hitBossBreak(enemy, 1.0, false);
+      this.launchEnemyAnim(enemy, pickIdx, sk, target, true);
+      return;
+    }
     if (enemy.isBoss && (pickIdx > 0 || isOmenCataclysm) && !isSupport && !this.autoMode && target) {
       var hasMir = this.heroes.some(function(h) { return h.alive && h.relic === 'bastion_mirror'; });
       this.phase = 'parry_ring';
       this.parryRing = {
         enemy: enemy, pickIdx: pickIdx, sk: sk, target: target,
-        t: 0, dur: (this.activePactSeals && this.activePactSeals.indexOf('pact_parry') !== -1) ? (hasMir ? 0.74 : 0.62) : (hasMir ? 0.90 : 0.76), x: target.x, y: target.y - 26, wide: hasMir
+        t: 0,
+        dur: isPrologueFirstBossStrike ? 1.05 : ((this.activePactSeals && this.activePactSeals.indexOf('pact_parry') !== -1) ? (hasMir ? 0.74 : 0.62) : (hasMir ? 0.90 : 0.76)),
+        x: target.x, y: target.y - 26,
+        wide: hasMir || isPrologueFirstBossStrike,
+        isPrologueParry: isPrologueFirstBossStrike
       };
       if (!this.duoCutIn && !this.queuedCutIn && !this.cutIn) this.triggerCutIn(enemy.asset, enemy.name + ': ' + sk.name, '#ff364a', 'enemy');
       if (FCL.AUDIO && FCL.AUDIO.parryTelegraph) FCL.AUDIO.parryTelegraph(this.unitPan(enemy));
@@ -375,6 +403,11 @@ Object.assign(FCL.BATTLE, {
 
   launchEnemyAnim(enemy, pickIdx, sk, target, parried) {
     var isSupport = Boolean(sk.shieldPct && !sk.mult);
+    if (this.cfg && this.cfg.mode === 'arena' && !this._arenaMidTauntDone && !isSupport && pickIdx > 0 && FCL.CONFIG.ARENA_TAUNTS && FCL.CONFIG.ARENA_TAUNTS.midStrike && !this.speech) {
+      this._arenaMidTauntDone = true;
+      var mPool = FCL.CONFIG.ARENA_TAUNTS.midStrike;
+      this.spawnSpeech(enemy, mPool[Math.floor(Math.random() * mPool.length)], this.cfg.arenaWager ? '#ff475e' : '#ffae36', 2.0);
+    }
     var vfx = isSupport ? 'support' : this.inferVfx(enemy, sk);
     var style = this.getVfxStyle(vfx);
     if (enemy.isBoss && (sk.aoe || sk.isLethal || pickIdx >= 2) && !parried && !this.cutIn && !this.duoCutIn && !this.queuedCutIn) {
@@ -514,6 +547,81 @@ Object.assign(FCL.BATTLE, {
       u.oy = 0;
       u.airY = -10 * kick;
       u.tilt = -dir * 0.14 * kick;
+    } else if (a.style === 'blink') {
+      // Shadow-Blink behind enemy -> X-Cross Backstab -> Blink back home!
+      var behindX = (tx - u.x) + dir * 48;
+      var behindY = (ty - u.y);
+      if (p < 0.22) {
+        var bFade = p / 0.22;
+        if (!a.blinkVanishDone) {
+          a.blinkVanishDone = true;
+          this.spawnRing(u.x, u.y - 34, vfxCol, 10, 56);
+          if (this.ghosts.length < 12) {
+            this.ghosts.push({ asset: u.asset, x: u.x, y: u.y, dScale: u.depthScale || 1, isBoss: u.isBoss, side: u.side, tilt: 0, sx: 1, sy: 1, col: vfxCol, life: 0.28, max: 0.28 });
+          }
+        }
+        u.ox = -dir * 14 * bFade;
+        u.oy = 0;
+        u.airY = -12 * bFade;
+        u.atkSx = Math.max(0.12, 1 - bFade * 0.88);
+        u.atkSy = 1 + bFade * 0.28;
+      } else if (p < 0.68) {
+        if (!a.blinkAppearDone) {
+          a.blinkAppearDone = true;
+          this.spawnRing(tx + dir * 48, ty - 34, vfxCol, 12, 62);
+          this.setCamFocus(tx, ty - 26, 1.11);
+        }
+        var sp = (p - 0.22) / 0.46;
+        u.ox = behindX - dir * 18 * Math.sin(sp * Math.PI);
+        u.oy = behindY;
+        u.airY = -18 * Math.sin(sp * Math.PI);
+        u.atkSx = -1.06; // Face inward toward target from behind!
+        u.atkSy = 1.02;
+        u.tilt = -dir * 0.24 * Math.sin(sp * Math.PI);
+      } else {
+        var bRet = (p - 0.68) / 0.32;
+        if (!a.blinkBackGhost && this.ghosts.length < 12) {
+          a.blinkBackGhost = true;
+          this.ghosts.push({ asset: u.asset, x: u.x + behindX, y: u.y + behindY, dScale: u.depthScale || 1, isBoss: u.isBoss, side: u.side, tilt: 0, sx: -1, sy: 1, col: vfxCol, life: 0.22, max: 0.22 });
+        }
+        u.ox = 0; u.oy = 0; u.airY = 0; u.tilt = 0;
+        u.atkSx = 0.25 + bRet * 0.75;
+        u.atkSy = 1;
+      }
+    } else if (a.style === 'erupt') {
+      // Ground Channel Hop -> Staggered Ice Obelisks erupt from floor!
+      if (p < 0.28) {
+        var ep1 = p / 0.28;
+        u.ox = dir * 14 * ep1;
+        u.airY = -36 * Math.sin(ep1 * Math.PI);
+        u.tilt = dir * 0.16 * Math.sin(ep1 * Math.PI);
+      } else {
+        var ep2 = (p - 0.28) / 0.72;
+        u.ox = dir * 14 * (1 - ep2);
+        u.airY = 0;
+        u.tilt = 0;
+      }
+    } else if (a.style === 'chain_pull') {
+      // Molten Chain Throw -> Physically Yank Enemy Forward -> Snap Release!
+      if (p < 0.24) {
+        var cp1 = p / 0.24;
+        u.ox = dir * 22 * cp1;
+        u.tilt = dir * 0.22 * cp1;
+      } else if (p < 0.68) {
+        var cp2 = (p - 0.24) / 0.44;
+        var yank = Math.sin(cp2 * Math.PI);
+        u.ox = dir * 22 - dir * 38 * yank;
+        u.tilt = -dir * 0.24 * yank;
+        if (a.target && a.target.alive) {
+          a.target.ox = -dir * 38 * yank;
+          a._pulledTarget = a.target;
+        }
+      } else {
+        var cp3 = (p - 0.68) / 0.32;
+        u.ox = dir * 22 * (1 - cp3);
+        u.tilt = 0;
+        if (a._pulledTarget) a._pulledTarget.ox = 0;
+      }
     } else if (a.style === 'aoe_sky') {
       var lift = Math.sin(p * Math.PI);
       u.ox = dir * 8 * lift;
@@ -527,11 +635,39 @@ Object.assign(FCL.BATTLE, {
       a.windupCastDone = true;
       this.spawnRing(u.x + dir * 18, u.y - 44, vfxCol, 32, 6);
     }
-    if (!a.castDone && p >= 0.22 && (a.style === 'ranged' || a.style === 'aoe_sky')) {
+    if (!a.castDone && p >= 0.22 && (a.style === 'ranged' || a.style === 'aoe_sky' || a.style === 'erupt' || a.style === 'chain_pull')) {
       a.castDone = true;
       var targets = this.getAnimTargets(a);
       var self = this;
-      if (a.vfx === 'lightning' || a.vfx === 'storm' || a.vfx === 'lightbeam') {
+      if (a.vfx === 'chain_pull') {
+        FCL.AUDIO.vfxSfx('chain_pull', this.unitPan(u));
+        targets.forEach(function(t) {
+          self.spawnFxShape('chain_pull', t.x, t.y - 30, '#ff7b1c', 0.56, { x0: u.x + dir * 28, y0: u.y - 36, dir: dir });
+        });
+      } else if (a.vfx === 'ice_pillars') {
+        FCL.AUDIO.vfxSfx('ice_pillars', this.unitPan(a.target || u));
+        targets.forEach(function(t) {
+          self.spawnFxShape('ice_pillars', t.x, t.y + 4, '#5ceeff', 0.62, { dir: dir });
+        });
+      } else if (a.vfx === 'blade_rain') {
+        FCL.AUDIO.vfxSfx('blade_rain', this.unitPan(a.target || u));
+        var brCx = targets.length ? (targets.reduce(function(acc, tt) { return acc + tt.x; }, 0) / targets.length) : tx;
+        var brCy = targets.length ? (targets.reduce(function(acc, tt) { return acc + tt.y; }, 0) / targets.length) : ty;
+        var brCol = (u.id === 'freya') ? '#46ffbe' : (u.id === 'astral_architect' ? '#ffd84a' : '#d878ff');
+        this.spawnFxShape('blade_rain', brCx, brCy, brCol, 0.66, { dir: dir, col2: (u.id === 'freya') ? '#7ef3ff' : '#38e8ff', bladeKey: (u.id === 'astral_architect') ? 'vfx_gold_blade' : 'vfx_spirit_blade' });
+      } else if (a.vfx === 'orbital_rift') {
+        FCL.AUDIO.vfxSfx('orbital_rift', this.unitPan(a.target || u));
+        var orCol1 = (u.id === 'void_lord') ? '#c45cff' : (u.id === 'astral_architect' ? '#ffd84a' : '#4cf4ff');
+        var orCol2 = (u.id === 'chronos_zero' || u.id === 'vector') ? '#3878ff' : '#9638ff';
+        targets.forEach(function(t) {
+          self.spawnFxShape('orbital_rift', t.x, t.y + 4, orCol1, 0.62, { col2: orCol2, dir: dir });
+        });
+      } else if (a.vfx === 'elemental_vortex') {
+        FCL.AUDIO.vfxSfx('elemental_vortex', this.unitPan(a.target || u));
+        var evCx = targets.length ? (targets.reduce(function(acc, tt) { return acc + tt.x; }, 0) / targets.length) : tx;
+        var evCy = targets.length ? (targets.reduce(function(acc, tt) { return acc + tt.y; }, 0) / targets.length) - 24 : (ty - 24);
+        this.spawnFxShape('elemental_vortex', evCx, evCy, '#ffd84a', 0.68, { dir: dir });
+      } else if (a.vfx === 'lightning' || a.vfx === 'storm' || a.vfx === 'lightbeam') {
         FCL.AUDIO.zap();
         targets.forEach(function(t) {
           var sx = (a.vfx === 'storm') ? t.x + (Math.random() - 0.5) * 40 : (u.x + dir * 24);
@@ -621,7 +757,28 @@ Object.assign(FCL.BATTLE, {
         t.recoilX = (t.side === 'enemy' ? 1 : -1) * (a.sk && a.sk.ult ? 22 : 14);
       });
       FCL.AUDIO.vfxSfx(a.vfx, this.unitPan(a.target || u));
-      if ((a.style === 'melee' || a.style === 'dive') && a.target) {
+      if (a.style === 'blink') {
+        impTargets.forEach(function(t) {
+          selfImp.spawnFxShape('blink_cross', t.x, t.y - 30, u.id === 'valkyrie' ? '#ffd84a' : '#ff385c', 0.44, { col2: '#fff2b8', dir: dir });
+          selfImp.spawnBurst(t.x, t.y - 28, vfxCol, 48);
+          selfImp.spawnDecal(t.x, t.y + 4, 42, 'void', vfxCol);
+        });
+        this.flashDim = Math.max(this.flashDim || 0, 0.24);
+      } else if (a.style === 'erupt') {
+        impTargets.forEach(function(t) {
+          selfImp.spawnRing(t.x, t.y + 4, '#5ceeff', 14, 78);
+          selfImp.spawnShards(t.x, t.y - 24, '#7ef3ff', 10, false, t.y + 8);
+          selfImp.spawnDecal(t.x, t.y + 4, 48, 'ice', '#5ceeff');
+        });
+        this.shake = Math.max(this.shake || 0, 10);
+      } else if (a.style === 'chain_pull') {
+        impTargets.forEach(function(t) {
+          selfImp.spawnSlash(t.x, t.y - 28, '#ff7b1c', dir, 62);
+          selfImp.spawnBurst(t.x, t.y - 26, '#ffd84a', 46);
+          selfImp.spawnDecal(t.x, t.y + 4, 44, 'scorch', '#ff7b1c');
+        });
+        this.shake = Math.max(this.shake || 0, 11);
+      } else if ((a.style === 'melee' || a.style === 'dive') && a.target) {
         this.spawnSlash(a.target.x, a.target.y - 28, vfxCol, dir, a.style === 'dive' ? 68 : 56);
         this.spawnBurst(a.target.x, a.target.y - 26, vfxCol, a.style === 'dive' ? 54 : 42);
         this.spawnDecal(a.target.x, a.target.y + 4, a.style === 'dive' ? 48 : 38, 'crack', vfxCol);
@@ -637,7 +794,8 @@ Object.assign(FCL.BATTLE, {
           selfImp.spawnDecal(t.x, t.y + 4, 48, dk, vfxCol);
           if (a.vfx === 'blizzard') selfImp.spawnFxShape('ice_spikes', t.x, t.y + 6, '#7ef3ff', 0.48);
           else if (a.vfx === 'voidwave') selfImp.spawnFxShape('void_vortex', t.x, t.y - 24, '#c06bff', 0.46);
-          else if (a.vfx === 'meteor') selfImp.spawnFxShape('flame_cone', t.x, t.y + 4, '#ff6e26', 0.44);
+          else if (a.vfx === 'meteor') selfImp.spawnFxShape('meteor_impact', t.x, t.y + 6, '#ff6e26', 0.56);
+          else if (a.style === 'quake') selfImp.spawnFxShape('quake_shatter', t.x, t.y + 6, '#ff9436', 0.56);
         });
         this.flashDim = 0.28;
       } else if (a.style === 'ranged' && a.target) {
@@ -651,6 +809,7 @@ Object.assign(FCL.BATTLE, {
 
     if (p >= 1) {
       u.ox = 0; u.oy = 0; u.airY = 0; u.tilt = 0; u.atkSx = 1; u.atkSy = 1;
+      if (a._pulledTarget) { a._pulledTarget.ox = 0; a._pulledTarget = null; }
       this.camZoomTarget = 1;
       this.tickStatuses(u);
       this.forgeFlameBuff = false;
@@ -861,6 +1020,13 @@ Object.assign(FCL.BATTLE, {
         if (low) this.healUnit(low, Math.round(low.maxHp * sk.healLowestPct * lvScale * supMult));
       }
 
+      if (actor && actor.side === 'hero' && actor.coalition && this.addCoalitionCharge) {
+        if (actor.isApex && sk && sk.apexOrbGain && this.lightApexOrb) {
+          for (var aog = 0; aog < sk.apexOrbGain; aog++) this.lightApexOrb(actor, null);
+        } else {
+          this.addCoalitionCharge(actor.coalition, 1);
+        }
+      }
       // Offensive Hits
       if (sk.mult) {
         var targets = (sk.target === 'all_enemies')
@@ -876,7 +1042,8 @@ Object.assign(FCL.BATTLE, {
             var sc = FCL.CONFIG.STATUSES[s.id];
             return sc && sc.isDebuff && s.id !== 'stun';
           }).map(function(s) { return s.id; });
-          var dmgInfo = self.calcDamage(actor, t, sk.mult * lvScale, sk, a.perfect);
+          var apexGoldMult = (actor && actor.isApex && actor.apexGold && sk && sk.id === 'ap5') ? 1.25 : 1.0;
+          var dmgInfo = self.calcDamage(actor, t, sk.mult * lvScale * apexGoldMult, sk, a.perfect);
           if (dmgInfo.combo) anyCombo = true;
           var hitTag = dmgInfo.combo ? 'КОМБО!' : (dmgInfo.crit ? 'КРИТ!' : '');
           self.applyDirectDmg(t, dmgInfo.dmg, dmgInfo.combo ? '#4ce8ff' : (dmgInfo.crit ? '#ffe066' : '#ffffff'), hitTag);
@@ -900,6 +1067,39 @@ Object.assign(FCL.BATTLE, {
             if (sk.id === 's3' && !self.cfg.noHeal) {
               self.heroes.forEach(function(al) { if (al.alive) self.healUnit(al, Math.round(al.maxHp * 0.12)); });
             }
+            // v20.0.4 Stage 5: Storm Coalition (2+ Storm) -> Combo chains lightning (42% ATK) + -1 CD to actor!
+            if (!self._inCoalitionProc && self.hasCoalition && self.hasCoalition('storm')) {
+              self._inCoalitionProc = true;
+              try {
+                var liveSt = self.enemies.filter(function(ee) { return ee && ee.alive; });
+                var stTgt = liveSt.find(function(ee) { return ee.uid !== t.uid; }) || liveSt[0];
+                if (stTgt) {
+                  var stDmg = Math.max(28, Math.round((actor.atk || 150) * 0.42));
+                  if (stTgt.isBoss) stDmg = Math.min(stDmg, Math.max(95, Math.round(stTgt.maxHp * 0.10)));
+                  if (self.spawnBolt) self.spawnBolt(t.x, t.y - 30, stTgt.x, stTgt.y - 28, '#c45cff', 3);
+                  if (self.applyDirectDmg) self.applyDirectDmg(stTgt, stDmg, '#c45cff', 'ЦЕПНОЙ РАЗРЯД!');
+                }
+                if (actor.cds) {
+                  for (var scd = 0; scd < actor.cds.length; scd++) {
+                    if (actor.cds[scd] > 0) actor.cds[scd]--;
+                  }
+                }
+                if (self.battleStats) self.battleStats.coalitionProcs = (self.battleStats.coalitionProcs || 0) + 1;
+                if (self.spawnFloat) self.spawnFloat(actor.x, actor.y - 74, 'МОЛНИЯ: -1 КД!', '#c45cff', false);
+              } finally { self._inCoalitionProc = false; }
+            }
+          }
+          // v20.0.4 Stage 5: Frost Coalition (2+ Frost) -> Crit vs Frozen drains -20% TM, applies Break (1t) & +8 Fury!
+          if (!self._inCoalitionProc && dmgInfo.crit && t.alive && self.getUnitStatus(t, 'freeze') && self.hasCoalition && self.hasCoalition('frost')) {
+            self._inCoalitionProc = true;
+            try {
+              t.tm = Math.max(0, (t.tm || 0) - 20);
+              if (!self.getUnitStatus(t, 'break')) self.addStatus(t, 'break', 1);
+              if (self.addFury) self.addFury(8);
+              if (self.battleStats) self.battleStats.coalitionProcs = (self.battleStats.coalitionProcs || 0) + 1;
+              if (self.spawnRing) self.spawnRing(t.x, t.y - 28, '#4ce8ff', 10, 60);
+              if (self.spawnFloat) self.spawnFloat(t.x, t.y - 68, 'ЛЕДЯНОЙ СРЕЗ -20%!', '#4ce8ff', true);
+            } finally { self._inCoalitionProc = false; }
           }
           if (sk.stripShield && t.alive && t.shield > 0) {
             t.shield = 0;
@@ -908,7 +1108,8 @@ Object.assign(FCL.BATTLE, {
           var elemSyn = self.hasSynergy('elemental_lords');
           var stBonusC = elemSyn ? 0.15 : 0;
           var stBonusD = elemSyn ? 1 : 0;
-          if (sk.apply && t.alive && Math.random() < ((sk.apply.chance || 1) + stBonusC)) {
+          var prGuaranteeBreak = Boolean(self.cfg && self.cfg.isPrologue && actor.id === 'bastion' && sk.apply && sk.apply.id === 'break');
+          if (sk.apply && t.alive && (prGuaranteeBreak || Math.random() < ((sk.apply.chance || 1) + stBonusC))) {
             self.addStatus(t, sk.apply.id, (sk.apply.dur || 2) + stBonusD);
           }
           if (sk.apply2 && t.alive && Math.random() < ((sk.apply2.chance || 1) + stBonusC)) {
@@ -1513,6 +1714,9 @@ Object.assign(FCL.BATTLE, {
             rawEnemyDmg = Math.round(rawEnemyDmg * (hasPactParryDmg ? 1.70 : 1.28));
           }
           var finalDmg = a.parried ? Math.max(8, Math.round(dInfo.dmg * 0.25)) : rawEnemyDmg;
+          if (self.cfg && self.cfg.isPrologue && !a.parried) {
+            finalDmg = Math.min(finalDmg, Math.round(h.maxHp * 0.28));
+          }
           var preShield = h.shield || 0;
           var preHeroHp = h.hp;
           var isHighMyth = Boolean(self.cfg && self.cfg.towerFloor >= 21);
@@ -1547,10 +1751,11 @@ Object.assign(FCL.BATTLE, {
             self.spawnFloat(h.x, h.y - 62, 'РЕЗОНАНС +12!', '#4ce8ff', false);
           }
           if (a.parried && h === a.target && h.alive && actor.alive) {
-            var cntDmg = Math.max(65, Math.round(h.atk * 1.55));
-            self.spawnSlash(actor.x, actor.y - 26, '#4ce8ff', 1.25);
-            self.applyDirectDmg(actor, cntDmg, '#4ce8ff', 'КОНТРУДАР!');
-            self.hitBossBreak(actor, 1.0, actor.id === 'boss_prime' || actor.id === 'boss_astral');
+            var isPrCtr = Boolean(self.cfg && self.cfg.isPrologue);
+            var cntDmg = Math.max(isPrCtr ? 140 : 65, Math.round(h.atk * (isPrCtr ? 2.10 : 1.55)));
+            self.spawnSlash(actor.x, actor.y - 26, '#4ce8ff', isPrCtr ? 1.55 : 1.25);
+            self.applyDirectDmg(actor, cntDmg, '#4ce8ff', isPrCtr ? 'КОНТРУДАР ГОРНА!' : 'КОНТРУДАР!');
+            self.hitBossBreak(actor, isPrCtr ? 1.5 : 1.0, actor.id === 'boss_prime' || actor.id === 'boss_astral');
           }
           if (!a.parried && sk.apply && Math.random() < sk.apply.chance) {
             self.addStatus(h, sk.apply.id, sk.apply.dur);
@@ -1998,6 +2203,7 @@ Object.assign(FCL.BATTLE, {
       this.cutIn = null;
       this.spawnComicWord(target.x, target.y - 76, 'ПРОБИТИЕ!', '#ffd826');
       this.battleStats.breaks = (this.battleStats.breaks || 0) + 1;
+      if (this.triggerEarthCoalitionShield) this.triggerEarthCoalitionShield('ЗЕМЛЯ: БАСТИОН ПРОБИТИЯ!');
       if (this.addStylePoints) this.addStylePoints(30, 'ПРОБИТИЕ БОССА!', '#ffd84a');
       if (!target._breakSpoken && FCL.CONFIG.BATTLE_BANTER && FCL.CONFIG.BATTLE_BANTER.bossBreak && FCL.CONFIG.BATTLE_BANTER.bossBreak[target.id]) {
         target._breakSpoken = true;
@@ -2063,7 +2269,7 @@ Object.assign(FCL.BATTLE, {
       core: pal.core
     };
     this.armorSplinters.push(spl);
-    this.spawnFloat(boss.x - 24, boss.y - 76, '⚔ ОСКОЛОК БРОНИ!', pal.col2, true);
+    this.spawnFloat(boss.x - 24, boss.y - 76, 'ОСКОЛОК БРОНИ!', pal.col2, true);
     return spl;
   },
 
@@ -2193,7 +2399,16 @@ Object.assign(FCL.BATTLE, {
         u.hp = Math.max(0, u.hp - rem);
       }
     } else {
-      u.hp = Math.max(0, u.hp - rem);
+      if (this.cfg && this.cfg.isPrologue && u.side === 'hero' && (u.hp - rem) <= Math.round(u.maxHp * 0.15)) {
+        var floorHp = Math.max(1, Math.round(u.maxHp * 0.15));
+        u.hp = Math.max(floorHp, u.hp - Math.min(rem, Math.max(0, u.hp - floorHp)));
+        if (!u._prSavedOnce) {
+          u._prSavedOnce = true;
+          this.spawnFloat(u.x, u.y - 62, 'НАКОВАЛЬНЯ ДЕРЖИТ!', '#ffd84a', true);
+        }
+      } else {
+        u.hp = Math.max(0, u.hp - rem);
+      }
     }
     u.flash = 1.0;
     u.hitSquash = 1.0;

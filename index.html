@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#140b08">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Кузница Колоссов: Легенды Горна v19.5.1</title>
+<title>Кузница Колоссов: Легенды Горна v20.0.18</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
@@ -52,8 +52,12 @@
       <canvas id="modes-fx-canvas" aria-hidden="true"></canvas>
       <img class="hub-brazier is-left" src="assets/sprites/vfx/prop_hanging_brazier.webp" alt="" draggable="false" aria-hidden="true">
       <img class="hub-brazier is-right" src="assets/sprites/vfx/prop_hanging_brazier.webp" alt="" draggable="false" aria-hidden="true">
+      <canvas id="hub-braziers-fx" class="hub-brazier-fx" aria-hidden="true"></canvas>
       <div class="modes-wrap">
-        <div class="modes-kicker">ВЫБЕРИТЕ БОЙ</div>
+        <div class="modes-head-row">
+          <div class="modes-kicker">ВЫБЕРИТЕ БОЙ</div>
+          <div id="hub-mentor-widget" class="hub-mentor-bar" aria-live="polite"></div>
+        </div>
         <div id="modes-grid"></div>
         <div class="modes-bottom-row">
           <button type="button" class="daily-hub-banner" id="go-daily">
@@ -131,6 +135,7 @@
           <button type="button" class="btn-comic-back" id="btn-arena-back"><span>↩</span></button>
           <div class="subbar-title">ТУРНИРНАЯ АРЕНА</div>
         </div>
+        <div id="arena-mentor-strip" class="ar-mentor-strip"></div>
       </div>
       <div class="ar-head-strip" id="arena-head-info"></div>
       <div class="mode-list-wrap" id="arena-list"></div>
@@ -202,6 +207,7 @@
 
     <!-- 7. HERO ROSTER ("СПИСОК") -->
     <section id="view-roster" class="screen-view">
+      <canvas id="roster-fx-canvas" class="ambient-screen-fx" aria-hidden="true"></canvas>
       <div id="roster-mastery"></div>
       <div id="roster-presets" class="preset-bar"></div>
       <div id="roster-grid"></div>
@@ -231,6 +237,7 @@
 
     <!-- 10. FORGE HUB ("КУЗНЯ": Лавка, Паки, Колода/Орден, Тигель) -->
     <section id="view-shop" class="screen-view">
+      <canvas id="shop-fx-canvas" class="ambient-screen-fx" aria-hidden="true"></canvas>
       <div class="comic-subbar shop-hub-bar">
         <div class="subbar-left">
           <div class="subbar-title" id="shop-hub-title">КУЗНЯ И КАЗНА</div>
@@ -293,9 +300,9 @@
         <div id="bat-queue" class="hidden" aria-hidden="true"></div>
         <div id="bat-boss-bar" class="hidden" aria-hidden="true"></div>
         <div class="bat-right-grp">
-          <button type="button" class="bat-ctrl-btn quench" id="btn-bat-quench" disabled><span class="quench-fill" id="bat-heat-fill"></span><span class="quench-lbl" id="bat-quench-lbl">НАКАЛ 0%</span></button>
-          <button type="button" class="bat-ctrl-btn duo" id="btn-bat-duo" disabled><span class="duo-fill" id="bat-fury-fill"></span><span class="duo-lbl" id="bat-duo-lbl">ДУЭТ 0%</span></button>
-          <button type="button" class="bat-ctrl-btn forge" id="btn-bat-forge" disabled>ГОРН 1/3</button>
+          <button type="button" class="bat-ctrl-btn quench is-forged-ctrl" id="btn-bat-quench" disabled><span class="ctrl-track"><span class="quench-fill" id="bat-heat-fill"></span></span><img class="bat-ctrl-art" src="assets/ui/battle_ctrl_frame.webp" alt="" draggable="false"><span class="quench-lbl" id="bat-quench-lbl">НАКАЛ 0%</span></button>
+          <button type="button" class="bat-ctrl-btn duo is-forged-ctrl" id="btn-bat-duo" disabled><span class="ctrl-track"><span class="duo-fill" id="bat-fury-fill"></span></span><img class="bat-ctrl-art" src="assets/ui/battle_ctrl_frame.webp" alt="" draggable="false"><span class="duo-lbl" id="bat-duo-lbl">ДУЭТ 0%</span></button>
+          <button type="button" class="bat-ctrl-btn forge is-forged-ctrl" id="btn-bat-forge" disabled><span class="ctrl-track"><span class="forge-fill" id="bat-forge-fill"></span></span><img class="bat-ctrl-art" src="assets/ui/battle_ctrl_frame.webp" alt="" draggable="false"><span class="forge-lbl" id="bat-forge-lbl">ГОРН 1/3</span></button>
         </div>
       </div>
       <div id="battle-canvas-wrap">
@@ -396,7 +403,7 @@
   <div id="intro-video-modal" class="comic-modal">
     <div class="ivm-stage">
       <canvas id="intro-cinema-canvas"></canvas>
-      <button type="button" class="cbtn cbtn-cyan ivm-snd-btn hidden" id="btn-intro-sound">🔊 ВКЛ. ЗВУК</button>
+      <button type="button" class="cbtn cbtn-cyan ivm-snd-btn hidden" id="btn-intro-sound">ВКЛ. ЗВУК</button>
       <button type="button" class="cbtn cbtn-gold ivm-skip-btn" id="btn-intro-skip">ПРОПУСТИТЬ ▸</button>
     </div>
   </div>
@@ -425,6 +432,7 @@
               <span class="pr-emo-tag" id="pr-emo-tag"></span>
             </div>
             <div class="pr-text" id="pr-text"></div>
+            <div class="pr-choices hidden" id="pr-choices"></div>
             <div class="pr-dlg-foot">
               <span class="pr-tap-hint">Тапни по сцене — ускорить текст</span>
               <button type="button" class="cbtn is-art-gold-cta pr-next-btn" id="btn-pr-next">
@@ -594,7 +602,7 @@
       </div>
       <input type="file" id="set-file-input" accept=".json,.txt,application/json,text/plain" style="display:none">
       <div class="set-foot-row">
-        <button type="button" class="set-ver-tap" id="btn-set-version" title="Версия сборки">Версия 19.5.1 • Кузница Колоссов</button>
+        <button type="button" class="set-ver-tap" id="btn-set-version" title="Версия сборки">Версия 20.0.18 • Кузница Колоссов</button>
         <div class="set-foot-acts">
           <button type="button" class="cbtn cbtn-gold hidden" id="btn-set-qa">QA-ТЕСТ</button>
           <button type="button" class="cbtn cbtn-red set-reset-btn" id="btn-set-reset">СБРОС ПРОГРЕССА</button>
@@ -683,7 +691,7 @@
       </div>
       <div class="fsm-foot">
         <div class="fsm-bonus" id="fsm-bonus">ЗОЛОТОЕ КОЛЬЦО → ШЕДЕВР ГОРНА!</div>
-        <button type="button" class="cbtn is-art-gold-cta fsm-hit-btn" id="btn-fsm-hit"><img class="cta-art-bg" src="assets/ui/forged_btn_gold.webp" alt="" draggable="false"><span class="cta-art-inner" id="fsm-hit-lbl">⚒ УДАРИТЬ МОЛОТОМ</span></button>
+        <button type="button" class="cbtn is-art-gold-cta fsm-hit-btn" id="btn-fsm-hit"><img class="cta-art-bg" src="assets/ui/forged_btn_gold.webp" alt="" draggable="false"><span class="cta-art-inner" id="fsm-hit-lbl">УДАРИТЬ МОЛОТОМ</span></button>
       </div>
     </div>
   </div>
@@ -702,6 +710,7 @@
 <script src="js/data/story-lore.js"></script>
 <script src="js/ui/icons.js"></script>
 <script src="js/core/audio.js"></script>
+  <script src="js/core/audio-s10.js"></script>
   <script src="js/core/mobile.js"></script>
 <script src="js/core/state.js"></script>
 <script src="js/core/loader.js"></script>
@@ -711,7 +720,8 @@
 <script src="js/battle/cinema.js"></script>
 <script src="js/battle/vfx.js"></script>
 <script src="js/battle/renderer.js"></script>
-<script src="js/ui/core.js"></script>
+<script src="js/ui/mentor.js"></script>
+  <script src="js/ui/core.js"></script>
 <script src="js/ui/modes.js"></script>
 <script src="js/ui/heroes.js"></script>
 <script src="js/ui/modals.js"></script>

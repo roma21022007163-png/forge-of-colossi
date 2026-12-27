@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Кузница Колоссов: Легенды Горна",
   "short_name": "Кузница Колоссов",
-  "description": "Модульная 2.5D RPG-игра для браузера и GitHub Pages (v19.5.1 Combat Balance Fix)",
+  "description": "Модульная 2.5D RPG-игра для браузера и GitHub Pages (v20.0.18 Stage 11 Verified)",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",
@@ -37,5 +37,5 @@
       "purpose": "maskable"
     }
   ],
-  "version": "19.5.1"
+  "version": "20.0.18"
 }

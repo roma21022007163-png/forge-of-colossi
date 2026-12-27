@@ -137,7 +137,9 @@ Object.assign(FCL.BATTLE, {
     var hMor = aliveH.find(function(h) { return h.id === 'morra'; });
     var hHep = aliveH.find(function(h) { return h.id === 'hephaestion'; });
     var hAst = aliveH.find(function(h) { return h.id === 'astral_architect'; });
+    var hApx = aliveH.find(function(h) { return h.id === 'aurelion_apex'; });
     var mythicPairPicked = false;
+    if (hApx) { hA = hApx; hB = aliveH.find(function(h) { return h !== hApx; }) || hApx; mythicPairPicked = true; }
     // Pick Divine Mythic Pair cleanly respecting the active unit so all 3 Mythic pairs can trigger!
     if (hA.id === 'chronos_zero' && hMor) { hA = hChr; hB = hMor; mythicPairPicked = true; }
     else if (hA.id === 'chronos_zero' && hHep) { hA = hChr; hB = hHep; mythicPairPicked = true; }
@@ -182,7 +184,7 @@ Object.assign(FCL.BATTLE, {
       var resCutKey = function(k, u) {
         if (k) return k;
         var a = u ? u.asset : '';
-        var ck = 'cutin_' + a;
+        var ck = 'cutin_' + String(a || '').replace(/_gold$/, '');
         if (FCL.CONFIG && FCL.CONFIG.ASSETS && !FCL.CONFIG.ASSETS[ck] && a.indexOf('hero_') === 0) {
           ck = 'cutin_' + a.replace(/^hero_/, 'boss_');
         }
@@ -260,7 +262,7 @@ Object.assign(FCL.BATTLE, {
       if (FCL.AUDIO && FCL.AUDIO.duoUlt) FCL.AUDIO.duoUlt();
       var host = document.getElementById('battle-canvas-wrap') || document.getElementById('view-battle');
       var ov = document.createElement('div');
-      ov.style.cssText = 'position:absolute;inset:0;z-index:26;background:#070403;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none;';
+      ov.style.cssText = 'position:absolute;top:0;right:0;bottom:0;left:0;z-index:26;background:#070403;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none;';
       var imgEl = document.createElement('img');
       imgEl.src = cutinImg.src;
       imgEl.style.cssText = 'width:100%;height:78%;object-fit:cover;transform:scale(1.04);transition:transform 1.12s cubic-bezier(0.16,1,0.3,1);border-top:3px solid ' + (duo.colA||'#ffd826') + ';border-bottom:3px solid ' + (duo.colA||'#ffd826') + ';';
@@ -666,7 +668,7 @@ Object.assign(FCL.BATTLE, {
       ctx.globalAlpha = Math.min(1, slideIn * 1.15);
       ctx.translate(0, cy);
       ctx.transform(1, isEnSide ? 0.065 : -0.065, 0, 1, 0, 0);
-      var cutKey = 'cutin_' + ci.asset;
+      var cutKey = 'cutin_' + String(ci.asset || '').replace(/_gold$/, '');
       if (self.imgs && !self.imgs[cutKey] && ci.asset && ci.asset.indexOf('hero_') === 0) {
         cutKey = 'cutin_' + ci.asset.replace(/^hero_/, 'boss_');
       }
@@ -960,7 +962,7 @@ Object.assign(FCL.BATTLE, {
         var vsOut = vsP > 0.78 ? Math.max(0, (1 - vsP) / 0.22) : 1;
         var vsA = Math.min(vsIn, vsOut);
         var leadH = (self.heroes && self.heroes.find(function(hh) { return hh && hh.alive; })) || (self.heroes && self.heroes[0]);
-        var hKey = leadH ? ('cutin_' + leadH.asset) : '';
+        var hKey = leadH ? ('cutin_' + String(leadH.asset || '').replace(/_gold$/, '')) : '';
         if (hKey && self.imgs && !self.imgs[hKey] && leadH.asset.indexOf('hero_') === 0) {
           hKey = 'cutin_' + leadH.asset.replace(/^hero_/, 'boss_');
         }
@@ -1409,9 +1411,9 @@ Object.assign(FCL.BATTLE, {
           var sOut = dc.t > 0.40 ? Math.max(0, 1 - (dc.t - 0.40) / 0.18) : 1;
           var slAl = Math.min(1, sIn * sOut);
           var slEase = 1 - Math.pow(1 - sIn, 3);
-          var kA = 'cutin_' + dc.hA.asset;
+          var kA = 'cutin_' + String(dc.hA.asset || '').replace(/_gold$/, '');
           if (!this.imgs[kA] && /^hero_/.test(dc.hA.asset)) kA = 'cutin_' + dc.hA.asset.replace(/^hero_/, 'boss_');
-          var kB = 'cutin_' + dc.hB.asset;
+          var kB = 'cutin_' + String(dc.hB.asset || '').replace(/_gold$/, '');
           if (!this.imgs[kB] && /^hero_/.test(dc.hB.asset)) kB = 'cutin_' + dc.hB.asset.replace(/^hero_/, 'boss_');
           var imgA = this.imgs[kA] || this.imgs[dc.hA.asset];
           var imgB = this.imgs[kB] || this.imgs[dc.hB.asset];

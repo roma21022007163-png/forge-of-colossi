@@ -477,6 +477,7 @@ Object.assign(FCL.UI, {
       }
     }
     this.curScreen = screen;
+    if (FCL.MENTOR && FCL.MENTOR.sync) FCL.MENTOR.sync(screen);
     var inBattle = (screen === 'battle');
     var sh = document.getElementById('app-shell');
     if (sh) { sh.classList.toggle('in-battle', inBattle); sh.setAttribute('data-screen', screen); }
@@ -606,11 +607,7 @@ Object.assign(FCL.UI, {
     if (rhbBest) rhbBest.textContent = 'РЕКОРД: ' + (FCL.STATE.meta.bestRiftWave || 0) + ' ВОЛН';
     var btnRift = document.getElementById('btn-mode-rift');
     if (btnRift) {
-      if (FCL.CONFIG.ASSETS && FCL.CONFIG.ASSETS.ui_bg_rift) {
-        btnRift.style.backgroundImage = 'linear-gradient(90deg, rgba(16,6,28,0.78) 0%, rgba(24,8,44,0.34) 54%, rgba(14,6,24,0.52) 100%), url(' + FCL.CONFIG.ASSETS.ui_bg_rift + ')';
-        btnRift.style.backgroundSize = 'cover';
-        btnRift.style.backgroundPosition = 'center';
-      }
+      btnRift.style.backgroundImage = '';
       btnRift.classList.toggle('is-mode-locked', !ulM.rift);
       if (rhbBest && !ulM.rift) rhbBest.innerHTML = FCL.ICONS.get('lock', 'ico-xs') + ' ПОСЛЕ ГЛАВЫ 1';
       btnRift.onclick = function() {
@@ -631,11 +628,7 @@ Object.assign(FCL.UI, {
     }
     var btnDaily = document.getElementById('go-daily');
     if (btnDaily) {
-      if (A && (A.ui_poster_daily || A.ui_bg_daily)) {
-        btnDaily.style.backgroundImage = 'linear-gradient(90deg, rgba(14,9,6,0.78) 0%, rgba(18,12,7,0.30) 48%, rgba(12,8,5,0.18) 100%), url(' + (A.ui_poster_daily || A.ui_bg_daily) + ')';
-        btnDaily.style.backgroundSize = 'cover';
-        btnDaily.style.backgroundPosition = 'center';
-      }
+      btnDaily.style.backgroundImage = '';
       btnDaily.classList.toggle('is-mode-locked', !ulM.daily);
       var dStat = document.getElementById('dhb-stat');
       if (dStat) dStat.innerHTML = ulM.daily ? 'БЕЗ ЛИМИТОВ' : (FCL.ICONS.get('lock', 'ico-xs') + ' ПОСЛЕ 1-2');
@@ -652,7 +645,9 @@ Object.assign(FCL.UI, {
     document.getElementById('go-adventures').addEventListener('click', function() { FCL.UI.go('adventures'); });
     document.getElementById('go-arena').addEventListener('click', function() { FCL.UI.go('arena'); });
     document.getElementById('go-challenges').addEventListener('click', function() { FCL.UI.go('challenges'); });
+    this._modesVfxAnchorsKey = '';
     if (this.startModesFx) this.startModesFx();
+    if (FCL.MENTOR && FCL.MENTOR.sync) FCL.MENTOR.sync('modes');
   },
 
   _modesFxRaf: null,
@@ -829,6 +824,70 @@ Object.assign(FCL.UI, {
         ctx.arc(px, py, e.r * 0.82, 0, Math.PI * 2);
         ctx.fill();
         ctx.globalAlpha = 1;
+      }
+
+      // 3. v20.0.1 Real 8-Frame (4x2) Live Poster VFX on 2D Canvas (60 FPS, ZERO CSS repaint!)
+      if (!self._modesVfxSheets) {
+        self._modesVfxSheets = {};
+        var sDefs = {
+          fire:   'assets/sprites/vfx/anim_forge_fire.webp',
+          portal: 'assets/sprites/vfx/anim_void_portal.webp',
+          arena:  'assets/sprites/vfx/anim_ult_aura.webp',
+          raid:   'assets/sprites/vfx/anim_boss_rage_burst.webp'
+        };
+        Object.keys(sDefs).forEach(function(sk) {
+          var im = new Image();
+          im.src = sDefs[sk];
+          self._modesVfxSheets[sk] = im;
+        });
+      }
+      var aKey = w + 'x' + h;
+      if (self._modesVfxAnchorsKey !== aKey || !self._modesVfxAnchors) {
+        self._modesVfxAnchorsKey = aKey;
+        var cRect = cvs.getBoundingClientRect();
+        var specs = [
+          { btnId: 'go-story',      sheet: 'fire',   fps: 8.5, sz: 62, alpha: 0.86, ox: 26, oy: 24 },
+          { btnId: 'go-adventures', sheet: 'portal', fps: 7.5, sz: 58, alpha: 0.80, ox: 24, oy: 26 },
+          { btnId: 'go-arena',      sheet: 'arena',  fps: 8.0, sz: 58, alpha: 0.82, ox: 24, oy: 24 },
+          { btnId: 'go-challenges', sheet: 'raid',   fps: 7.2, sz: 62, alpha: 0.82, ox: 26, oy: 24 }
+        ];
+        var anchors = [];
+        for (var ai = 0; ai < specs.length; ai++) {
+          var sp = specs[ai];
+          var bEl = document.getElementById(sp.btnId);
+          var artEl = bEl ? bEl.querySelector('.poster-art-wrap') : null;
+          if (artEl && cRect && cRect.width > 0) {
+            var ar = artEl.getBoundingClientRect();
+            if (ar.width > 20 && ar.height > 20) {
+              var sz = Math.min(sp.sz, Math.round(Math.min(ar.width, ar.height) * 0.56));
+              anchors.push({
+                sheet: sp.sheet, fps: sp.fps, alpha: sp.alpha, sz: sz,
+                cx: (ar.right - cRect.left) - sz * 0.42,
+                cy: (ar.bottom - cRect.top) - sz * 0.48,
+                phase: ai * 2
+              });
+            }
+          }
+        }
+        self._modesVfxAnchors = anchors;
+      }
+      var vAnch = self._modesVfxAnchors;
+      if (vAnch && vAnch.length) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (var vi = 0; vi < vAnch.length; vi++) {
+          var va = vAnch[vi];
+          var sImg = self._modesVfxSheets[va.sheet];
+          if (!sImg || !sImg.complete || !sImg.naturalWidth) continue;
+          var frame = (Math.floor(st.t * va.fps) + va.phase) % 8;
+          var col = frame % 4;
+          var row = Math.floor(frame / 4);
+          var cw = sImg.naturalWidth / 4;
+          var ch = sImg.naturalHeight / 2;
+          ctx.globalAlpha = va.alpha;
+          ctx.drawImage(sImg, col * cw, row * ch, cw, ch, va.cx - va.sz * 0.5, va.cy - va.sz * 0.5, va.sz, va.sz);
+        }
+        ctx.restore();
       }
       ctx.restore();
     }

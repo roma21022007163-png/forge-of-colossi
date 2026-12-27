@@ -1319,7 +1319,7 @@ Object.assign(FCL.BATTLE, {
       ctx.drawImage(img, drawX, drawY, drawW, drawH);
       return;
     }
-    var strips = 12;
+    var strips = 8;
     for (var s = 0; s < strips; s++) {
       var frac = (s + 0.5) / strips;
       var plantK = Math.max(0, 1.0 - Math.pow(frac, 2.2));
@@ -2455,6 +2455,21 @@ Object.assign(FCL.BATTLE, {
         ctx.restore();
       }
 
+      // v20.0.10 Art-Polish: Permanent Glowing 4-Element Dragon Floor Seal under Awakened Golden Aurelion!
+      if (!isKo && u.side === 'hero' && u.isApex && u.apexGold) {
+        var fsImg = self.imgs && self.imgs.vfx_apex_floor_seal;
+        var fsSz = sprSize * 1.18;
+        ctx.save();
+        ctx.translate(ux, groundY + 6);
+        ctx.scale(1, 0.34);
+        ctx.rotate(self.t * 0.42);
+        if (fsImg && fsImg.complete && fsImg.naturalWidth > 0) {
+          ctx.globalAlpha = 0.88 + 0.10 * Math.sin(self.t * 3.4);
+          ctx.drawImage(fsImg, -fsSz * 0.5, -fsSz * 0.5, fsSz, fsSz);
+        }
+        ctx.restore();
+      }
+
       // v6.3 Character Sprite: 2-Pose Switch, Single-Sprite Boss Attack Surge, KO Tumble & Pixel-Exact Silhouette Hit-Flash!
       var useAtkPose = false;
       var singleAtkSurge = 0;
@@ -2520,7 +2535,7 @@ Object.assign(FCL.BATTLE, {
         var recBend = Math.min(1.0, Math.abs(u.recoilX || 0) / 18);
         var lungeBend = (!isKo && Math.abs(u.ox || 0) > 14) ? (Math.min(1.0, Math.abs(u.ox) / 95) * (u.side === 'hero' ? 6.5 : -6.5) * flip) : 0;
         var bendPx = (!isKo && (hurtPow > 0.08 || recBend > 0.14)) ? ((Math.max(hurtPow, recBend) * (u.isBoss ? 14.5 : 10.5)) * bendDir) : lungeBend;
-        var waveAmp = isKo ? 0 : (u.enraged ? 3.6 : (isAnimActor ? 2.8 : (u.isBoss ? 2.1 : (isFlier ? 2.3 : (dimBystander ? 0.65 : 1.35)))));
+        var waveAmp = (!isKo && !dimBystander && (u.isBoss || isAnimActor || u.enraged)) ? (u.enraged ? 3.4 : (isAnimActor ? 2.6 : 1.9)) : 0;
         var wavePh = self.t * (u.enraged ? 6.4 : (isAnimActor ? 5.2 : 3.4)) + (u.slot || 0) * 1.9;
         var useStrip = (Math.abs(bendPx) > 0.45 || waveAmp > 0.2);
         if (u.flash > 0.35) {
@@ -2768,7 +2783,7 @@ Object.assign(FCL.BATTLE, {
         if (bossHasOmen) {
           var bom = u.omen;
           var bomPulse = 0.65 + 0.35 * Math.sin(self.t * 11);
-          var bomTxt = '⚠ ' + bom.label + '  ' + (bom.prog || 0) + '/' + bom.need;
+          var bomTxt = 'ОМЕН: ' + bom.label + '  ' + (bom.prog || 0) + '/' + bom.need;
           ctx.save();
           ctx.font = '900 ' + Math.round(9.5 * uiSc) + 'px "FCNarrow", sans-serif';
           var bomW = Math.round(Math.max(122 * uiSc, ctx.measureText(bomTxt).width + 22 * uiSc));
@@ -2868,6 +2883,74 @@ Object.assign(FCL.BATTLE, {
           ctx.fillText(mmTxt, mmX + mmW * 0.5, mmY + mmH * 0.52);
           ctx.restore();
         }
+      }
+      // v20.0.5 Stage 7: Live 4 Orbiting Elemental Spheres + Diegetic Pill for АУРЕЛИОН (0 shadowBlur, cached stamps!)
+      if (!isKo && u.side === 'hero' && u.isApex && u.apexOrbs) {
+        var orbKeys = ['flame', 'frost', 'storm', 'earth'];
+        var orbCols = { flame: '#ff6e26', frost: '#4ce8ff', storm: '#c45cff', earth: '#ffd84a' };
+        var litN = 0;
+        var oCx = ux;
+        var oCy = uy - sprSize * 0.56;
+        var oRx = sprSize * 0.48;
+        var oRy = sprSize * 0.19;
+        var baseAng = self.t * (u.apexGold ? 2.5 : 1.55);
+        ctx.save();
+        for (var oi = 0; oi < 4; oi++) {
+          var ok = orbKeys[oi];
+          var isLit = Boolean(u.apexGold || u.apexOrbs[ok]);
+          if (isLit) litN++;
+          var ang = baseAng + oi * (Math.PI * 0.5);
+          var oxP = oCx + Math.cos(ang) * oRx;
+          var oyP = oCy + Math.sin(ang) * oRy;
+          var oSz = Math.max(18, sprSize * (isLit ? 0.165 : 0.105));
+          var orbImg = self.imgs && self.imgs['orb_apex_' + ok];
+          if (isLit) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            var oSt = self.getGlowStamp('#fff8d6', orbCols[ok]);
+            ctx.globalAlpha = u.apexGold ? 0.86 : 0.72;
+            ctx.drawImage(oSt, oxP - oSz * 0.95, oyP - oSz * 0.95, oSz * 1.9, oSz * 1.9);
+            ctx.restore();
+            if (orbImg && orbImg.complete && orbImg.naturalWidth > 0) {
+              ctx.save();
+              ctx.translate(oxP, oyP);
+              ctx.rotate(self.t * (oi % 2 === 0 ? 1.1 : -1.1));
+              ctx.globalAlpha = 1.0;
+              ctx.drawImage(orbImg, -oSz * 0.5, -oSz * 0.5, oSz, oSz);
+              ctx.restore();
+            } else {
+              ctx.beginPath(); ctx.arc(oxP, oyP, oSz * 0.35, 0, Math.PI * 2); ctx.fillStyle = orbCols[ok]; ctx.fill();
+            }
+          } else {
+            if (orbImg && orbImg.complete && orbImg.naturalWidth > 0) {
+              ctx.save();
+              ctx.globalAlpha = 0.30;
+              ctx.drawImage(orbImg, oxP - oSz * 0.5, oyP - oSz * 0.5, oSz, oSz);
+              ctx.restore();
+            } else {
+              ctx.beginPath(); ctx.arc(oxP, oyP, oSz * 0.30, 0, Math.PI * 2);
+              ctx.fillStyle = 'rgba(18, 14, 22, 0.72)'; ctx.fill();
+            }
+          }
+        }
+        ctx.restore();
+        var apTxt = u.apexGold ? '★ ЗОЛОТОЙ' : ('СТИХИИ ' + litN + '/4');
+        ctx.save();
+        ctx.font = '900 ' + Math.round(9.0 * uiSc) + 'px "FCNarrow", sans-serif';
+        var apW = Math.round(Math.max(58 * uiSc, ctx.measureText(apTxt).width + 10 * uiSc));
+        var apH = Math.round(13.5 * uiSc);
+        var apX = bx + bw - apW + 2;
+        var apY = by - apH - 3;
+        self.roundRect(ctx, apX, apY, apW, apH, 6);
+        ctx.fillStyle = u.apexGold ? 'rgba(168, 108, 10, 0.96)' : 'rgba(14, 48, 42, 0.92)';
+        ctx.fill();
+        ctx.strokeStyle = u.apexGold ? '#fff288' : '#46ffbe';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = u.apexGold ? '#fffbe0' : '#c8ffea';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(apTxt, apX + apW * 0.5, apY + apH * 0.52);
+        ctx.restore();
       }
       // v16.25 Step 18: Diegetic Hephaestion 'СПЛАВ ×N' Pill above HP bar
       if (u.side === 'hero' && u.id === 'hephaestion' && (u.alloyStacks || 0) > 0) {
@@ -3139,7 +3222,7 @@ Object.assign(FCL.BATTLE, {
       if (hasOmen) {
         var om = u.omen;
         var omPulse = 0.65 + 0.35 * Math.sin(self.t * 11);
-        var omTxt = '⚠ ' + om.label + '  ' + (om.prog || 0) + '/' + om.need;
+        var omTxt = 'ОМЕН: ' + om.label + '  ' + (om.prog || 0) + '/' + om.need;
         ctx.save();
         ctx.font = '900 ' + Math.round(9.5 * uiSc) + 'px "FCNarrow", sans-serif';
         var omW = Math.round(Math.max(122 * uiSc, ctx.measureText(omTxt).width + 22 * uiSc));
