@@ -1,3 +1,4 @@
+
 name: Build Android APK
 
 on:
@@ -50,6 +51,7 @@ jobs:
           fi
 
       - name: Compile Android APK
+        working-directory: android
         env:
           KEYSTORE_FILE: ${{ steps.sign.outputs.ks_path }}
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
@@ -57,29 +59,29 @@ jobs:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
           if [ "${{ steps.sign.outputs.has_ks }}" = "true" ]; then
-            gradle -p android assembleRelease --no-daemon
-            cp android/app/build/outputs/apk/release/app-release.apk Forge_of_Colossi_Legends_v16.4.apk
+            gradle assembleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk ../Forge_of_Colossi_Legends_v2.0.2.apk
           else
-            gradle -p android assembleDebug --no-daemon
-            cp android/app/build/outputs/apk/debug/app-debug.apk Forge_of_Colossi_Legends_v16.4.apk
+            gradle assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk ../Forge_of_Colossi_Legends_v2.0.2.apk
           fi
-          ls -lh Forge_of_Colossi_Legends_v16.4.apk
+          ls -lh Forge_of_Colossi_Legends_v2.0.2.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Forge_of_Colossi_Legends_v16.4_APK
-          path: Forge_of_Colossi_Legends_v16.4.apk
+          name: Forge_of_Colossi_Legends_v2.0.2_APK
+          path: Forge_of_Colossi_Legends_v2.0.2.apk
 
       - name: Publish APK to GitHub Releases
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.github.token }}
         run: |
-          TAG="v16.4-apk"
+          TAG="v2.0.2-apk"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" Forge_of_Colossi_Legends_v16.4.apk --clobber
+            gh release upload "$TAG" Forge_of_Colossi_Legends_v2.0.2.apk --clobber
           else
-            gh release create "$TAG" Forge_of_Colossi_Legends_v16.4.apk \
-              --title "Кузница Колоссов v16.4 (Android APK)" \
-              --notes "Полностью оффлайновый Android APK (WebViewAssetLoader, 60 FPS GPU, виброотдача, кнопка Назад, полноэкранный ландшафт). Скачай .apk ниже и установи на телефон."
+            gh release create "$TAG" Forge_of_Colossi_Legends_v2.0.2.apk \
+              --title "Кузница Колоссов v2.0.2 (Android APK)" \
+              --notes "Офлайн-сборка Android WebView (versionCode 265)."
           fi
