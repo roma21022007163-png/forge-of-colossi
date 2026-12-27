@@ -168,11 +168,32 @@ Object.assign(FCL.BATTLE, {
     this.syncHud();
   },
 
+  getDuoMaxUses() {
+    if (this.cfg && (this.cfg.isPrologue || this.isRaid || this.isRift)) return 3;
+    var hasBoss = Boolean(this.enemies && this.enemies.some(function(e) { return e && e.isBoss; }));
+    return hasBoss ? 2 : 1;
+  },
+
+  canUseDuoUltimate() {
+    if (this.phase !== 'player_input' || (this.fury || 0) < 100 || !this.activeUnit) return false;
+    if ((this._duoCdT || 0) > 0 || (this._duoCdTurns || 0) > 0) return false;
+    if (this.duoCine || this.duoCutIn || this.eyeClash) return false;
+    var usedTot = (this.battleStats && this.battleStats.duosUsed) || 0;
+    if (!(this.cfg && this.cfg.isPrologue)) {
+      if ((this._duoUsedThisWave || 0) >= 1) return false;
+      if (usedTot >= this.getDuoMaxUses()) return false;
+    }
+    return true;
+  },
+
   addFury(amt) {
     if (!amt || this._inDuo || this.duoCine || this.duoCutIn || this.eyeClash || this.phase === 'duo_cinematic' || this.phase === 'duo_eye_clash') return;
+    var isPr = Boolean(this.cfg && this.cfg.isPrologue);
+    var usedTot = (this.battleStats && this.battleStats.duosUsed) || 0;
     var hasHeart = this.heroes.some(function(h) { return h.alive && h.relic === 'storm_heart'; });
-    var overMul = (this.cfg && this.cfg.dailyOrderId === 'day_overclock') ? 1.50 : 1.0;
-    var add = Math.round(amt * (hasHeart ? 1.25 : 1.0) * overMul);
+    var overMul = (this.cfg && this.cfg.dailyOrderId === 'day_overclock') ? 1.35 : 1.0;
+    var paceMul = isPr ? 1.0 : (usedTot >= 1 ? 0.42 : 0.62);
+    var add = Math.max(1, Math.round(amt * paceMul * (hasHeart ? 1.20 : 1.0) * overMul));
     this.fury = Math.max(0, Math.min(100, (this.fury || 0) + add));
   },
 

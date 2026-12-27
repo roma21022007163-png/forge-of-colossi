@@ -320,7 +320,7 @@ Object.assign(FCL.CONFIG, {
     {
       id: 'aurelion_apex', name: 'АУРЕЛИОН', title: 'Владыка Четырёх Стихий', cls: 'spirit', coalition: 'apex',
       asset: 'hero_apex', goldAsset: 'hero_apex_gold', role: 'АПЕКС • Сбор 4 Стихий и Золотое Пробуждение',
-      isApex: true, isMythic: true, isBossHero: true, starter: false, startStars: 3, unlockShards: 120, unlockPoints: 0, storyLockLabel: 'Собери 4 Стихийные Печати (Гл.1, 2, 4, 5)',
+      isApex: true, isMythic: true, isBossHero: true, starter: false, startStars: 3, unlockShards: 120, unlockPoints: 0, storyLockLabel: 'Собери 4 Стихийные Печати (Гл.1–4)',
       baseHp: 1580, baseAtk: 312, baseDef: 132, baseSpd: 134, crit: 32,
       spriteScale: 1.15, anchorX: 0.48, anchorAtkX: 0.45,
       mythicCol: '#46ffbe', mythicCol2: '#ffd84a', mythicScar: 'mythic_hephaestion',

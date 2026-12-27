@@ -91,6 +91,8 @@ FCL.STATE = {
       shopDay: '',
       shopBought: {},
       dailyOrder: { day: '', claimed: false },
+      sweepState: { day: '', used: 0, bonus: 0 },
+      enemiesSeen: {},
       styleHunt: { streak: 0, chestsOpened: 0 },
       sfxOn: true,
       bgmOn: true,
@@ -121,7 +123,7 @@ FCL.STATE = {
                     def.heroes[hid] = Object.assign({}, def.heroes[hid], parsed.heroes[hid]); if (typeof def.heroes[hid].xp !== 'number') def.heroes[hid].xp = 0;
                   }
                 });
-              } else if (k === 'mats' || k === 'base' || k === 'baseBlueprints' || k === 'stats' || k === 'tribute' || k === 'relicsOwned' || k === 'heroRelics' || k === 'relicLevels' || k === 'relicMasterworks' || k === 'skinsOwned' || k === 'heroSkins' || k === 'battleTipsSeen' || k === 'loginStreak' || k === 'adventuresCleared' || k === 'seenIntros' || k === 'seenOutros' || k === 'raid' || k === 'records' || k === 'trophiesClaimed' || k === 'storyChoicesDone') {
+              } else if (k === 'mats' || k === 'base' || k === 'baseBlueprints' || k === 'stats' || k === 'tribute' || k === 'relicsOwned' || k === 'heroRelics' || k === 'relicLevels' || k === 'relicMasterworks' || k === 'skinsOwned' || k === 'heroSkins' || k === 'battleTipsSeen' || k === 'loginStreak' || k === 'adventuresCleared' || k === 'seenIntros' || k === 'seenOutros' || k === 'raid' || k === 'records' || k === 'trophiesClaimed' || k === 'storyChoicesDone' || k === 'enemiesSeen') {
                 def[k] = Object.assign({}, def[k], parsed[k]);
               } else {
                 def[k] = parsed[k];
@@ -136,12 +138,17 @@ FCL.STATE = {
     if (!Array.isArray(def.pactSeals)) def.pactSeals = [];
     if (!def.relicMasterworks || typeof def.relicMasterworks !== 'object') def.relicMasterworks = {};
     if (!def.dailyOrder || typeof def.dailyOrder !== 'object') def.dailyOrder = { day: '', claimed: false };
+    if (!def.sweepState || typeof def.sweepState !== 'object') def.sweepState = { day: '', used: 0, bonus: 0 };
+    if (!def.enemiesSeen || typeof def.enemiesSeen !== 'object') def.enemiesSeen = {};
     if (!def.styleHunt || typeof def.styleHunt !== 'object') def.styleHunt = { streak: 0, chestsOpened: 0 };
     if (typeof def.styleHunt.streak !== 'number' || isNaN(def.styleHunt.streak)) def.styleHunt.streak = 0;
     if (typeof def.styleHunt.chestsOpened !== 'number' || isNaN(def.styleHunt.chestsOpened)) def.styleHunt.chestsOpened = 0;
     if (typeof def.arenaWager !== 'boolean') def.arenaWager = false;
     if ((def.arenaStreak || 0) < 2) def.arenaWager = false;
+    if (typeof def.playerLv !== 'number' || isNaN(def.playerLv)) def.playerLv = 1;
+    def.playerLv = Math.max(1, Math.min(FCL.CONFIG.MAX_LEVEL || 30, Math.floor(def.playerLv)));
     this.meta = def;
+    this.sanitizeSquadState();
     this.refreshDailyShop();
     FCL.AUDIO.sfxOn = this.meta.sfxOn !== false;
     FCL.AUDIO.bgmOn = this.meta.bgmOn !== false;
@@ -174,6 +181,113 @@ FCL.STATE = {
     if (!this.meta.dailyOrder || this.meta.dailyOrder.day !== k) {
       this.meta.dailyOrder = { day: k, claimed: false };
     }
+    if (!this.meta.sweepState || this.meta.sweepState.day !== k) {
+      this.meta.sweepState = { day: k, used: 0, bonus: 0 };
+    }
+  },
+
+  sanitizeSquadState() {
+    if (!this.meta || !this.meta.heroes) return;
+    var hs = this.meta.heroes;
+    var isOk = function(hid) { return Boolean(hid && hs[hid] && hs[hid].unlocked); };
+    var sq = Array.isArray(this.meta.squad) ? this.meta.squad.filter(isOk) : [];
+    var uniq = [];
+    sq.forEach(function(id) { if (uniq.indexOf(id) === -1) uniq.push(id); });
+    if (!uniq.length) {
+      ['bastion', 'ragnar', 'iskra'].forEach(function(id) { if (isOk(id)) uniq.push(id); });
+    }
+    this.meta.squad = uniq.slice(0, 4);
+    if (Array.isArray(this.meta.squadPresets) && this.meta.squadPresets.length === 3) {
+      for (var pi = 0; pi < 3; pi++) {
+        var arr = Array.isArray(this.meta.squadPresets[pi]) ? this.meta.squadPresets[pi].filter(isOk) : [];
+        this.meta.squadPresets[pi] = arr.length ? arr.slice(0, 4) : this.meta.squad.slice(0, 4);
+      }
+    }
+  },
+
+  getSweepCharges() {
+    this.refreshDailyShop();
+    var baseMax = (FCL.CONFIG && FCL.CONFIG.DAILY_SWEEP_MAX) || 12;
+    var st = this.meta.sweepState || { day: this.todayKey(), used: 0, bonus: 0 };
+    var cap = baseMax + Math.min(6, Math.max(0, st.bonus || 0));
+    var used = Math.max(0, st.used || 0);
+    return { left: Math.max(0, cap - used), max: cap, baseMax: baseMax, used: used, bonus: Math.min(6, Math.max(0, st.bonus || 0)) };
+  },
+
+  consumeSweepCharges(count) {
+    var need = Math.max(1, Math.floor(count || 1));
+    var info = this.getSweepCharges();
+    if (info.left < need) return false;
+    this.meta.sweepState.used = (this.meta.sweepState.used || 0) + need;
+    this.save();
+    return true;
+  },
+
+  addBonusSweepCharge(count) {
+    this.refreshDailyShop();
+    var st = this.meta.sweepState;
+    var prev = Math.min(6, Math.max(0, st.bonus || 0));
+    var next = Math.min(6, prev + Math.max(1, Math.floor(count || 1)));
+    if (next > prev) {
+      st.bonus = next;
+      return next - prev;
+    }
+    return 0;
+  },
+
+  getSmeltRecipeCost(rec) {
+    if (!rec) return 0;
+    return Math.max(0, Math.round(Number(rec.gold) || 0));
+  },
+
+  markEnemiesSeen(enemyIds) {
+    if (!this.meta || !Array.isArray(enemyIds) || !enemyIds.length) return;
+    if (!this.meta.enemiesSeen || typeof this.meta.enemiesSeen !== 'object') this.meta.enemiesSeen = {};
+    var changed = false;
+    var seen = this.meta.enemiesSeen;
+    enemyIds.forEach(function(eid) {
+      if (eid && eid !== 'dummy' && !seen[eid]) {
+        seen[eid] = true;
+        changed = true;
+      }
+    });
+    if (changed) this.save();
+  },
+
+  isEnemySeen(enemyId) {
+    if (!enemyId) return false;
+    var m = this.meta || {};
+    if (m.enemiesSeen && m.enemiesSeen[enemyId]) return true;
+    var chs = (FCL.CONFIG && FCL.CONFIG.CHAPTERS) || [];
+    var sn = m.starsNorm || {};
+    var sh = m.starsHard || {};
+    for (var ci = 0; ci < chs.length; ci++) {
+      var eps = chs[ci].episodes || [];
+      for (var ei = 0; ei < eps.length; ei++) {
+        var ep = eps[ei];
+        if ((sn[ep.id] || 0) > 0 || (sh[ep.id] || 0) > 0) {
+          var ws = ep.waves || [];
+          for (var wi = 0; wi < ws.length; wi++) {
+            if (ws[wi].indexOf(enemyId) !== -1) return true;
+          }
+        }
+      }
+    }
+    return false;
+  },
+
+  getEnemyFirstChapter(enemyId) {
+    var chs = (FCL.CONFIG && FCL.CONFIG.CHAPTERS) || [];
+    for (var ci = 0; ci < chs.length; ci++) {
+      var eps = chs[ci].episodes || [];
+      for (var ei = 0; ei < eps.length; ei++) {
+        var ws = eps[ei].waves || [];
+        for (var wi = 0; wi < ws.length; wi++) {
+          if (ws[wi].indexOf(enemyId) !== -1) return chs[ci].num || (ci + 1);
+        }
+      }
+    }
+    return 1;
   },
 
   getTodayForgeOrder() {
@@ -414,7 +528,9 @@ FCL.STATE = {
         var atk = Math.round(tpl.atk * scale * atkMult);
         var def = Math.round(tpl.def * (0.75 + scale * 0.25) * (mut === 'tower_break' && !tpl.isBoss ? 1.12 : 1.0));
         var spd = tpl.spd + (mut === 'tower_haste' ? 25 : 0);
-        var pow = Math.round(hp * 0.35 + atk * 3.2 + def * 2.1 + spd * 2.5);
+        // Honest tactical weight: non-boss mobs lack hero 5-skill kits/ultimates/synergies
+        var kitWeight = tpl.isBoss ? 0.78 : 0.60;
+        var pow = Math.round((hp * 0.35 + atk * 3.2 + def * 2.1 + spd * 2.5) * kitWeight);
         wp += pow;
         totalEnemies++;
         if (tpl.isBoss) bossCls = tpl.cls;
@@ -436,7 +552,7 @@ FCL.STATE = {
 
     var maxW = wavePows.length ? Math.max.apply(null, wavePows) : 0;
     var totW = wavePows.reduce(function(a, b) { return a + b; }, 0);
-    var enemyPower = Math.round(maxW + (totW - maxW) * 0.35);
+    var enemyPower = Math.round(maxW + (totW - maxW) * 0.22);
 
     var units = Object.keys(unitMap).map(function(k) { return unitMap[k]; }).sort(function(a, b) {
       if (a.isBoss !== b.isBoss) return a.isBoss ? -1 : 1;
@@ -492,7 +608,19 @@ FCL.STATE = {
   calcSquadPower(ids) {
     var self = this;
     var list = ids || this.meta.squad || [];
-    return list.reduce(function(sum, id) { return sum + self.calcHeroStats(id).power; }, 0);
+    var basePow = list.reduce(function(sum, id) { return sum + self.calcHeroStats(id).power; }, 0);
+    var tacBonus = 0;
+    if (this.meta && this.meta.activeOrder) tacBonus += 0.04;
+    if (this.getActiveSynergies && list && list.length) {
+      var syns = this.getActiveSynergies(list) || [];
+      tacBonus += Math.min(0.12, syns.length * 0.04);
+    }
+    if (this.getEquippedCardsList) {
+      var eqC = this.getEquippedCardsList() || [];
+      var lvSum = eqC.reduce(function(a, c) { return a + (c.lv || 1); }, 0);
+      tacBonus += Math.min(0.14, lvSum * 0.015);
+    }
+    return Math.round(basePow * (1 + tacBonus));
   },
 
   getLevelUpCost(lv) {
@@ -514,7 +642,7 @@ FCL.STATE = {
     for (var i = 0; i < cfg.skills.length; i++) {
       var sk = cfg.skills[i];
       if (!sk) continue;
-      if (sk.unlockStar && st.stars < sk.unlockStar) continue;
+      if (sk.unlockStar && !sk.timedRing && sk.unlockStar !== 3 && st.stars < sk.unlockStar) continue;
       var curLv = (st.skills && st.skills[i]) || 1;
       if (curLv >= FCL.CONFIG.MAX_SKILL_LV) continue;
       var cost = this.getSkillUpCost(curLv);
@@ -582,8 +710,8 @@ FCL.STATE = {
     }
     var flame = cleared('ch1_e4', 'ch1Clear');
     var frost = cleared('ch2_e4', 'ch2Clear');
-    var storm = cleared('ch4_e4', 'ch4Clear');
-    var earth = cleared('ch5_e4', 'ch5Clear');
+    var storm = cleared('ch3_e4', 'ch3Clear');
+    var earth = cleared('ch4_e4', 'ch4Clear');
     var cnt = (flame ? 1 : 0) + (frost ? 1 : 0) + (storm ? 1 : 0) + (earth ? 1 : 0);
     return { flame: flame, frost: frost, storm: storm, earth: earth, count: cnt, allReady: cnt >= 4 };
   },
@@ -598,7 +726,7 @@ FCL.STATE = {
     var sh = m.starsHard || {};
     if ((sn[cfg.storyLockEp] || 0) > 0 || (sh[cfg.storyLockEp] || 0) > 0) return true;
     var st = m.stats || {};
-    var epMap = { ch1_e4: 'ch1Clear', ch2_e4: 'ch2Clear', ch4_e4: 'ch4Clear', ch5_e4: 'ch5Clear', ch6_e4: 'ch6Clear' };
+    var epMap = { ch1_e4: 'ch1Clear', ch2_e4: 'ch2Clear', ch3_e4: 'ch3Clear', ch4_e4: 'ch4Clear', ch5_e4: 'ch5Clear', ch6_e4: 'ch6Clear' };
     var sk = epMap[cfg.storyLockEp];
     return Boolean(sk && (st[sk] || 0) > 0);
   },
@@ -687,14 +815,29 @@ FCL.STATE = {
   },
 
   addPlayerXp(amt) {
+    var maxLv = (FCL.CONFIG && FCL.CONFIG.MAX_LEVEL) || 30;
+    if ((this.meta.playerLv || 1) >= maxLv) {
+      this.meta.playerLv = maxLv;
+      this.meta.playerXp = (this.meta.playerXp || 0) + amt;
+      var overNeed = this.playerXpNeeded();
+      while (this.meta.playerXp >= overNeed) {
+        this.meta.playerXp -= overNeed;
+        this.meta.gold += 150;
+      }
+      return;
+    }
     this.meta.playerXp = (this.meta.playerXp || 0) + amt;
     var need = this.playerXpNeeded();
-    while (this.meta.playerXp >= need) {
+    while (this.meta.playerLv < maxLv && this.meta.playerXp >= need) {
       this.meta.playerXp -= need;
       this.meta.playerLv++;
       this.meta.gold += 150;
       this.meta.seals += 10;
       need = this.playerXpNeeded();
+    }
+    if (this.meta.playerLv >= maxLv) {
+      this.meta.playerLv = maxLv;
+      this.meta.playerXp = Math.min(this.meta.playerXp, this.playerXpNeeded() - 1);
     }
   },
 
@@ -710,13 +853,24 @@ FCL.STATE = {
     return (this.meta.starsNorm[lastEp.id] || 0) > 0;
   },
 
+  isChapterHardUnlocked(chIdx) {
+    if (!this.isChapterUnlocked(chIdx)) return false;
+    var ch = FCL.CONFIG.CHAPTERS[chIdx];
+    if (!ch || !ch.episodes || !ch.episodes.length) return false;
+    var bossEp = ch.episodes[ch.episodes.length - 1];
+    return (this.meta.starsNorm[bossEp.id] || 0) > 0;
+  },
+
   isEpisodeUnlocked(chIdx, epIdx, hard) {
     if (!this.isChapterUnlocked(chIdx)) return false;
     var ch = FCL.CONFIG.CHAPTERS[chIdx];
-    var ep = ch.episodes[epIdx];
+    if (!ch || !ch.episodes || !ch.episodes[epIdx]) return false;
     if (hard) {
-      // Hard mode unlocks for an episode once its Normal version is beaten!
-      return (this.meta.starsNorm[ep.id] || 0) > 0;
+      // Hard mode unlocks ONLY after clearing the chapter's Normal boss, then sequentially!
+      if (!this.isChapterHardUnlocked(chIdx)) return false;
+      if (epIdx <= 0) return true;
+      var prevHardEp = ch.episodes[epIdx - 1];
+      return (this.meta.starsHard[prevHardEp.id] || 0) > 0;
     }
     if (epIdx <= 0) return true;
     var prevEp = ch.episodes[epIdx - 1];
@@ -1098,7 +1252,7 @@ FCL.STATE = {
     if (q.stat === 'spireLv') return (this.meta.base && this.meta.base.spire) || 0;
     if (q.stat === 'arenaPts') return this.meta.arenaPts || 0;
     if (q.stat === 'collStars') return this.getCollectionMastery().totalStars;
-    var chMap = { ch1Clear: 'ch1_e4', ch2Clear: 'ch2_e4', ch4Clear: 'ch4_e4', ch5Clear: 'ch5_e4', ch6Clear: 'ch6_e4' };
+    var chMap = { ch1Clear: 'ch1_e4', ch2Clear: 'ch2_e4', ch3Clear: 'ch3_e4', ch4Clear: 'ch4_e4', ch5Clear: 'ch5_e4', ch6Clear: 'ch6_e4' };
     if (chMap[q.stat]) {
       var epK = chMap[q.stat];
       var sn = this.meta.starsNorm || {}, sh = this.meta.starsHard || {};
@@ -1179,14 +1333,23 @@ FCL.STATE = {
     var self = this;
     var items = [];
 
+    function getUnlockedBossPool() {
+      var allBoss = ['lord_lava', 'cryo_colossus', 'ash_dragon', 'void_lord', 'prime_colossus', 'astral_architect'];
+      return allBoss.filter(function(bid) { return self.isHeroStoryUnlocked(bid); });
+    }
+
     function rollHeroCard(preferNewOrHigh) {
       var poolNew = ['vulcan', 'vector', 'selena', 'freya'];
-      var poolBoss = ['lord_lava', 'cryo_colossus', 'void_lord', 'ash_dragon', 'prime_colossus', 'astral_architect'];
-      var poolCore = ['bastion', 'ragnar', 'iskra', 'valkyrie', 'seraphima', 'alchemist', 'goblin_pyro'];
+      var poolBoss = getUnlockedBossPool();
+      var poolLeg = poolBoss.length ? poolBoss : poolNew;
+      var poolCore = ['bastion', 'ragnar', 'iskra', 'valkyrie', 'alchemist', 'goblin_pyro'];
+      if (self.isHeroStoryUnlocked('seraphima') || (m.heroes && m.heroes.seraphima && m.heroes.seraphima.unlocked)) {
+        poolCore.push('seraphima');
+      }
       var r = Math.random() * 100;
       var rar = (r < lr.legPct + (preferNewOrHigh ? 10 : 0)) ? 'legendary' : (r < lr.legPct + lr.epicPct + (preferNewOrHigh ? 22 : 12) ? 'epic' : 'rare');
       var pickId = rar === 'legendary'
-        ? poolBoss[Math.floor(Math.random() * poolBoss.length)]
+        ? poolLeg[Math.floor(Math.random() * poolLeg.length)]
         : (rar === 'epic' ? poolNew[Math.floor(Math.random() * poolNew.length)] : poolCore[Math.floor(Math.random() * poolCore.length)]);
       var hCfg = self.getHeroCfg(pickId) || FCL.CONFIG.HEROES[0];
       var hSt = self.getHeroState(hCfg.id);
@@ -1359,7 +1522,7 @@ FCL.STATE = {
       items.push(mCard);
     } else if (pityTriggered) {
       m.packPity = 0;
-      var pityPool = ['lord_lava', 'cryo_colossus', 'void_lord', 'ash_dragon', 'prime_colossus', 'astral_architect', 'vulcan', 'vector', 'selena', 'freya'];
+      var pityPool = getUnlockedBossPool().concat(['vulcan', 'vector', 'selena', 'freya']);
       var pId = pityPool[Math.floor(Math.random() * pityPool.length)];
       var pCfg = this.getHeroCfg(pId) || FCL.CONFIG.HEROES[0];
       var pShards = 4;
@@ -1420,10 +1583,11 @@ FCL.STATE = {
   smeltMaterial(recipeId) {
     var rec = FCL.CONFIG.SMELT_RECIPES.find(function(r) { return r.id === recipeId; });
     if (!rec) return false;
+    var costGold = this.getSmeltRecipeCost(rec);
     if ((this.meta.mats[rec.from] || 0) < rec.fromQty) return false;
-    if (this.meta.gold < rec.gold) return false;
+    if (this.meta.gold < costGold) return false;
     this.meta.mats[rec.from] -= rec.fromQty;
-    this.meta.gold -= rec.gold;
+    this.meta.gold -= costGold;
     this.meta.mats[rec.to] = (this.meta.mats[rec.to] || 0) + rec.toQty;
     this.meta.stats.smelts = (this.meta.stats.smelts || 0) + 1;
     this.save();
@@ -1451,7 +1615,7 @@ FCL.STATE = {
             Object.keys(def.heroes).forEach(function(hid) {
               if (parsed.heroes && parsed.heroes[hid]) def.heroes[hid] = Object.assign({}, def.heroes[hid], parsed.heroes[hid]); if (typeof def.heroes[hid].xp !== 'number') def.heroes[hid].xp = 0;
             });
-          } else if (k === 'mats' || k === 'base' || k === 'baseBlueprints' || k === 'stats' || k === 'tribute' || k === 'relicsOwned' || k === 'heroRelics' || k === 'relicLevels' || k === 'relicMasterworks' || k === 'skinsOwned' || k === 'heroSkins' || k === 'battleTipsSeen' || k === 'loginStreak' || k === 'adventuresCleared' || k === 'seenIntros' || k === 'seenOutros' || k === 'raid' || k === 'records' || k === 'trophiesClaimed' || k === 'storyChoicesDone') {
+          } else if (k === 'mats' || k === 'base' || k === 'baseBlueprints' || k === 'stats' || k === 'tribute' || k === 'relicsOwned' || k === 'heroRelics' || k === 'relicLevels' || k === 'relicMasterworks' || k === 'skinsOwned' || k === 'heroSkins' || k === 'battleTipsSeen' || k === 'loginStreak' || k === 'adventuresCleared' || k === 'seenIntros' || k === 'seenOutros' || k === 'raid' || k === 'records' || k === 'trophiesClaimed' || k === 'storyChoicesDone' || k === 'enemiesSeen') {
             def[k] = Object.assign({}, def[k], parsed[k]);
           } else {
             def[k] = parsed[k];
@@ -1466,7 +1630,12 @@ FCL.STATE = {
       if (typeof def.mentorMuted !== 'boolean') def.mentorMuted = false;
       if (typeof def.arenaWager !== 'boolean') def.arenaWager = false;
       if ((def.arenaStreak || 0) < 2) def.arenaWager = false;
+      if (!def.sweepState || typeof def.sweepState !== 'object') def.sweepState = { day: '', used: 0, bonus: 0 };
+      if (typeof def.playerLv !== 'number' || isNaN(def.playerLv)) def.playerLv = 1;
+      def.playerLv = Math.max(1, Math.min(FCL.CONFIG.MAX_LEVEL || 30, Math.floor(def.playerLv)));
       this.meta = def;
+      this.sanitizeSquadState();
+      this.refreshDailyShop();
       this.save();
       return true;
     } catch (e) { return false; }
@@ -1759,8 +1928,9 @@ FCL.STATE = {
   // ===== PHASE 6 (v12.0): SQUAD PRESETS (1 / 2 / 3) =====
   ensureSquadPresets() {
     if (!this.meta) return [];
+    this.sanitizeSquadState();
     if (!Array.isArray(this.meta.squadPresets) || this.meta.squadPresets.length !== 3) {
-      var base = Array.isArray(this.meta.squad) ? this.meta.squad.slice(0, 4) : ['bastion', 'ragnar', 'iskra', 'seraphima'];
+      var base = Array.isArray(this.meta.squad) && this.meta.squad.length ? this.meta.squad.slice(0, 4) : ['bastion', 'ragnar', 'iskra'];
       this.meta.squadPresets = [base.slice(), base.slice(), base.slice()];
     }
     if (typeof this.meta.activePreset !== 'number') this.meta.activePreset = 0;

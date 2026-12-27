@@ -7,8 +7,15 @@ Object.assign(FCL.BATTLE, {
     var u = this.activeUnit;
     var sk = u.skills[slotIdx];
     if (!sk || sk.passive) return;
-    if (sk.unlockStar && u.stars < sk.unlockStar) return;
+    if (this.isHeroSkillUnlocked ? !this.isHeroSkillUnlocked(u, sk) : (sk.unlockStar && !sk.timedRing && u.stars < sk.unlockStar)) return;
     if ((u.cds[slotIdx] || 0) > 0) return;
+    var baseCost = this.getSkillIngotCost ? this.getSkillIngotCost(u, slotIdx) : 0;
+    var curIng = (typeof this.forgeIngots === 'number') ? this.forgeIngots : 3;
+    if (curIng < baseCost && !(this.frozenSkillSlot && this.frozenSkillSlot.idx === slotIdx && this.frozenSkillSlot.taps > 0)) {
+      if (FCL.AUDIO) FCL.AUDIO.click();
+      this.spawnFloat(u.x, u.y - 60, 'НУЖНО ' + baseCost + ' СЛИТ.', '#ff7a48', false);
+      return;
+    }
     // v16.10 Undertale/Inscryption Boss HUD Attack: Tap Frozen Skill twice to shatter Cryo Colossus ice!
     if (this.frozenSkillSlot && this.frozenSkillSlot.idx === slotIdx && this.frozenSkillSlot.taps > 0) {
       this.frozenSkillSlot.taps--;
@@ -43,33 +50,36 @@ Object.assign(FCL.BATTLE, {
   runAutoHeroTurn(u) {
     if (this.battleStats) this.battleStats.usedAuto = true;
     var hasLiveBoss = Boolean(this.enemies && this.enemies.some(function(e) { return e && e.alive && e.isBoss; }));
-    var isTacticalBoss = Boolean(hasLiveBoss && ((this.activePactSeals && this.activePactSeals.length > 0) || (this.cfg && this.cfg.hard)));
-    if (!isTacticalBoss && this.frozenSkillSlot && this.frozenSkillSlot.taps > 0) {
-      this.frozenSkillSlot = null;
-      this.spawnParticles(u.x, u.y - 34, '#7ef3ff', 14);
-      this.spawnFloat(u.x, u.y - 58, 'ЛЁД РАЗБИТ!', '#7ef3ff', false);
-      if (FCL.AUDIO && FCL.AUDIO.playBuf) FCL.AUDIO.playBuf('break_shatter', 0.45, 1.18);
+    var isTacticalBoss = hasLiveBoss;
+    if (!isTacticalBoss && this.armorSplinters && this.armorSplinters.length) {
+      var readySpl = this.armorSplinters.find(function(sp) { return sp.state === 'ground' && sp.t >= 1.1; });
+      if (readySpl) { this.collectArmorSplinter(readySpl); if (!this.active || this.phase === 'ended') return; }
     }
-    if (!isTacticalBoss && this.armorSplinters && this.armorSplinters.length) { var readySpl = this.armorSplinters.find(function(sp) { return sp.state === 'ground' && sp.t >= 1.1; }); if (readySpl) { this.collectArmorSplinter(readySpl); if (!this.active || this.phase === 'ended') return; } }
     if (!isTacticalBoss && this.orbs.length) { this.collectForgeOrb(this.orbs[0]); if (!this.active || this.phase === 'ended') return; }
-    if ((this.heat || 0) >= (this.heatMax || 100)) { this.triggerQuench(); if (!this.active || this.phase !== 'player_input') return; }
-    if (this.fury >= 100 && !(this._duoCdT > 0) && !this.duoCine && !this.duoCutIn && !this.eyeClash) { this.triggerDuoUltimate(); return; }
-    if (this.forgeCharge >= this.forgeMax) {
+    if (!isTacticalBoss && (this.heat || 0) >= (this.heatMax || 100)) { this.triggerQuench(); if (!this.active || this.phase !== 'player_input') return; }
+    if (!isTacticalBoss && (this.canUseDuoUltimate ? this.canUseDuoUltimate() : (this.fury >= 100 && !(this._duoCdT > 0) && !this.duoCine && !this.duoCutIn && !this.eyeClash))) {
+      this.triggerDuoUltimate(); return;
+    }
+    if (!isTacticalBoss && this.forgeCharge >= this.forgeMax) {
       var lowHp = this.heroes.some(function(h) { return h.alive && h.hp / h.maxHp < 0.60; });
       this.useForgeBlessing(lowHp ? 'aegis' : 'anvil');
     }
     var tgt = this.getValidTarget();
-    // Pick best ready skill: 1) heal if low, 2) combo detonator, 3) ult/power skill, 4) basic
+    var curIng = (typeof this.forgeIngots === 'number') ? this.forgeIngots : 3;
     var bestIdx = 0;
     for (var i = u.skills.length - 1; i >= 0; i--) {
       var sk = u.skills[i];
       if (!sk || sk.passive) continue;
-      if (sk.unlockStar && u.stars < sk.unlockStar) continue;
+      if (this.isHeroSkillUnlocked ? !this.isHeroSkillUnlocked(u, sk) : (sk.unlockStar && !sk.timedRing && u.stars < sk.unlockStar)) continue;
       if ((u.cds[i] || 0) > 0) continue;
+      if (this.frozenSkillSlot && this.frozenSkillSlot.idx === i && this.frozenSkillSlot.taps > 0) continue;
+      var costI = this.getSkillIngotCost ? this.getSkillIngotCost(u, i) : 0;
+      if (curIng < costI) continue;
       if (sk.healPct && !this.heroes.some(function(h) { return h.alive && h.hp / h.maxHp < 0.65; })) continue;
-      if (sk.comboDetonate && this.skillWillCombo(sk, tgt)) { bestIdx = i; break; }
+      if (!isTacticalBoss && sk.comboDetonate && this.skillWillCombo(sk, tgt)) { bestIdx = i; break; }
       if (i > bestIdx) bestIdx = i;
     }
+    this.boostLv = (!isTacticalBoss && curIng >= 5 && bestIdx > 0) ? 1 : 0;
     this.launchSkillAnim(u, bestIdx, tgt, false);
   },
 
@@ -134,7 +144,46 @@ Object.assign(FCL.BATTLE, {
   launchSkillAnim(actor, skillIdx, target, perfectTiming) {
     var sk = actor.skills[skillIdx];
     if (sk.cd) actor.cds[skillIdx] = sk.cd + 1; // +1 because beginTurn decrements
-    var isUltLaunch = (skillIdx === 4 || Boolean(sk && (sk.timedRing || sk.isUlt || sk.unlockStar >= 3)));
+    var usedBoost = 0;
+    if (actor.side === 'hero') {
+      var baseCost = this.getSkillIngotCost ? this.getSkillIngotCost(actor, skillIdx) : 0;
+      var curIng = (typeof this.forgeIngots === 'number') ? this.forgeIngots : 3;
+      usedBoost = Math.max(0, Math.min(3, this.boostLv || 0, Math.max(0, curIng - baseCost)));
+      this.boostLv = 0;
+      var totalSpend = baseCost + usedBoost;
+      if (totalSpend > 0) {
+        this.forgeIngots = Math.max(0, curIng - totalSpend);
+        if (this.riftBloodBoost && usedBoost > 0 && actor.hp > 1) {
+          var bbCost = Math.min(actor.hp - 1, Math.max(1, Math.round(actor.maxHp * 0.10)));
+          actor.hp = Math.max(1, actor.hp - bbCost);
+          this.addForgeIngots(1, actor);
+          this.spawnFloat(actor.x, actor.y - 62, 'КРОВ. ЗАКАЛКА -' + bbCost + ' HP', '#ff385c', false);
+        }
+        if (this.riftGreedyFurnace && totalSpend >= 3) {
+          var selfGf = this;
+          this.enemies.forEach(function(oe) {
+            if (!oe.alive) return;
+            var gfDmg = Math.max(55, Math.round(oe.maxHp * 0.14));
+            selfGf.applyDirectDmg(oe, gfDmg, '#ffae24', 'НАКОВАЛЬНЯ ПЕЧИ!');
+            selfGf.addStatus(oe, 'burn', 2);
+            selfGf.spawnRing(oe.x, oe.y - 24, '#ffae24', 12, 68);
+          });
+          if (FCL.AUDIO && FCL.AUDIO.playBuf) FCL.AUDIO.playBuf('anvil', 0.62, 0.85);
+        }
+      } else if (skillIdx === 0) {
+        this.addForgeIngots(this.riftIngotEngine ? 2 : 1, actor);
+      }
+      if (usedBoost > 0) {
+        var bTxt = usedBoost === 3 ? 'ПЕРЕКОВКА ×3!' : ('ЗАКАЛКА ×' + usedBoost + '!');
+        var bCol = usedBoost === 3 ? '#fff2a8' : (usedBoost === 2 ? '#ff6e28' : '#ffd84a');
+        this.spawnComicWord(actor.x, actor.y - 76, bTxt, bCol);
+        if (this.addStylePoints) this.addStylePoints(usedBoost * 10, bTxt, bCol);
+        if (usedBoost === 3 && FCL.AUDIO && FCL.AUDIO.playBuf) {
+          FCL.AUDIO.playBuf('anvil', 0.65, 0.88);
+        }
+      }
+    }
+    var isUltLaunch = (skillIdx === 4 || usedBoost >= 3 || Boolean(sk && (sk.timedRing || sk.isUlt || sk.unlockStar >= 3)));
     if (actor.side === 'hero' && this.bannerId === 'tr_coll' && isUltLaunch) {
       this.heroes.forEach(function(hh) { if (hh.alive && hh !== actor) hh.tm = Math.min(99, hh.tm + 6); });
     }
@@ -178,6 +227,7 @@ Object.assign(FCL.BATTLE, {
       actor: actor,
       skillIdx: skillIdx,
       isUlt: Boolean(isUltLaunch),
+      boostLv: usedBoost,
       burnRiskBoost: usedBurnRisk,
       dragonCounterBoost: usedDragonCtr,
       sk: sk,
@@ -444,10 +494,17 @@ Object.assign(FCL.BATTLE, {
     var vfxCol = this.getVfxColor(a.vfx);
 
     if (a.style === 'support') {
+      if (p < 0.24 && !a.windupRingDone) {
+        a.windupRingDone = true;
+        this.spawnRing(u.x, u.y - 26, vfxCol, 38, 12);
+      }
+      var spS = Math.sin(p * Math.PI);
       u.ox = 0;
       u.oy = 0;
-      u.airY = -Math.sin(p * Math.PI) * 22;
+      u.airY = -spS * 24;
       u.tilt = 0;
+      u.atkSx = 1 - 0.06 * spS;
+      u.atkSy = 1 + 0.09 * spS;
     } else if (a.style === 'melee' || a.style === 'quake') {
       var reach = a.style === 'quake' ? 0.62 : 0.76;
       if (p < 0.24) {
@@ -542,11 +599,28 @@ Object.assign(FCL.BATTLE, {
         u.tilt = -dir * 0.14 * (1 - rt);
       }
     } else if (a.style === 'ranged') {
-      var kick = Math.sin(p * Math.PI);
-      u.ox = -dir * 12 * kick;
-      u.oy = 0;
-      u.airY = -10 * kick;
-      u.tilt = -dir * 0.14 * kick;
+      if (p < 0.24) {
+        if (!a.windupRingDone) {
+          a.windupRingDone = true;
+          this.spawnRing(u.x + dir * 16, u.y - 36, vfxCol, 30, 6);
+        }
+        var rc = p / 0.24;
+        u.ox = -dir * 14 * rc * rc;
+        u.oy = 0;
+        u.airY = -4 * rc;
+        u.tilt = -dir * 0.16 * rc;
+        u.atkSx = 1 + 0.08 * rc;
+        u.atkSy = 1 - 0.07 * rc;
+      } else {
+        var r2 = (p - 0.24) / 0.76;
+        var kick = Math.sin(r2 * Math.PI);
+        u.ox = dir * 10 * Math.sin(Math.min(1, r2 * 2.4) * Math.PI) - dir * 10 * kick;
+        u.oy = 0;
+        u.airY = -12 * kick;
+        u.tilt = dir * 0.12 * Math.sin(Math.min(1, r2 * 2.2) * Math.PI) - dir * 0.12 * kick;
+        u.atkSx = 1 - 0.05 * kick;
+        u.atkSy = 1 + 0.06 * kick;
+      }
     } else if (a.style === 'blink') {
       // Shadow-Blink behind enemy -> X-Cross Backstab -> Blink back home!
       var behindX = (tx - u.x) + dir * 48;
@@ -701,13 +775,19 @@ Object.assign(FCL.BATTLE, {
       } else {
         this.hitStop = Math.max(this.hitStop, isUltImp ? 0.072 : 0.036);
       }
-      if (isUltImp) {
-        this.impactFlash = Math.max(this.impactFlash || 0, 0.34);
+      if (isUltImp || (a.boostLv || 0) >= 3) {
+        var isOverforge = (a.boostLv || 0) >= 3;
+        this.impactFlash = Math.max(this.impactFlash || 0, isOverforge ? 0.44 : 0.34);
         if (u.side === 'hero' && !(u.isMythic && a.sk && a.sk.mythicScar)) {
-          this.impactFrameT = Math.max(this.impactFrameT || 0, 0.052);
-          this.impactKind = 'ult';
+          this.impactFrameT = Math.max(this.impactFrameT || 0, isOverforge ? 0.070 : 0.056);
+          this.impactKind = isOverforge ? 'gold' : 'ult';
           this.impactX = a.target ? a.target.x : this.w * 0.68;
           this.impactY = a.target ? (a.target.y - 28) : this.h * 0.52;
+          if (isOverforge && a.target && a.target.alive && (this._overforgeScarCd || 0) <= 0) {
+            this._overforgeScarCd = 8;
+            var scK = (u.coalition === 'frost') ? 'ice' : ((u.coalition === 'storm') ? 'void' : ((u.coalition === 'earth') ? 'prime' : 'lava'));
+            this.spawnDecal(a.target.x, a.target.y + 5, 54, scK, vfxCol, { tactical: true });
+          }
         }
       }
       var ltx = a.target ? a.target.x : (u.side === 'hero' ? this.w * 0.70 : this.w * 0.30);
@@ -883,11 +963,12 @@ Object.assign(FCL.BATTLE, {
           this.phase = 'animating';
           this.anim = {
             actor: fu.hero, target: fu.target, sk: fuSk, skillIdx: 0,
-            vfx: fuSk.vfx, style: 'melee', t: 0, dur: 0.56,
+            vfx: fuSk.vfx, style: 'melee', t: 0, dur: 0.44,
             castDone: false, hitDone: false, isFollowUp: true, perfect: true
           };
           this.addFury(10);
-          this.spawnComicWord(fu.hero.x + 28, fu.hero.y - 72, 'ПРОРЫВ • ПОДДЕРЖКА!', '#38e8ff');
+          if (this.addForgeIngots && (this.forgeIngots || 0) < 4) this.addForgeIngots(1, fu.hero);
+          this.spawnComicWord(fu.hero.x + 28, fu.hero.y - 72, fu.fromReaction ? 'РЕАКЦИЯ • СОВМЕСТКА!' : 'ПРОРЫВ • ПОДДЕРЖКА!', '#38e8ff');
           if (FCL.AUDIO && FCL.AUDIO.combo) FCL.AUDIO.combo(this.unitPan(fu.hero));
           this.syncHud();
           return;
@@ -921,7 +1002,11 @@ Object.assign(FCL.BATTLE, {
     if (actor.side === 'hero') {
       var skLv = (actor.skillLvs && actor.skillLvs[a.skillIdx]) || 1;
       var lvScale = 1 + (skLv - 1) * 0.14;
-      var supMult = this.hasSynergy('iron_bastion') ? 1.15 : 1.0;
+      var bLv = a.boostLv || 0;
+      var boostScale = bLv === 3 ? 2.25 : (bLv === 2 ? 1.75 : (bLv === 1 ? 1.35 : 1.0));
+      if (this.riftBloodBoost && bLv > 0) boostScale += 0.40;
+      var star3UltBonus = (sk && (sk.timedRing || sk.unlockStar === 3) && actor.stars >= 3) ? 1.20 : 1.0;
+      var supMult = (this.hasSynergy('iron_bastion') ? 1.15 : 1.0) * boostScale * ((sk && !sk.mult) ? star3UltBonus : 1.0);
 
       // v16.24 Step 17: Morra 'HP as Resource' Blood Cost — triggers BEFORE damage calc so this cast gets the boosted ×mult!
       if (sk.hpCostPct && actor.alive && actor.hp > 1) {
@@ -1043,15 +1128,29 @@ Object.assign(FCL.BATTLE, {
             return sc && sc.isDebuff && s.id !== 'stun';
           }).map(function(s) { return s.id; });
           var apexGoldMult = (actor && actor.isApex && actor.apexGold && sk && sk.id === 'ap5') ? 1.25 : 1.0;
-          var dmgInfo = self.calcDamage(actor, t, sk.mult * lvScale * apexGoldMult, sk, a.perfect);
+          var ragnarBloodHeat = Boolean(actor.id === 'ragnar' && (actor.hp / Math.max(1, actor.maxHp)) < 0.65);
+          var stanceDmgMul = ragnarBloodHeat ? 1.20 : 1.0;
+          var dmgInfo = self.calcDamage(actor, t, sk.mult * lvScale * apexGoldMult * boostScale * star3UltBonus * stanceDmgMul, sk, a.perfect);
           if (dmgInfo.combo) anyCombo = true;
-          var hitTag = dmgInfo.combo ? 'КОМБО!' : (dmgInfo.crit ? 'КРИТ!' : '');
-          self.applyDirectDmg(t, dmgInfo.dmg, dmgInfo.combo ? '#4ce8ff' : (dmgInfo.crit ? '#ffe066' : '#ffffff'), hitTag);
+          var hitTag = bLv === 3 ? 'ПЕРЕКОВКА!' : (ragnarBloodHeat ? 'КРОВ. ЖАР!' : (dmgInfo.combo ? 'КОМБО!' : (dmgInfo.crit ? 'КРИТ!' : '')));
+          self.applyDirectDmg(t, dmgInfo.dmg, bLv === 3 ? '#fff098' : (ragnarBloodHeat ? '#ff5832' : (dmgInfo.combo ? '#4ce8ff' : (dmgInfo.crit ? '#ffe066' : '#ffffff'))), hitTag);
           if (t.isBoss && t.alive && t.omen && self.advanceBossOmen) {
             self.advanceBossOmen(t, 'hits', 1);
             if (dmgInfo.crit && t.omen) self.advanceBossOmen(t, 'crit', 1);
           }
-          self.hitBossBreak(t, dmgInfo.clsMult, a.perfect);
+          self.hitBossBreak(t, dmgInfo.clsMult + bLv + (ragnarBloodHeat ? 0.5 : 0), a.perfect || bLv >= 3);
+          if (t.isBoss && t.alive && self.damageBossPart) {
+            self.damageBossPart(t, dmgInfo.dmg, sk.target === 'all_enemies', bLv, actor);
+          }
+          if (self.riftOverforgeNova && bLv >= 2 && sk.target !== 'all_enemies' && !a.isFollowUp) {
+            var novaDmg = Math.max(30, Math.round(dmgInfo.dmg * 0.45));
+            self.enemies.forEach(function(oe) {
+              if (!oe.alive || oe.uid === t.uid) return;
+              self.applyDirectDmg(oe, novaDmg, '#ff7a28', 'СВЕРХНОВА!');
+              self.addStatus(oe, 'mark', 2);
+              self.spawnRing(oe.x, oe.y - 24, '#ff7a28', 10, 58);
+            });
+          }
           self.addFury(dmgInfo.combo ? 22 : (dmgInfo.crit ? 16 : 12));
           self.addHeat(dmgInfo.combo ? 22 : (dmgInfo.crit ? 18 : 10));
           self.comboChain = Math.min(5, self.comboChain + 1);
@@ -1604,6 +1703,23 @@ Object.assign(FCL.BATTLE, {
             }
           }
         });
+        // v2.0.1 Hero Stance: Iskra 'Грозовой Заряд' (0..3 charges -> 3rd cast fires free Chain Frost-Lightning!)
+        if (actor.alive && actor.id === 'iskra' && !a.isFollowUp) {
+          actor.iskraCharges = (actor.iskraCharges || 0) + 1;
+          if (actor.iskraCharges >= 3) {
+            actor.iskraCharges = 0;
+            var liveFoI = self.enemies.filter(function(ee) { return ee && ee.alive; });
+            var iTgt = liveFoI.find(function(ee) { return !a.target || ee.uid !== a.target.uid; }) || liveFoI[0];
+            if (iTgt) {
+              var iDmg = Math.max(36, Math.round((actor.atk || 150) * 0.48));
+              if (self.spawnBolt) self.spawnBolt(actor.x + 16, actor.y - 40, iTgt.x, iTgt.y - 28, '#5ef2ff', 4);
+              self.spawnRing(iTgt.x, iTgt.y - 26, '#5ef2ff', 10, 62);
+              self.applyDirectDmg(iTgt, iDmg, '#5ef2ff', 'РАЗРЯД ×3!');
+              if (iTgt.alive) self.addStatus(iTgt, 'freeze', 1);
+              self.spawnFloat(actor.x, actor.y - 78, 'ГРОЗОВОЙ ЗАРЯД ×3!', '#5ef2ff', true);
+            }
+          }
+        }
         // v16.24 Step 17: Morra Spectral Shadow-Scythe Follow-Up Strike (triggers at HP <= 55% OR on ★4 Basic Attack!)
         if (actor.alive && actor.id === 'morra' && actor.stars >= 2) {
           var mHpR = actor.hp / Math.max(1, actor.maxHp);
@@ -1717,11 +1833,26 @@ Object.assign(FCL.BATTLE, {
           if (self.cfg && self.cfg.isPrologue && !a.parried) {
             finalDmg = Math.min(finalDmg, Math.round(h.maxHp * 0.28));
           }
+          // v2.0.1 Hero Stance: Bastion 'Железная Стена' intercepts 25% of single-target damage to wounded allies while shielded!
+          if (!sk.aoe && h.id !== 'bastion' && (h.hp / Math.max(1, h.maxHp)) < 0.78 && finalDmg > 20) {
+            var bastWall = self.heroes.find(function(bh) { return bh.alive && bh.id === 'bastion' && (bh.shield || 0) > 0; });
+            if (bastWall) {
+              var interAmt = Math.min(bastWall.shield, Math.max(12, Math.round(finalDmg * 0.25)));
+              if (interAmt > 0) {
+                bastWall.shield -= interAmt;
+                bastWall.shieldRipple = 0.85;
+                finalDmg = Math.max(1, finalDmg - interAmt);
+                self.spawnRing(bastWall.x + 12, bastWall.y - 34, '#6cf2ff', 10, 52);
+                self.spawnFloat(bastWall.x + 8, bastWall.y - 72, 'ЖЕЛЕЗНАЯ СТЕНА -' + interAmt, '#6cf2ff', false);
+              }
+            }
+          }
           var preShield = h.shield || 0;
           var preHeroHp = h.hp;
           var isHighMyth = Boolean(self.cfg && self.cfg.towerFloor >= 21);
           var hasPactPierce = Boolean(self.activePactSeals && self.activePactSeals.indexOf('pact_pierce') !== -1);
-          var basePierce = (actor.isBoss && (a.skillIdx > 0 || sk.isCataclysm) && !a.parried) ? (isHighMyth ? 0.45 : 0.30) : (isHighMyth ? 0.25 : 0);
+          var primeNoP = Boolean(actor.isBoss && self.isBossPartBroken && self.isBossPartBroken(actor, 'no_pierce'));
+          var basePierce = (!primeNoP && actor.isBoss && (a.skillIdx > 0 || sk.isCataclysm) && !a.parried) ? (isHighMyth ? 0.45 : 0.30) : (isHighMyth ? 0.25 : 0);
           if (hasPactPierce && !a.parried) basePierce = Math.min(0.75, basePierce + 0.35);
           var lvPierce = (!a.parried && dInfo && dInfo.lvPierce) ? dInfo.lvPierce : 0;
           var piercePct = a.parried ? 0 : Math.max(lvPierce, (sk.shieldPierce) ? Math.max(basePierce, sk.shieldPierce) : basePierce);
@@ -1769,7 +1900,7 @@ Object.assign(FCL.BATTLE, {
           this.spawnForgeOrb(Math.random() < 0.5 ? 'flame' : 'storm');
         }
         // v16.10 Signature Boss HUD Attacks: Cryo Colossus freezes a skill button; Astral Architect glitches Turn Queue!
-        if (actor.id === 'boss_cryo' && (a.skillIdx > 0 || sk.aoe) && !a.parried) {
+        if (actor.id === 'boss_cryo' && (a.skillIdx > 0 || sk.aoe) && !a.parried && !(this.isBossPartBroken && this.isBossPartBroken(actor, 'no_freeze_slot'))) {
           var frzSlot = 2;
           var liveH = this.heroes.find(function(hh) { return hh.alive; });
           if (liveH && liveH.skills) {
@@ -1783,17 +1914,17 @@ Object.assign(FCL.BATTLE, {
           this.spawnComicWord(this.w * 0.48, this.h * 0.34, 'ЛЕДЯНОЙ ЗАМОК • ТАП ×2!', '#66f2ff');
           if (FCL.AUDIO && FCL.AUDIO.playBuf) FCL.AUDIO.playBuf('parry', 0.58, 0.72);
         }
-        if (actor.id === 'boss_lava' && (a.skillIdx > 0 || sk.aoe) && !a.parried) {
+        if (actor.id === 'boss_lava' && (a.skillIdx > 0 || sk.aoe) && !a.parried && !(this.isBossPartBroken && this.isBossPartBroken(actor, 'no_burn_slot'))) {
           this.burningSkillSlot = { idx: 1 };
           this.spawnComicWord(this.w * 0.48, this.h * 0.34, 'ОЖОГ КНОПКИ • +35% / -8% HP!', '#ff7b1c');
         }
-        if (actor.id === 'boss_dragon' && (a.skillIdx > 0 || sk.aoe) && !a.parried) {
+        if (actor.id === 'boss_dragon' && (a.skillIdx > 0 || sk.aoe) && !a.parried && !(this.isBossPartBroken && this.isBossPartBroken(actor, 'no_dragon_gust'))) {
           this.dragonGustT = 4.2;
           this.dragonCounterSlot = { idx: Math.random() < 0.5 ? 0 : 2 };
           this.spawnComicWord(this.w * 0.50, this.h * 0.32, 'ПОРЫВ ПЕПЛА • ОКНО КОНТРА!', '#ffae24');
           if (FCL.AUDIO && FCL.AUDIO.whoosh) FCL.AUDIO.whoosh();
         }
-        if (actor.id === 'boss_void' && (a.skillIdx > 0 || sk.aoe)) {
+        if (actor.id === 'boss_void' && (a.skillIdx > 0 || sk.aoe) && !(this.isBossPartBroken && this.isBossPartBroken(actor, 'no_void_shroud'))) {
           this.voidShroudT = 6.0;
           this.spawnComicWord(this.w * 0.54, this.h * 0.30, 'ПЕЛЕНА ПУСТОТЫ!', '#b84dff');
         }
@@ -1803,7 +1934,7 @@ Object.assign(FCL.BATTLE, {
           this.spawnComicWord(this.w * 0.52, this.h * 0.30, 'ПЕРЕГРУЗКА ГОРНА • ЖМИ ЗАКАЛКУ!', '#ffe466');
           if (FCL.AUDIO && FCL.AUDIO.resonance) FCL.AUDIO.resonance(0);
         }
-        if (actor.id === 'boss_astral' && (a.skillIdx > 0 || sk.aoe)) {
+        if (actor.id === 'boss_astral' && (a.skillIdx > 0 || sk.aoe) && !(this.isBossPartBroken && this.isBossPartBroken(actor, 'no_glitch'))) {
           this.astralGlitchT = 2.6;
           this.spawnComicWord(this.w * 0.52, this.h * 0.30, 'СБОЙ ХРОНОЛОГИИ!', '#d678ff');
         }
@@ -1992,6 +2123,11 @@ Object.assign(FCL.BATTLE, {
     }
     else if (this.cfg && this.cfg.mutator === 'tower_break' && this.getUnitStatus(defender, 'stun')) dmg *= 1.35;
     if (this.getUnitStatus(defender, 'defUp')) dmg *= 0.78;
+    if (defender && defender.isBoss && defender.partVuln > 0) dmg *= (1 + defender.partVuln);
+    if (attacker && attacker.isBoss && sk && sk.aoe && this.isBossPartBroken) {
+      if (this.isBossPartBroken(attacker, 'no_burn_slot')) dmg *= 0.78;
+      if (this.isBossPartBroken(attacker, 'weak_breath')) dmg *= 0.75;
+    }
 
     // Synergy: Fire Front (+15% vs Burning)
     if (attacker.side === 'hero' && this.riftBreakBonus > 0 && defender && defender.isBoss && defender.broken) {
@@ -2059,6 +2195,10 @@ Object.assign(FCL.BATTLE, {
     if (attacker.side === 'hero' && defender && defender.isBoss && this.heroes.some(function(h) { return h.alive && h.id === 'void_lord' && h.stars >= 2; })) critChance += 15;
     if (attacker.side === 'hero' && this.hasSynergy('blood_ash') && (attacker.hp / Math.max(1, attacker.maxHp)) < 0.65) critChance += 18;
     if (perfect) critChance += 50;
+    if (attacker.side === 'hero' && this.anim && this.anim.actor === attacker) {
+      if (this.anim.boostLv === 2) critChance += 20;
+      else if (this.anim.boostLv >= 3) critChance = 100;
+    }
     if (combo && sk.id === 'r2') critChance = 100;
     if (attacker.side === 'hero' && this.bannerId === 'tr_arena' && !this.bannerFirstHitUsed) { critChance = 100; this.bannerFirstHitUsed = true; }
     if (attacker.side === 'hero' && attacker.orderCritNext) { critChance = 100; attacker.orderCritNext = false; }
@@ -2170,8 +2310,13 @@ Object.assign(FCL.BATTLE, {
       this.shake = 17;
       this.flashDim = 0.48;
       this.setCamFocus(target.x, target.y - 34, 1.16);
+      if (this.addForgeIngots) this.addForgeIngots(2, breaker || this.heroes[0]);
+      this.heroes.forEach(function(hh) {
+        if (hh && hh.alive) hh.tm = Math.min(99, (hh.tm || 0) + 25);
+      });
+      if (this.enqueueCombatEvent) this.enqueueCombatEvent('ШТУРМ ПРОЛОМА! +2 СЛИТКА • +25% ХОД', '#ffd84a');
       var brkKind = target.id === 'boss_astral' ? 'astral' : (target.id === 'boss_void' ? 'void' : (target.id === 'boss_prime' ? 'prime' : (target.id === 'boss_dragon' ? 'dragon' : (target.id === 'boss_cryo' ? 'ice' : 'magma'))));
-      this.spawnDecal(target.x, target.y + 6, 58, brkKind, '#ffd826');
+      this.spawnDecal(target.x, target.y + 6, 58, brkKind, '#ffd826', { tactical: true });
       if (this.bannerId === 'tr_astral') {
         this.forgeCharge = Math.min(this.forgeMax || 3, (this.forgeCharge || 0) + 1);
         this.spawnFloat(this.w * 0.28, this.h * 0.30, 'ЗНАМЯ СПЛАВА: +1 ГОРН!', '#c45cff', false);
@@ -2349,9 +2494,17 @@ Object.assign(FCL.BATTLE, {
       var hadSh = u.shield;
       var directPart = piercePct ? Math.round(rem * piercePct) : 0;
       var blockable = rem - directPart;
-      var abs = Math.min(u.shield, blockable);
+      var shEffBlock = (u.side === 'enemy' && this.activeArenaScar && this.activeArenaScar.stat === 'shred')
+        ? Math.round(blockable * 1.15)
+        : blockable;
+      var abs = Math.min(u.shield, shEffBlock);
       u.shield -= abs;
-      rem = (blockable - abs) + directPart;
+      rem = Math.max(0, blockable - abs) + directPart;
+      if (abs > 0) {
+        u.shieldRipple = 1.0;
+        this.spawnRing(u.x, u.y - 34, '#6cf2ff', 14, u.isBoss ? 82 : 58);
+        this.spawnDust(u.x, u.y + 4, 'rgba(130,235,255,0.65)', 4);
+      }
       if (hadSh > 0 && u.shield <= 0 && u.side === 'enemy' && this.cfg && this.cfg.mutator === 'tower_aegis') {
         this.heroes.forEach(function(h) { if (h.alive) h.tm = Math.min(99, h.tm + 20); });
         this.spawnFloat(u.x, u.y - 68, 'ЩИТ СЛОМАН! +20% ХОД', '#38d8ff', true);
@@ -2413,6 +2566,9 @@ Object.assign(FCL.BATTLE, {
     u.flash = 1.0;
     u.hitSquash = 1.0;
     var heavyHit = Boolean(tag && (tag.indexOf('КРИТ') !== -1 || tag.indexOf('ДУЭТ') !== -1 || tag.indexOf('КОМБО') !== -1));
+    if (heavyHit && rem > 0) {
+      this.spawnDust(u.x + (u.side === 'enemy' ? 12 : -12), u.y + 5, 'rgba(255,220,175,0.75)', 6);
+    }
     u.hpGhostHold = heavyHit ? 0.30 : 0.20;
     u.recoilX = (u.side === 'enemy' ? 1 : -1) * (heavyHit ? 24 : 16);
     this.spawnParticles(u.x, u.y - 26, col || '#ffd826', heavyHit ? 22 : 14);
@@ -2481,6 +2637,8 @@ Object.assign(FCL.BATTLE, {
         u.maxBreak = Math.min(6, (u.maxBreak || 5) + 1);
         u.breakPts = u.maxBreak;
         u.broken = false;
+        if (this.initBossParts) this.initBossParts(u);
+        if (this.syncHud) this.syncHud();
         this.hitStop = Math.max(this.hitStop, 0.09);
         this.shake = Math.max(this.shake, 14);
         this.spawnRing(u.x, u.y - 30, '#ffd84a', 18, 125);
@@ -2682,12 +2840,13 @@ Object.assign(FCL.BATTLE, {
     if (u.side === 'hero' && this.cardsLv && this.cardsLv.card_aegis_shield) {
       eff = Math.round(amt * (1.20 + (this.cardsLv.card_aegis_shield - 1) * 0.04));
     }
-    var cap = Math.round(u.maxHp * 0.45);
+    var cap = Math.round(u.maxHp * 0.32);
     var addedSh = Math.min(cap - (u.shield || 0), Math.round(eff));
     u.shield = Math.min(cap, (u.shield || 0) + Math.round(eff));
     if (addedSh > 0 && u.side === 'hero' && this.ensureUnitMetric) {
-      var shAct = (this.anim && this.anim.actor) || this.activeUnit || u;
-      var sm = this.ensureUnitMetric(shAct.side === 'hero' ? shAct : u);
+      var candSh = (this.anim && this.anim.actor) || (this.phase === 'player_input' || this.phase === 'animating' ? this.activeUnit : null) || u;
+      var shAct = (candSh && candSh.side === 'hero' && this.heroes && this.heroes.indexOf(candSh) !== -1) ? candSh : u;
+      var sm = this.ensureUnitMetric(shAct);
       if (sm) sm.shieldDone += addedSh;
     }
   },
@@ -2715,8 +2874,9 @@ Object.assign(FCL.BATTLE, {
       }
     }
     if (healedReal > 0 && u.side === 'hero' && this.ensureUnitMetric) {
-      var hlAct = (this.anim && this.anim.actor) || this.activeUnit || u;
-      var hm = this.ensureUnitMetric(hlAct.side === 'hero' ? hlAct : u);
+      var candHl = sourceUnit || (this.anim && this.anim.actor) || (this.phase === 'player_input' || this.phase === 'animating' ? this.activeUnit : null) || u;
+      var hlAct = (candHl && candHl.side === 'hero' && this.heroes && this.heroes.indexOf(candHl) !== -1) ? candHl : u;
+      var hm = this.ensureUnitMetric(hlAct);
       if (hm) hm.healDone += healedReal;
     }
     if (wasLowSave && this.activeUnit && this.activeUnit.side === 'hero' && this.activeUnit.alive) {

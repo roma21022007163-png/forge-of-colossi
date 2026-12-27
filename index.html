@@ -6,14 +6,19 @@
 <meta name="theme-color" content="#140b08">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Кузница Колоссов: Легенды Горна v20.0.18</title>
+<title>Кузница Колоссов: Легенды Первого Горна v2.0.2</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/core.css">
 <link rel="stylesheet" href="css/atlases.css">
-<link rel="stylesheet" href="css/polish.css">
+  <link rel="stylesheet" href="css/ui-layout.css">
+  <link rel="stylesheet" href="css/ui-hub.css">
+  <link rel="stylesheet" href="css/ui-heroes.css">
+  <link rel="stylesheet" href="css/ui-base.css">
+  <link rel="stylesheet" href="css/ui-battle.css">
+  <link rel="stylesheet" href="css/ui-modals.css">
 </head>
 <body>
 <div id="app-shell">
@@ -295,6 +300,7 @@
             <div id="bat-stage-pill"><span>ВОЛНА 1/3</span></div>
             <div id="bat-order-pill" class="bat-order-pill"></div>
             <div id="bat-combo-badge" class="hidden"><span>КОМБО ×2</span><em>+6%</em></div>
+            <div id="bat-scar-pill" class="hidden" title="Активный Шрам Арены"></div>
           </div>
         </div>
         <div id="bat-queue" class="hidden" aria-hidden="true"></div>
@@ -311,6 +317,7 @@
       </div>
       <div id="battle-dock">
         <div id="bat-actor-info"></div>
+        <div id="bat-ingot-bar" class="hidden" aria-label="Слитки Горна и Закалка"></div>
         <div id="bat-skill-dock"></div>
       </div>
     </section>
@@ -602,7 +609,7 @@
       </div>
       <input type="file" id="set-file-input" accept=".json,.txt,application/json,text/plain" style="display:none">
       <div class="set-foot-row">
-        <button type="button" class="set-ver-tap" id="btn-set-version" title="Версия сборки">Версия 20.0.18 • Кузница Колоссов</button>
+        <button type="button" class="set-ver-tap" id="btn-set-version" title="Версия сборки">Версия 2.0.2 • Кузница Колоссов</button>
         <div class="set-foot-acts">
           <button type="button" class="cbtn cbtn-gold hidden" id="btn-set-qa">QA-ТЕСТ</button>
           <button type="button" class="cbtn cbtn-red set-reset-btn" id="btn-set-reset">СБРОС ПРОГРЕССА</button>
@@ -710,7 +717,6 @@
 <script src="js/data/story-lore.js"></script>
 <script src="js/ui/icons.js"></script>
 <script src="js/core/audio.js"></script>
-  <script src="js/core/audio-s10.js"></script>
   <script src="js/core/mobile.js"></script>
 <script src="js/core/state.js"></script>
 <script src="js/core/loader.js"></script>

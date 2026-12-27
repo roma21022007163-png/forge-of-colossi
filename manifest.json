@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Кузница Колоссов: Легенды Горна",
   "short_name": "Кузница Колоссов",
-  "description": "Модульная 2.5D RPG-игра для браузера и GitHub Pages (v20.0.18 Stage 11 Verified)",
+  "description": "Тактическая 2.5D dark-fantasy RPG для Android WebView и браузера (v2.0.2)",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",
@@ -37,5 +37,5 @@
       "purpose": "maskable"
     }
   ],
-  "version": "20.0.18"
+  "version": "2.0.2"
 }

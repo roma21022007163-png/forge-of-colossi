@@ -138,24 +138,30 @@ Object.assign(FCL.UI, {
     var ox = (typeof originX === 'number' && originX > 0) ? originX : (this._lastTapX || vw * 0.5);
     var oy = (typeof originY === 'number' && originY > 0) ? originY : (this._lastTapY || vh * 0.62);
 
-    var n = Math.max(3, Math.min(9, count || 6));
+    if (!this._resAtlasImg && typeof Image !== 'undefined') {
+      var rImg = new Image();
+      rImg.src = 'assets/ui/atlases/fcl_atl_res1.webp';
+      this._resAtlasImg = rImg;
+    }
+    var n = Math.max(2, Math.min(5, Math.round((count || 5) * 0.7)));
     var pal = colMap[kind] || colMap.gold;
-    var cap = 36;
+    var colIdx = kind === 'sparks' ? 1 : (kind === 'seals' ? 2 : 0);
+    var cap = 16;
     for (var i = 0; i < n; i++) {
       if (this._lootPool.length >= cap) this._lootPool.shift();
-      var spreadX = (Math.random() - 0.5) * 44;
-      var spreadY = (Math.random() - 0.5) * 28;
+      var spreadX = (Math.random() - 0.5) * 34;
+      var spreadY = (Math.random() - 0.5) * 22;
       var sx = ox + spreadX;
       var sy = oy + spreadY;
-      // High graceful arc control point
-      var cx = (sx + tx) * 0.5 + (Math.random() - 0.5) * 140;
-      var cy = Math.min(sy, ty) - 48 - Math.random() * 68;
+      var cx = (sx + tx) * 0.5 + (Math.random() - 0.5) * 90;
+      var cy = Math.min(sy, ty) - 36 - Math.random() * 48;
       this._lootPool.push({
-        kind: kind,
+        kind: kind, colIdx: colIdx,
         sx: sx, sy: sy, cx: cx, cy: cy, tx: tx, ty: ty,
-        t: -(i * 0.048),
-        dur: 0.44 + Math.random() * 0.16,
-        r: 4.5 + Math.random() * 2.4,
+        t: -(i * 0.055),
+        dur: 0.42 + Math.random() * 0.14,
+        r: 7.5 + Math.random() * 1.6,
+        spin: (Math.random() - 0.5) * 3.2,
         c1: pal.c1, c2: pal.c2, glow: pal.glow
       });
     }
@@ -190,46 +196,63 @@ Object.assign(FCL.UI, {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
+      var atl = self._resAtlasImg;
+      var hasAtl = Boolean(atl && atl.complete && atl.naturalWidth > 0);
       for (var i = self._lootPool.length - 1; i >= 0; i--) {
         var p = self._lootPool[i];
         p.t += dt;
         if (p.t < 0) continue;
         var u = Math.min(1, p.t / p.dur);
-        // Smooth ease-in-out quad along Bezier
         var e = u < 0.5 ? (2 * u * u) : (1 - Math.pow(-2 * u + 2, 2) * 0.5);
         var inv = 1 - e;
         var x = inv * inv * p.sx + 2 * inv * e * p.cx + e * e * p.tx;
         var y = inv * inv * p.sy + 2 * inv * e * p.cy + e * e * p.ty;
-        // Trail point slightly behind
-        var e0 = Math.max(0, e - 0.14);
-        var inv0 = 1 - e0;
-        var x0 = inv0 * inv0 * p.sx + 2 * inv0 * e0 * p.cx + e0 * e0 * p.tx;
-        var y0 = inv0 * inv0 * p.sy + 2 * inv0 * e0 * p.cy + e0 * e0 * p.ty;
+        var sc = (u < 0.18 ? (0.55 + (u / 0.18) * 0.55) : (u > 0.85 ? (1.1 - ((u - 0.85) / 0.15) * 0.35) : 1.0));
+        var rad = p.r * sc;
 
+        // Soft ambient coin glow (NO acid straight laser stripes!)
         ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = p.glow;
-        ctx.lineWidth = p.r * 0.9;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(x0, y0);
-        ctx.lineTo(x, y);
-        ctx.stroke();
-
+        ctx.globalAlpha = 0.42 * (1 - u * 0.35);
         ctx.fillStyle = p.c2;
         ctx.beginPath();
-        ctx.arc(x, y, p.r, 0, Math.PI * 2);
+        ctx.arc(x, y, rad * 1.45, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = p.c1;
+        ctx.restore();
+
+        // Real forged resource art medallion from fcl_atl_res1.webp!
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(p.spin * u);
         ctx.beginPath();
-        ctx.arc(x - p.r * 0.2, y - p.r * 0.2, p.r * 0.56, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.arc(0, 0, rad, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+        if (hasAtl) {
+          var cell = atl.naturalWidth / 3;
+          var inset = cell * 0.13;
+          ctx.drawImage(atl, p.colIdx * cell + inset, inset, cell - inset * 2, cell - inset * 2, -rad, -rad, rad * 2, rad * 2);
+        } else {
+          ctx.fillStyle = p.c2;
+          ctx.fillRect(-rad, -rad, rad * 2, rad * 2);
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.strokeStyle = p.c1;
+        ctx.lineWidth = 1.2;
+        ctx.globalAlpha = 0.88;
+        ctx.beginPath();
+        ctx.arc(x, y, rad, 0, Math.PI * 2);
+        ctx.stroke();
         ctx.restore();
 
         if (u >= 1) {
           self._lootPool.splice(i, 1);
           self.pulseTopPill(p.kind);
-          if (FCL.AUDIO && FCL.AUDIO.coin) FCL.AUDIO.coin();
+          if (FCL.AUDIO && FCL.AUDIO.coin && (!self._lastFlyCoinAt || (ts - self._lastFlyCoinAt) > 95)) {
+            self._lastFlyCoinAt = ts;
+            FCL.AUDIO.coin();
+          }
         }
       }
       ctx.restore();
@@ -316,11 +339,12 @@ Object.assign(FCL.UI, {
     var readyQ = FCL.STATE.getReadyQuestCount();
     var readyT = FCL.STATE.getReadyTrophyCount ? FCL.STATE.getReadyTrophyCount() : 0;
     var qCnt = readyQ + readyT;
+    var onQuestsTab = (this.curScreen === 'quests' || this.curScreen === 'hall');
     var qDot = document.getElementById('nav-badge-quests');
     if (qDot) {
       qDot.textContent = qCnt > 9 ? '9+' : String(qCnt);
       qDot.className = 'bnav-badge is-gold-pill';
-      qDot.style.display = qCnt > 0 ? 'flex' : 'none';
+      qDot.style.display = (qCnt > 0 && !onQuestsTab) ? 'flex' : 'none';
     }
     var setSubTabBadge = function(btnId, cnt) {
       var btn = document.getElementById(btnId);
@@ -343,20 +367,22 @@ Object.assign(FCL.UI, {
     setSubTabBadge('btn-hall-tab-hall', readyT);
 
     var rCnt = FCL.STATE.getReadyRosterCount();
+    var onRosterTab = (this.curScreen === 'roster' || this.curScreen === 'hero');
     var rDot = document.getElementById('nav-badge-roster');
     if (rDot) {
       rDot.textContent = '';
       rDot.className = 'bnav-badge is-gold-dot';
-      rDot.style.display = rCnt > 0 ? 'block' : 'none';
+      rDot.style.display = (rCnt > 0 && !onRosterTab) ? 'block' : 'none';
     }
 
+    var onBaseTab = (this.curScreen === 'base');
     var bDot = document.getElementById('nav-badge-base');
     if (bDot) {
       var hasTrib = (m.tribute && m.tribute.gold > 0);
       var hasBp = Boolean(m.baseBlueprints && Object.keys(m.baseBlueprints).some(function(k) { return (m.baseBlueprints[k] || 0) > 0; }));
       bDot.textContent = '';
       bDot.className = 'bnav-badge is-gold-dot';
-      bDot.style.display = (hasTrib || hasBp) ? 'block' : 'none';
+      bDot.style.display = ((hasTrib || hasBp) && !onBaseTab) ? 'block' : 'none';
     }
 
     var btnSfx = document.getElementById('btn-top-sfx');
@@ -517,6 +543,16 @@ Object.assign(FCL.UI, {
     else if (screen === 'hall') this.renderHall();
 
     if (screen === 'battle') this.clearResourceFly();
+    var toastEl = document.getElementById('comic-toast');
+    if (toastEl && prevScreen && prevScreen !== screen) {
+      toastEl.classList.remove('show');
+      if (this.toastTimer) { clearTimeout(this.toastTimer); this.toastTimer = null; }
+    }
+    if (screen === 'modes' || screen === 'roster' || screen === 'shop') {
+      if (this.startAmbientScreenFx) this.startAmbientScreenFx(screen);
+    } else if (prevScreen === 'modes' || prevScreen === 'roster' || prevScreen === 'shop') {
+      if (this.stopAmbientScreenFx) this.stopAmbientScreenFx();
+    }
     var navOrder = { base: 0, roster: 1, modes: 2, shop: 3, quests: 4 };
     var prevNavKey = navMap[prevScreen] || 'modes';
     var enterCls = 'view-enter-up';
@@ -568,7 +604,7 @@ Object.assign(FCL.UI, {
           '<span class="hub-live-fire" aria-hidden="true"></span><em class="poster-timer-bar gold">ГЛАВНАЯ КАМПАНИЯ • 6 ГЛАВ</em>' +
         '</div>' +
         '<div class="poster-foot">' +
-          '<div class="pf-txt">6 Глав, Астральный Разлом и Архитектор!</div>' +
+          '<div class="pf-txt">6 Глав, Колоссы и тайна Первого Горна!</div>' +
           '<div class="poster-foot-row"><span class="poster-stat">' + FCL.ICONS.diamondStar(true) + ' <b>ПРОЙДЕНО ' + pct + '%</b></span><i class="pf-i">›</i></div>' +
         '</div>' +
       '</button>' +
@@ -861,9 +897,9 @@ Object.assign(FCL.UI, {
             if (ar.width > 20 && ar.height > 20) {
               var sz = Math.min(sp.sz, Math.round(Math.min(ar.width, ar.height) * 0.56));
               anchors.push({
-                sheet: sp.sheet, fps: sp.fps, alpha: sp.alpha, sz: sz,
-                cx: (ar.right - cRect.left) - sz * 0.42,
-                cy: (ar.bottom - cRect.top) - sz * 0.48,
+                sheet: sp.sheet, fps: sp.fps, alpha: sp.alpha * 0.72, sz: Math.round(sz * 0.84),
+                cx: (ar.left - cRect.left) + ar.width * 0.50,
+                cy: (ar.top - cRect.top) + ar.height * 0.40,
                 phase: ai * 2
               });
             }

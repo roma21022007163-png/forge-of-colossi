@@ -1,8 +1,8 @@
 // === js/core/meta.js ===
 window.FCL = window.FCL || {};
 FCL.META = {
-  name: 'Кузница Колоссов: Легенды Горна',
-  version: '20.0.18',
-  build: 'v20.0.18 Stage 11 Stress-Test & Release Audit (0 Dup Keys, 0 setInterval, 88/88 Clean WebPs, 100% SW Coverage, Verified Combat/Economy/Audio)',
-  phase: 33
+  name: 'Кузница Колоссов: Легенды Первого Горна',
+  version: '2.0.2',
+  build: 'v2.0.2 Final Polish (Raid Parts Reset, Updated v2.0 Help Modal, On-Body Boss Part Reticles, Phase 2 2K Splash Flash, Full-Campaign 2x2 Emotions, 6/6 Boss Balance)',
+  phase: 43
 };

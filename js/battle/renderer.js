@@ -704,7 +704,7 @@ Object.assign(FCL.BATTLE, {
     var accent = ev.col || '#e6b24a';
     var hasBossTop = Boolean(this.enemies && this.enemies.some(function(e) { return e && e.alive && e.isBoss; }) && this.phase !== 'boss_intro');
     var hasSkillTop = Boolean(this.skillTag && this.skillTag.life > 0);
-    var cy = hasBossTop ? (hasSkillTop ? 136 : 92) : (hasSkillTop ? 94 : 50);
+    var cy = hasBossTop ? (hasSkillTop ? 142 : 102) : (hasSkillTop ? 108 : 68);
 
     ctx.save();
     ctx.globalAlpha = a;
@@ -760,7 +760,7 @@ Object.assign(FCL.BATTLE, {
     var bgKey = (this.cfg && this.cfg.bg) || 'bg_lava';
     var suffix = (bgKey === 'ui_bg_rift') ? 'astral' : (bgKey === 'bg_lair' ? 'lava' : bgKey.replace(/^bg_/, ''));
     var fgImg = this.imgs && this.imgs['fg_' + suffix];
-    var camDx = ((this.camFocusX || (w * 0.5)) - w * 0.5) * -0.185;
+    var camDx = ((this.camFocusX || (w * 0.5)) - w * 0.5) * -0.26;
     var sway = Math.sin(this.t * 0.68) * 5.2 + Math.cos(this.t * 0.31) * 1.8;
     var swayY = Math.sin(this.t * 0.52) * 2.4;
     var sprintOff = (this.runSpeed || 0) * -28;
@@ -1284,7 +1284,7 @@ Object.assign(FCL.BATTLE, {
     var ph = 24;
     var hasBossTop = Boolean(this.enemies && this.enemies.some(function(e) { return e && e.alive && e.isBoss; }) && this.phase !== 'boss_intro');
     var cx = w * 0.50;
-    var cy = (hasBossTop ? 88 : 48) + slideY;
+    var cy = (hasBossTop ? 98 : 66) + slideY;
     var bImg = this.imgs && this.imgs.ui_combat_banner;
     ctx.translate(cx, cy);
     if (bImg && bImg.complete && bImg.naturalWidth > 0) {
@@ -1825,8 +1825,9 @@ Object.assign(FCL.BATTLE, {
         var dh = dw * (scarImg.naturalHeight / Math.max(1, scarImg.naturalWidth));
         var age = Math.max(0, (dc.max || 7.5) - (dc.life || 0));
         // v18.5.2 Diablo IV Cooling Ember / Elemental Core Glow on fresh scars (0..4.0s) & breathing Mythic scars!
-        var hotA = dc.permanent
-          ? (0.20 + 0.14 * Math.sin(selfSc.t * 2.6 + sd0))
+        var isLiveTacScar = Boolean(selfSc.activeArenaScar && selfSc.activeArenaScar.kind === dc.kind);
+        var hotA = (dc.permanent || isLiveTacScar)
+          ? (0.26 + 0.18 * Math.sin(selfSc.t * 3.4 + sd0))
           : (age < 4.0 ? (Math.pow(1 - age / 4.0, 1.55) * 0.58) : 0);
         if (hotA > 0.02) {
           var hotCol = dc.col || (dc.kind === 'ice' ? '#5ef2ff' : (dc.kind === 'void' ? '#c864ff' : '#ff7b1c'));
@@ -2517,7 +2518,8 @@ Object.assign(FCL.BATTLE, {
         var hurtSx = 1 - hurtPow * 0.08;
         var hurtSy = 1 + hurtPow * 0.06;
         ctx.save();
-        ctx.translate(ux + hurtJitterX, uy + 4 - hurtPow * 3.5);
+        var stanceShiftX = (!isKo && u.id === 'bastion' && (u.shield || 0) > 0 && Math.abs(u.ox || 0) < 4) ? 10 : 0;
+        ctx.translate(ux + stanceShiftX + hurtJitterX, uy + 4 - hurtPow * 3.5);
         var koTilt = isKo ? (koDir * koP * 0.62) : (isBrokenBoss ? (usingBreakSprite ? -0.02 : -0.075) : 0);
         var totTilt = (u.tilt ? u.tilt * (useAtkPose ? 0.45 : 1.0) : 0) + koTilt + hurtTilt;
         if (totTilt) ctx.rotate(totTilt);
@@ -2699,10 +2701,23 @@ Object.assign(FCL.BATTLE, {
           else if (sid === 'stun') hasStun = true;
           else if (sid === 'break') hasBreak = true;
         }
-        // 1. Runic Energy Shield Dome (8-frame painted animation)
+        // 1. Runic Energy Shield Dome (true RGBA hollow-center barrier + impact ripple pulse!)
         if (u.shield > 0) {
-          var shA = 0.68 + Math.sin(tNow * 4.6 + u.slot) * 0.18;
-          self.drawAnimSheet4x2(ctx, 'anim_shield_dome', ux, uy - sprSize * 0.44, sprSize * 1.12, sprSize * 1.06, 9, tNow, shA, true, u.slot * 1.7, 0);
+          var shRip = u.shieldRipple || 0;
+          var shA = 0.36 + Math.sin(tNow * 4.6 + u.slot) * 0.08 + shRip * 0.32; if (shA > 0.72) shA = 0.72;
+          var shSc = 1.0 + shRip * 0.14;
+          self.drawAnimSheet4x2(ctx, 'anim_shield_dome', ux, uy - sprSize * 0.44, sprSize * 1.08 * shSc, sprSize * 1.02 * shSc, 9, tNow, shA, true, u.slot * 1.7, 0);
+          if (shRip > 0.05) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = shRip * 0.55;
+            ctx.strokeStyle = '#9cf6ff';
+            ctx.lineWidth = 2.4 * shRip + 0.8;
+            ctx.beginPath();
+            ctx.ellipse(ux, uy - sprSize * 0.44, sprSize * (0.46 + (1 - shRip) * 0.20), sprSize * (0.44 + (1 - shRip) * 0.18), 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
         }
         // 2. Burn Flame Swirl Aura (8-frame painted animation)
         if (hasBurn) {
@@ -2735,8 +2750,66 @@ Object.assign(FCL.BATTLE, {
             ctx.restore();
           }
         }
-        // v17.3 (2.4): Monster Hunter Boss Visual Damage Wear (<40% HP: rising ash-smoke & molten cracks!)
-        if (u.isBoss && u.alive && (u.hp / Math.max(1, u.maxHp)) < 0.40) {
+        // v2.0.1 Starter Hero Stance Visuals (0 per-frame allocs!)
+        if (u.side === 'hero' && u.alive) {
+          if (u.id === 'ragnar' && (u.hp / Math.max(1, u.maxHp)) < 0.65) {
+            var ragSt = self.getGlowStamp('#ffaa42', '#ff2818');
+            var ragPulse = 0.24 + 0.14 * Math.sin(tNow * 6.5);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = ragPulse;
+            var ragR = sprSize * 0.56;
+            ctx.drawImage(ragSt, ux - ragR, uy - sprSize * 0.48 - ragR, ragR * 2, ragR * 2);
+            ctx.restore();
+          } else if (u.id === 'iskra' && (u.iskraCharges || 0) > 0) {
+            var icCnt = Math.min(3, u.iskraCharges || 0);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            for (var ici = 0; ici < icCnt; ici++) {
+              var iAng = tNow * 2.8 + ici * (Math.PI * 2 / 3);
+              var ixP = ux + Math.cos(iAng) * (sprSize * 0.34);
+              var iyP = uy - sprSize * 0.62 + Math.sin(iAng) * 10;
+              ctx.fillStyle = '#5ef2ff';
+              ctx.globalAlpha = 0.88;
+              ctx.beginPath();
+              ctx.moveTo(ixP, iyP - 5); ctx.lineTo(ixP + 3.5, iyP); ctx.lineTo(ixP, iyP + 5); ctx.lineTo(ixP - 3.5, iyP);
+              ctx.closePath(); ctx.fill();
+            }
+            ctx.restore();
+          }
+        }
+        // v2.0.2 On-Body Clickable Boss Part Target Reticles (clean, high-contrast, 0 allocs!)
+        if (u.isBoss && u.alive && u.parts && u.parts.length && self.phase !== 'boss_intro' && self.phase !== 'boss_phase2' && self.phase !== 'duo_cinematic') {
+          for (var pti = 0; pti < u.parts.length; pti++) {
+            var pt = u.parts[pti];
+            if (!pt || pt.broken) continue;
+            var isFocP = (u.targetPartIdx === pti);
+            var pxB = ux + sprSize * (pt.rx || 0);
+            var pyB = uy + sprSize * (pt.ry || -0.5);
+            var pRad = isFocP ? (13 + Math.sin(tNow * 6.2) * 2.2) : 9;
+            ctx.save();
+            ctx.globalAlpha = isFocP ? 0.92 : 0.42;
+            ctx.strokeStyle = pt.col || '#ffd84a';
+            ctx.lineWidth = isFocP ? 2.2 : 1.4;
+            ctx.beginPath();
+            ctx.arc(pxB, pyB, pRad, 0, Math.PI * 2);
+            ctx.stroke();
+            if (isFocP) {
+              // 4 crisp crosshair ticks
+              var tk = pRad + 4;
+              ctx.beginPath();
+              ctx.moveTo(pxB - tk, pyB); ctx.lineTo(pxB - pRad + 3, pyB);
+              ctx.moveTo(pxB + pRad - 3, pyB); ctx.lineTo(pxB + tk, pyB);
+              ctx.moveTo(pxB, pyB - tk); ctx.lineTo(pxB, pyB - pRad + 3);
+              ctx.moveTo(pxB, pyB + pRad - 3); ctx.lineTo(pxB, pyB + tk);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
+        // v2.0.1 Monster Hunter Boss Visual Damage Wear (<40% HP OR ANY Broken Boss Part: rising smoke & fractured armor sparks!)
+        var brokenPartsCnt = (u.isBoss && u.parts) ? u.parts.filter(function(p) { return p && p.broken; }).length : 0;
+        if (u.isBoss && u.alive && ((u.hp / Math.max(1, u.maxHp)) < 0.40 || brokenPartsCnt > 0)) {
           var wearCol = (u.id === 'boss_cryo') ? '#5eeeff' : ((u.id === 'boss_void' || u.id === 'boss_astral') ? '#d678ff' : '#ff6a18');
           ctx.save();
           for (var wi = 0; wi < 4; wi++) {

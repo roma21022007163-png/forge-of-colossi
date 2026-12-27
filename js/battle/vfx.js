@@ -69,6 +69,9 @@ Object.assign(FCL.BATTLE, {
       }
       this.decals.splice(dropIdx !== -1 ? dropIdx : 0, 1);
     }
+    if ((isPerm || Boolean(opts && opts.tactical)) && this.activateArenaScar) {
+      this.activateArenaScar(k, c, isPerm);
+    }
   },
 
   getFlashMask(key, img) {

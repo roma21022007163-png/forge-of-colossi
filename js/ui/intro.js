@@ -77,7 +77,7 @@ FCL.INTRO = {
       id: 's7', img: 'assets/sprites/story/intro_07.webp', dur: 4.1,
       kicker: 'ХРОНИКА VII • ЦЕНА ПЕРЕКОВКИ',
       title: 'Подними проклятый молот. Вскрой печати одну за другой.',
-      sub: 'Когда остынет последний Колосс — тебе решать: простить Наставника или казнить предателя.',
+      sub: 'Сквозь пепел, лёд и бездну — раскрой тайну Первого Горна и выкуй новую судьбу Цитадели.',
       accent: '#f0a832', mood: 'reforge',
       zoom0: 1.03, zoom1: 1.17, panX0: -0.10, panX1: 0.10, panY0: 0.04, panY1: -0.06,
       sfx: 'anvil', impactAt: 1.10, impactSfx: 'vs_clash', shakeMul: 1.65
@@ -278,9 +278,9 @@ FCL.INTRO = {
       this.sceneIdx = cur.idx;
       this._lastVoiceChars = 0;
       if (FCL.AUDIO) {
-        if (sc.bgm && FCL.AUDIO.setMode) FCL.AUDIO.setMode(sc.bgm);
+        if (sc.isTitle && FCL.AUDIO.setMode) FCL.AUDIO.setMode('victory');
+        else if (sc.bgm && FCL.AUDIO.setMode) FCL.AUDIO.setMode(sc.bgm);
         if (sc.sfx && FCL.AUDIO.playBuf) FCL.AUDIO.playBuf(sc.sfx, 0.56, 1.0);
-        if (sc.isTitle && FCL.AUDIO.win) FCL.AUDIO.win();
       }
     }
     if (sc.impactAt && sc.impactSfx && !this._impactTriggered[sc.id] && cur.localT >= sc.impactAt) {
@@ -532,22 +532,25 @@ FCL.INTRO = {
     ctx.fillRect(0, barH - 1.5, w, 1.6);
     ctx.fillRect(0, h - barH, w, 1.6);
 
-    // Top 8-segment Story Progress Bar cleanly centered with safe margin away from SKIP / SOUND!
+    var ivmEl = document.getElementById('intro-video-modal');
+    if (ivmEl) ivmEl.classList.toggle('is-title-scene', Boolean(sc.isTitle));
     var segCnt = this.SCENES.length;
-    var segGap = 5;
-    var totalBarW = Math.min(w - 248, 380);
-    if (totalBarW < 120) totalBarW = Math.max(90, w * 0.44);
-    var segW = (totalBarW - segGap * (segCnt - 1)) / segCnt;
-    var bx0 = Math.round((w - totalBarW) * 0.5);
-    var by0 = Math.round(barH * 0.5 - 2);
-    for (var si = 0; si < segCnt; si++) {
-      var sx = bx0 + si * (segW + segGap);
-      ctx.fillStyle = 'rgba(255, 224, 150, 0.22)';
-      ctx.fillRect(sx, by0, segW, 4);
-      var fillK = (si < cur.idx) ? 1.0 : (si === cur.idx ? cur.prog : 0.0);
-      if (fillK > 0) {
-        ctx.fillStyle = sc.accent || '#ffd84a';
-        ctx.fillRect(sx, by0, segW * fillK, 4);
+    if (!sc.isTitle) {
+      var segGap = 5;
+      var totalBarW = Math.min(w - 248, 380);
+      if (totalBarW < 120) totalBarW = Math.max(90, w * 0.44);
+      var segW = (totalBarW - segGap * (segCnt - 1)) / segCnt;
+      var bx0 = Math.round((w - totalBarW) * 0.5);
+      var by0 = Math.round(barH * 0.5 - 2);
+      for (var si = 0; si < segCnt; si++) {
+        var sx = bx0 + si * (segW + segGap);
+        ctx.fillStyle = 'rgba(255, 224, 150, 0.22)';
+        ctx.fillRect(sx, by0, segW, 4);
+        var fillK = (si < cur.idx) ? 1.0 : (si === cur.idx ? cur.prog : 0.0);
+        if (fillK > 0) {
+          ctx.fillStyle = sc.accent || '#ffd84a';
+          ctx.fillRect(sx, by0, segW * fillK, 4);
+        }
       }
     }
 

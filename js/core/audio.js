@@ -39,19 +39,48 @@ FCL.AUDIO = {
   _bgmPrevEl: null,
   _bgmFadeIv: null,
   _bgmPausedByVis: false,
-  _bgmBaseVol: 0.24,
+  _bgmBaseVol: 0.36,
   _bgmDuckMult: 1.0,
   _bgmDuckTimer: null,
+  _bgmWantMode: null,
+  _voiceEnds: [],
+  _maxVoices: 14,
+
+  _acquireVoice(delaySec, durSec, isCritical) {
+    if (!this.ctx) return false;
+    var cur = this.ctx.currentTime || 0;
+    var s0 = cur + Math.max(0, delaySec || 0);
+    var e0 = s0 + Math.max(0.04, durSec || 0.18);
+    var spans = this._voiceEnds;
+    var keep = [];
+    var overlap = 0;
+    for (var i = 0; i < spans.length; i++) {
+      var sp = spans[i];
+      if (sp[1] > cur) {
+        keep.push(sp);
+        if (sp[0] <= s0 && sp[1] > s0) overlap++;
+      }
+    }
+    this._voiceEnds = keep;
+    var cap = isCritical ? (this._maxVoices + 4) : this._maxVoices;
+    if (overlap >= cap) return false;
+    keep.push([s0, e0]);
+    return true;
+  },
 
   init(customCtx) {
     if (customCtx) {
       this.ctx = customCtx;
+      this._voiceEnds = [];
       this.setupBus();
       this.preloadSfx();
       return;
     }
     if (this.ctx) {
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(function() {});
+      if (this.bgmOn && this._bgmWantMode && (!this._bgmActiveEl || this._bgmActiveEl.paused)) {
+        this.syncExternalBgm(this._bgmWantMode);
+      }
       return;
     }
     var AC = window.AudioContext || window.webkitAudioContext;
@@ -252,6 +281,7 @@ FCL.AUDIO = {
 
   canPlay(tag, minMs) {
     if (!minMs) return true;
+    if (this.ctx && typeof this.ctx.startRendering === 'function') return true;
     var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
     var prev = this._lastPlay[tag];
     if (prev !== undefined && (now - prev) < minMs) return false;
@@ -285,13 +315,14 @@ FCL.AUDIO = {
   // Anti-clipping buffer playback with per-sample cooldown & dark-fantasy tone conditioning!
   playBuf(name, vol, rate, delaySec, pan, revAmt) {
     if (!this.sfxOn || !this.ctx) return false;
-    var minGap = (name === 'crush' || name === 'anvil' || name === 'parry') ? 55 : 85;
+    var minGap = (name === 'crush' || name === 'anvil' || name === 'parry') ? 65 : 95;
     if (!delaySec && !this.canPlay('buf_' + name, minGap)) return true;
     var buf = this.buffers[name];
     if (!buf) {
       if (name === 'horn') { this.warHorn(vol || 0.48, rate || 1.0, delaySec || 0, pan || 0); return true; }
       return false;
     }
+    if (!this._acquireVoice(delaySec || 0, (buf.duration || 0.4) / Math.max(0.5, rate || 1.0), true)) return true;
     try {
       var t0 = this.ctx.currentTime + (delaySec || 0);
       var src = this.ctx.createBufferSource();
@@ -320,6 +351,7 @@ FCL.AUDIO = {
   // Strict zero-chiptune tone generator: forces sine/triangle only (NEVER square/sawtooth!)
   tone(freq, dur, type, vol, slide, delaySec, isBgm, opts) {
     if ((!isBgm && !this.sfxOn) || (isBgm && !this.bgmOn) || !this.ctx) return;
+    if (!this._acquireVoice(delaySec || 0, dur || 0.15, false)) return;
     try {
       var now = this.ctx.currentTime + (delaySec || 0);
       var o = opts || {};
@@ -356,6 +388,7 @@ FCL.AUDIO = {
 
   noise(dur, fStart, fEnd, vol, delaySec, isBgm, opts) {
     if ((!isBgm && !this.sfxOn) || (isBgm && !this.bgmOn) || !this.ctx || !this.noiseBuf) return;
+    if (!this._acquireVoice(delaySec || 0, dur || 0.12, false)) return;
     try {
       var now = this.ctx.currentTime + (delaySec || 0);
       var o = opts || {};
@@ -412,20 +445,15 @@ FCL.AUDIO = {
   },
 
   vfxSfx(vfx, pan) {
+    if (vfx === 'backstab_blink')   return this.blinkSlash(pan);
+    if (vfx === 'chain_pull')       return this.chainWhip(pan);
+    if (vfx === 'ice_pillars')      return this.iceShatterPillar(pan);
+    if (vfx === 'blade_rain')       return this.bladeRain(pan);
+    if (vfx === 'orbital_rift')     return this.orbitalRift(pan);
+    if (vfx === 'elemental_vortex') return this.elementalVortex(pan);
     if (!this.canPlay('vfx_' + vfx, 75)) return;
     var p = pan || 0;
-    if (vfx === 'backstab_blink' || vfx === 'blade_rain') {
-      this.ironRing(680, 0.16, 0.085, 0, p, 0.30);
-      this.noise(0.14, 2400, 620, 0.11, 0, false, { pan: p, rev: 0.26 });
-    } else if (vfx === 'chain_pull') {
-      this.ironRing(380, 0.22, 0.095, 0, p, 0.32);
-      this.ironRing(540, 0.18, 0.075, 0.06, p, 0.28);
-      this.subDrop(110, 48, 0.24, 0.18, 0.04, p);
-    } else if (vfx === 'orbital_rift' || vfx === 'elemental_vortex') {
-      this.subDrop(148, 38, 0.42, 0.24, 0, p);
-      this.ironRing(620, 0.30, 0.085, 0.04, p, 0.50);
-      this.noise(0.28, 1800, 260, 0.12, 0.02, false, { pan: p, rev: 0.44 });
-    } else if (vfx === 'frostbolt' || vfx === 'blizzard' || vfx === 'ice_pillars') {
+    if (vfx === 'frostbolt' || vfx === 'blizzard') {
       this.ironRing(780, 0.24, 0.075, 0, p, 0.46);
       this.noise(0.22, 2600, 900, 0.10, 0, false, { pan: p, rev: 0.34 });
     } else if (vfx === 'fireball' || vfx === 'meteor' || vfx === 'bomb') {
@@ -798,13 +826,14 @@ FCL.AUDIO = {
     }
   },
 
-  // Regal dark-fantasy victory: heavy anvil strike + deep war-horn fifth (ZERO Game Boy sawtooth!)
+  // Regal dark-fantasy victory: mastered anvil + horn MP3 samples (zero 8-bit synth whistle!)
   win() {
-    if (!this.canPlay('win', 350)) return;
-    this.playBuf('anvil', 0.52, 0.96, 0.04, 0.20, 0.50);
-    this.warHorn(0.48, 1.0, 0, -0.18);
-    this.warHorn(0.36, 1.498, 0.12, 0.22); // majestic perfect fifth
-    this.subDrop(110, 55, 0.58, 0.28, 0, 0);
+    if (!this.canPlay('win', 420)) return;
+    this.playBuf('anvil', 0.50, 0.96, 0.02, 0.18, 0.48);
+    if (!this.playBuf('horn', 0.56, 1.0, 0.04, -0.12, 0.46)) {
+      this.warHorn(0.42, 1.0, 0.04, -0.12);
+    }
+    this.subDrop(108, 52, 0.54, 0.24, 0, 0);
   },
 
   // Somber low bronze toll on defeat (ZERO cartoon descending sawtooth!)
@@ -907,7 +936,7 @@ FCL.AUDIO = {
     var nv = Math.max(0, Math.min(1, Number(v)));
     if (isNaN(nv)) nv = 0.75;
     this.bgmVol = nv;
-    this._bgmBaseVol = +(0.30 * nv).toFixed(3);
+    this._bgmBaseVol = +(0.38 * nv).toFixed(3);
     if (this.bgmBus && this.bgmBus.gain) {
       try { this.bgmBus.gain.value = this.bgmOn ? +(0.52 * nv).toFixed(3) : 0; } catch (e) {}
     }
@@ -926,9 +955,9 @@ FCL.AUDIO = {
   },
 
   duckBgm(durMs, factor) {
-    var ms = durMs || 900;
-    var f = (typeof factor === 'number') ? factor : 0.48;
-    this._bgmDuckMult = Math.max(0.22, Math.min(1.0, f));
+    var ms = Math.min(900, durMs || 650);
+    var f = (typeof factor === 'number') ? factor : 0.62;
+    this._bgmDuckMult = Math.max(0.55, Math.min(1.0, f));
     if (this._bgmActiveEl && this.bgmOn && !this._bgmFadeIv) {
       try { this._bgmActiveEl.volume = +(this._bgmBaseVol * this._bgmDuckMult).toFixed(3); } catch (e) {}
     }
@@ -947,18 +976,27 @@ FCL.AUDIO = {
     if (this.bgmBus && this.bgmBus.gain) {
       try { this.bgmBus.gain.value = this.bgmOn ? +(0.52 * (typeof this.bgmVol === 'number' ? this.bgmVol : 0.75)).toFixed(3) : 0; } catch (e) {}
     }
+    var track = (mode === 'boss_rage' || mode === 'battle' || mode === 'victory') ? mode : 'hub';
+    this._bgmWantMode = track;
     if (!this.bgmOn || typeof Audio === 'undefined') {
       if (this._bgmFadeIv) { cancelAnimationFrame(this._bgmFadeIv); this._bgmFadeIv = null; }
       if (this._bgmActiveEl) { try { this._bgmActiveEl.pause(); } catch (e) {} this._bgmActiveEl = null; this._bgmActiveMode = null; }
       return;
     }
-    var track = (mode === 'boss_rage' || mode === 'battle' || mode === 'victory') ? mode : 'hub';
     if (this._bgmMissing[track]) {
       if (this._bgmActiveEl) { try { this._bgmActiveEl.pause(); } catch (e) {} this._bgmActiveEl = null; this._bgmActiveMode = null; }
       return;
     }
     if (this._bgmActiveMode === track && this._bgmActiveEl) {
-      if (this._bgmActiveEl.paused) this._bgmActiveEl.play().catch(function() {});
+      if (track === 'victory' && this._bgmActiveEl.ended) {
+        try { this._bgmActiveEl.currentTime = 0; } catch (e) {}
+      }
+      var curTgt = (this._bgmBaseVol || 0.36) * (this._bgmDuckMult || 1.0);
+      if (!this._bgmFadeIv) { try { this._bgmActiveEl.volume = curTgt; } catch (e) {} }
+      if (this._bgmActiveEl.paused) {
+        var rp = this._bgmActiveEl.play();
+        if (rp && rp.catch) rp.catch(function() {});
+      }
       return;
     }
     var self = this;
@@ -973,15 +1011,18 @@ FCL.AUDIO = {
         if (self._bgmActiveEl === el) { self._bgmActiveEl = null; self._bgmActiveMode = null; }
       });
       this._bgmEls[track] = el;
+    } else {
+      el.loop = (track !== 'victory');
+      try { el.currentTime = 0; } catch (e) {}
     }
     var prev = this._bgmActiveEl;
+    var startTgt = (this._bgmBaseVol || 0.36) * (this._bgmDuckMult || 1.0);
+    el.volume = (prev && prev !== el) ? 0.02 : startTgt;
     this._bgmActiveEl = el;
     this._bgmActiveMode = track;
     var p = el.play();
     if (p && p.catch) {
-      p.catch(function() {
-        if (self._bgmActiveEl === el) { self._bgmActiveEl = null; self._bgmActiveMode = null; }
-      });
+      p.catch(function() {});
     }
     if (this._bgmFadeIv) {
       cancelAnimationFrame(this._bgmFadeIv);
@@ -990,15 +1031,22 @@ FCL.AUDIO = {
         try { this._bgmPrevEl.pause(); this._bgmPrevEl.volume = 0; } catch (e) {}
       }
     }
-    this._bgmPrevEl = prev;
-    var fadeT0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    this._bgmPrevEl = (prev && prev !== el) ? prev : null;
+    var fadeT0 = null;
     function stepFade(nowTs) {
-      var k = Math.min(1, Math.max(0, (nowTs - fadeT0) / 720));
-      var tgtVol = (self._bgmBaseVol || 0.24) * (self._bgmDuckMult || 1.0);
-      if (prev && prev !== el) { try { prev.volume = Math.max(0, (1 - k) * tgtVol); } catch (e) {} }
-      if (self._bgmActiveEl === el && self.bgmOn) { try { el.volume = Math.min(tgtVol, k * tgtVol); } catch (e) {} }
+      if (fadeT0 === null) fadeT0 = nowTs;
+      var k = Math.min(1, Math.max(0, (nowTs - fadeT0) / 480));
+      var tgtVol = (self._bgmBaseVol || 0.36) * (self._bgmDuckMult || 1.0);
+      if (self._bgmPrevEl && self._bgmPrevEl !== el) {
+        try { self._bgmPrevEl.volume = Math.max(0, (1 - k) * tgtVol); } catch (e) {}
+      }
+      if (self._bgmActiveEl === el && self.bgmOn) {
+        try { el.volume = Math.min(tgtVol, Math.max(0.02, k * tgtVol)); } catch (e) {}
+      }
       if (k >= 1) {
-        if (prev && prev !== el) { try { prev.pause(); } catch (e) {} }
+        if (self._bgmPrevEl && self._bgmPrevEl !== el) {
+          try { self._bgmPrevEl.pause(); self._bgmPrevEl.volume = 0; } catch (e) {}
+        }
         self._bgmFadeIv = null;
         self._bgmPrevEl = null;
         return;
@@ -1119,6 +1167,124 @@ FCL.AUDIO = {
         filterType: 'bandpass', q: 2.4, pan: cPan, rev: 0.16
       });
     }
+  },
+
+
+  // === MERGED BESPOKE COMBAT & APEX SFX (Unified on Master Limiter, ZERO Sawtooth!) ===
+  apexAscend(pan, startOffset) {
+    if (!this.canPlay('apexAscend', 220)) return;
+    var dl = startOffset || 0;
+    var p = pan || 0;
+    this.subDrop(120, 48, 0.42, 0.30, dl, p);
+    this.playBuf('anvil', 0.48, 0.94, dl, p, 0.46);
+    this.noise(0.36, 520, 2200, 0.14, dl, false, { pan: p, rev: 0.42 });
+    var chord = [293.66, 440.00, 587.33];
+    for (var i = 0; i < chord.length; i++) {
+      this.tone(chord[i], 0.56, 'triangle', 0.085, chord[i] * 1.004, dl + 0.05 + i * 0.04, false, { atk: 0.05, cutoff: 1450, pan: p, rev: 0.50 });
+    }
+    this.ironRing(587.33, 0.48, 0.08, dl + 0.16, p, 0.52);
+  },
+
+  elementOrbGain(litCount, elemKey, pan, startOffset) {
+    if (!this.canPlay('elementOrbGain', 75)) return;
+    var dl = startOffset || 0;
+    var p = pan || 0;
+    var scale = [440.0, 523.25, 659.25, 783.99];
+    var f = scale[Math.max(0, Math.min(3, (litCount || 1) - 1))];
+    this.tone(f, 0.20, 'sine', 0.16, f * 1.008, dl, false, { pan: p, rev: 0.36 });
+    if (elemKey === 'flame') {
+      this.noise(0.14, 900, 1650, 0.11, dl, false, { pan: p, rev: 0.28 });
+    } else if (elemKey === 'frost') {
+      this.ironRing(f * 1.5, 0.20, 0.07, dl + 0.02, p, 0.44);
+    } else if (elemKey === 'storm') {
+      this.tone(f * 1.5, 0.12, 'triangle', 0.08, f * 0.75, dl, false, { cutoff: 1400, pan: p, rev: 0.32 });
+    } else {
+      this.subDrop(160, 72, 0.18, 0.18, dl, p);
+    }
+  },
+
+  blinkSlash(pan, startOffset) {
+    if (!this.canPlay('blinkSlash', 80)) return;
+    var dl = startOffset || 0;
+    var p = pan || 0;
+    this.noise(0.11, 2100, 420, 0.14, dl, false, { q: 2.0, pan: p, rev: 0.26 });
+    this.subDrop(220, 78, 0.12, 0.16, dl + 0.02, p);
+    this.ironRing(680, 0.15, 0.085, dl + 0.07, p, 0.32);
+    this.ironRing(860, 0.16, 0.080, dl + 0.13, -p * 0.4, 0.34);
+  },
+
+  chainWhip(pan, startOffset) {
+    if (!this.canPlay('chainWhip', 85)) return;
+    var dl = startOffset || 0;
+    var p = pan || 0;
+    this.ironRing(420, 0.16, 0.085, dl, p, 0.30);
+    this.ironRing(590, 0.14, 0.075, dl + 0.045, p, 0.28);
+    this.subDrop(155, 52, 0.22, 0.24, dl + 0.10, p);
+    this.noise(0.14, 1200, 480, 0.14, dl + 0.10, false, { q: 1.8, pan: p, rev: 0.30 });
+  },
+
+  iceShatterPillar(pan, startOffset) {
+    if (!this.canPlay('iceShatterPillar', 85)) return;
+    var dl = startOffset || 0;
+    var p = pan || 0;
+    this.subDrop(135, 44, 0.24, 0.24, dl, p);
+    this.noise(0.18, 2400, 1200, 0.14, dl + 0.02, false, { filterType: 'highpass', q: 1.2, pan: p, rev: 0.38 });
+    this.ironRing(784.0, 0.22, 0.08, dl + 0.03, p, 0.46);
+    this.ironRing(1046.5, 0.20, 0.065, dl + 0.08, -p * 0.4, 0.48);
+  },
+
+  bladeRain(pan, startOffset) {
+    if (!this.canPlay('bladeRain', 95)) return;
+    var dl = startOffset || 0;
+    var p = pan || 0;
+    for (var i = 0; i < 4; i++) {
+      var bt = dl + i * 0.048;
+      this.ironRing(620 + i * 95, 0.12, 0.075, bt, p, 0.28);
+      this.noise(0.08, 1800 + i * 160, 680, 0.11, bt, false, { q: 2.0, pan: p, rev: 0.24 });
+    }
+  },
+
+  orbitalRift(pan, startOffset) {
+    if (!this.canPlay('orbitalRift', 100)) return;
+    var dl = startOffset || 0;
+    var p = pan || 0;
+    this.subDrop(142, 40, 0.38, 0.26, dl, p);
+    this.tone(220, 0.34, 'triangle', 0.11, 68, dl, false, { cutoff: 980, pan: p, rev: 0.46 });
+    this.tone(440, 0.32, 'sine', 0.085, 620, dl + 0.04, false, { pan: p, rev: 0.48 });
+    this.noise(0.28, 640, 1900, 0.12, dl + 0.03, false, { q: 1.6, pan: p, rev: 0.42 });
+  },
+
+  elementalVortex(pan, startOffset) {
+    if (!this.canPlay('elementalVortex', 110)) return;
+    var dl = startOffset || 0;
+    var p = pan || 0;
+    this.noise(0.28, 380, 2100, 0.14, dl, false, { q: 1.5, pan: p, rev: 0.38 });
+    this.tone(220, 0.24, 'triangle', 0.10, 560, dl, false, { cutoff: 1400, pan: p, rev: 0.38 });
+    this.subDrop(145, 42, 0.34, 0.28, dl + 0.22, p);
+    this.ironRing(660, 0.28, 0.085, dl + 0.24, p, 0.48);
+  },
+
+  wagerArm(isOn, startOffset) {
+    if (!this.canPlay('wagerArm', 95)) return;
+    var dl = startOffset || 0;
+    if (isOn) {
+      this.playBuf('parry', 0.42, 1.06, dl, 0, 0.32);
+      this.tone(146.83, 0.30, 'triangle', 0.12, 146.83, dl + 0.04, false, { cutoff: 760, rev: 0.36 });
+      this.tone(220.0, 0.28, 'sine', 0.095, 220.0, dl + 0.06, false, { rev: 0.38 });
+    } else {
+      this.tone(420, 0.12, 'triangle', 0.10, 240, dl, false, { cutoff: 900, rev: 0.18 });
+    }
+  },
+
+  wagerWin(startOffset) {
+    if (!this.canPlay('wagerWin', 260)) return;
+    var dl = startOffset || 0;
+    this.playBuf('anvil', 0.50, 1.0, dl, 0, 0.46);
+    if (!this.playBuf('horn', 0.52, 1.04, dl + 0.05, 0, 0.46)) {
+      this.warHorn(0.40, 1.04, dl + 0.05, 0);
+    }
+    this.ironRing(523.25, 0.34, 0.085, dl + 0.14, -0.18, 0.44);
+    this.ironRing(783.99, 0.38, 0.085, dl + 0.24, 0.18, 0.48);
   },
 
   startBgmLoop() {

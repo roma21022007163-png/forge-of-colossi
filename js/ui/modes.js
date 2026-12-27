@@ -337,12 +337,23 @@ Object.assign(FCL.UI, {
     }
 
     var epOpen = FCL.STATE.isEpisodeUnlocked(this.curChIdx, this.curEpIdx, this.curHard);
+    var chHardOpen = !this.curHard || (FCL.STATE.isChapterHardUnlocked ? FCL.STATE.isChapterHardUnlocked(this.curChIdx) : epOpen);
     var starMapCur = this.curHard ? FCL.STATE.meta.starsHard : FCL.STATE.meta.starsNorm;
     var curStars = starMapCur[ep.id] || 0;
+    var swInfo = FCL.STATE.getSweepCharges ? FCL.STATE.getSweepCharges() : { left: 12, max: 12 };
+    var canSweep1 = epOpen && curStars >= 3 && swInfo.left >= 1;
+    var canSweep3 = epOpen && curStars >= 3 && swInfo.left >= 3;
     var goldVal = Math.round(ep.gold * (this.curHard ? 1.45 : 1.0));
     var sparkVal = Math.round(ep.sparks * (this.curHard ? 1.45 : 1.0));
     var shardHeroCfg = ep.hardShard ? FCL.STATE.getHeroCfg(ep.hardShard) : null;
     var right = document.getElementById('ep-detail-panel');
+    var waveWord = ep.waves.length === 1 ? 'ВОЛНА' : (ep.waves.length <= 4 ? 'ВОЛНЫ' : 'ВОЛН');
+    var sweepActionsHtml =
+      (epOpen
+        ? ('<span class="epd-sweep-cap" title="Дневной лимит быстрых зачисток (+1 за ручную победу)"><img class="epd-sw-ico" src="assets/ui/ico_sweep_charge.webp" alt="">' + swInfo.left + '/' + swInfo.max + '</span>' +
+           '<button type="button" class="cbtn cbtn-purple epd-sweep" id="btn-ep-sweep"' + (canSweep1 ? '' : ' disabled') + ' title="Зачистка ×1 (нужно 3★ и 1 заряд)">' + FCL.ICONS.get('cls_agility', 'ico-xs') + ' ×1</button>' +
+           '<button type="button" class="cbtn cbtn-gold epd-sweep epd-sweep3" id="btn-ep-sweep3"' + (canSweep3 ? '' : ' disabled') + ' title="Зачистка ×3 (нужно 3★ и 3 заряда)">×3</button>')
+        : '');
 
     if (this.curHard && shardHeroCfg) {
       var shSt = FCL.STATE.getHeroState(shardHeroCfg.id);
@@ -353,6 +364,17 @@ Object.assign(FCL.UI, {
       var shPct = shNeed > 0 ? Math.min(100, Math.round((shSt.shards / shNeed) * 100)) : 100;
       var shStars = '';
       for (var k = 1; k <= 5; k++) shStars += '<span class="ephc-st' + (k <= (shSt.unlocked ? shSt.stars : shardHeroCfg.startStars) ? ' on' : '') + '">★</span>';
+      var hardSum = FCL.STATE.calcMatchEnemySummary({ waves: ep.waves, scale: ep.scale * 1.48 });
+      var myPowH = FCL.STATE.calcSquadPower();
+      var hRatio = myPowH / Math.max(1, hardSum.enemyPower);
+      var hPwrCls = hRatio >= 1.10 ? 'is-win' : (hRatio < 0.85 ? 'is-hard' : '');
+      var hardFoesHtml = hardSum.units.slice(0, 4).map(function(eu) {
+        return '<div class="epd-foe-chip' + (eu.isBoss ? ' is-boss' : '') + '" title="' + eu.name + ' (Ур.' + eu.lv + ')">' +
+          '<img src="' + FCL.CONFIG.ASSETS[eu.asset] + '" alt="">' +
+          (eu.isBoss ? '<span class="epd-foe-cnt">БОСС</span>' : (eu.count > 1 ? '<span class="epd-foe-cnt">×' + eu.count + '</span>' : '')) +
+          '<span class="epd-foe-lv">Ур.' + eu.lv + '</span>' +
+        '</div>';
+      }).join('');
 
       var hardLoot = [];
       (ep.mats || []).slice(0, 2).forEach(function(mid) {
@@ -374,7 +396,11 @@ Object.assign(FCL.UI, {
         FCL.ICONS.inkFrameOverlay() +
         '<div class="epd-banner hard" style="background-image:linear-gradient(90deg,rgba(26,6,40,0.92),rgba(26,6,40,0.38)),url(' + FCL.CONFIG.ASSETS[ch.bg] + ')">' +
           '<div class="epd-name">' + ep.name + '</div>' +
-          '<div class="epd-sub">' + ep.waves.length + ' ЭТАПА • СЛОЖНЫЙ • ОСКОЛКИ ×3</div>' +
+          '<div class="epd-sub">' + ep.waves.length + ' ' + waveWord + ' • СЛОЖНЫЙ • ОСКОЛКИ ×3</div>' +
+        '</div>' +
+        '<div class="epd-foes-box is-hard-compact">' +
+          '<div class="epd-foes-head"><span>ПРОТИВНИКИ</span><span class="epd-pwr-tag ' + hPwrCls + '">СИЛА ' + myPowH + ' / ' + hardSum.enemyPower + '</span></div>' +
+          '<div class="epd-foes-row">' + hardFoesHtml + '</div>' +
         '</div>' +
         '<div class="epd-hard-split">' +
           '<div class="ep-hero-card ' + (shSt.unlocked ? 'unlocked' : 'locked') + '">' +
@@ -398,11 +424,10 @@ Object.assign(FCL.UI, {
           '</div>' +
         '</div>' +
         '<div class="epd-actions">' +
-          '<button type="button" class="cbtn cbtn-purple epd-sweep" id="btn-ep-sweep"' + (curStars >= 3 ? '' : ' disabled') + ' title="Мгновенная зачистка ×1 (нужно 3★)">' + FCL.ICONS.get('cls_agility', 'ico-xs') + ' ×1</button>' +
-          '<button type="button" class="cbtn cbtn-gold epd-sweep epd-sweep3" id="btn-ep-sweep3"' + (curStars >= 3 ? '' : ' disabled') + ' title="Быстрый проход ×3 (нужно 3★)">×3</button>' +
+          sweepActionsHtml +
           (epOpen
             ? '<button type="button" class="cbtn is-art-gold-cta epd-fight epd-fight-art" id="btn-ep-fight"><img class="cta-art-bg" src="assets/ui/forged_btn_gold.webp" alt="" draggable="false"><span class="cta-art-inner">БОЙ • ×3 ОСК.</span></button>'
-            : '<button type="button" class="cbtn cbtn-purple epd-fight" id="btn-ep-fight" disabled>ЗАКРЫТО</button>') +
+            : '<button type="button" class="cbtn cbtn-purple epd-fight" id="btn-ep-fight" disabled>' + (chHardOpen ? 'ПРОЙДИ ПРЕДЫДУЩИЙ' : 'ПОБЕДИ БОССА ГЛАВЫ') + '</button>') +
         '</div>';
     } else {
       var lootHexes = [];
@@ -459,8 +484,7 @@ Object.assign(FCL.UI, {
         '<div class="epd-loot-title">ВОЗМОЖНАЯ ДОБЫЧА</div>' +
         '<div class="epd-hex-grid">' + hexHtml + '</div>' +
         '<div class="epd-actions">' +
-          '<button type="button" class="cbtn cbtn-purple epd-sweep" id="btn-ep-sweep"' + (curStars >= 3 ? '' : ' disabled') + ' title="Мгновенная зачистка ×1 (нужно 3★)">' + FCL.ICONS.get('cls_agility', 'ico-xs') + ' ×1</button>' +
-          '<button type="button" class="cbtn cbtn-gold epd-sweep epd-sweep3" id="btn-ep-sweep3"' + (curStars >= 3 ? '' : ' disabled') + ' title="Быстрый проход ×3 (нужно 3★)">×3</button>' +
+          sweepActionsHtml +
           (epOpen
             ? '<button type="button" class="cbtn is-art-gold-cta epd-fight epd-fight-art" id="btn-ep-fight"><img class="cta-art-bg" src="assets/ui/forged_btn_gold.webp" alt="" draggable="false"><span class="cta-art-inner">В БОЙ!</span></button>'
             : '<button type="button" class="cbtn cbtn-purple epd-fight" id="btn-ep-fight" disabled>ЗАКРЫТО</button>') +
@@ -479,25 +503,40 @@ Object.assign(FCL.UI, {
       });
     });
 
-    document.getElementById('btn-ep-sweep').addEventListener('click', function() {
-      if (curStars < 3) return;
+    var sw1Btn = document.getElementById('btn-ep-sweep');
+    if (sw1Btn) sw1Btn.addEventListener('click', function() {
+      var nowTs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      if (!epOpen || curStars < 3 || (self._lastSweepAt && (nowTs - self._lastSweepAt) < 700)) return;
+      if (!FCL.STATE.consumeSweepCharges(1)) {
+        self.showToast('Заряды зачистки кончились! Обновятся завтра (+1 за ручную победу).', '#ff6b80');
+        self.renderEpisodes();
+        return;
+      }
+      self._lastSweepAt = nowTs;
       var loot = self.grantBattleRewards({
-        mode: 'story', epId: ep.id, hard: self.curHard, chIdx: self.curChIdx, epIdx: self.curEpIdx,
+        mode: 'story', isSweep: true, epId: ep.id, hard: self.curHard, chIdx: self.curChIdx, epIdx: self.curEpIdx,
         rewardGold: goldVal, rewardSparks: sparkVal, rewardSeals: ep.seals ? Math.round(ep.seals * 0.5) : 0,
         rewardMats: ep.mats || ['ingot'], shardHero: self.curHard ? ep.hardShard : null, shardQty: self.curHard ? 3 : 0
       }, 3);
-      FCL.AUDIO.win();
-      self.showToast('ЗАЧИСТКА: +' + loot.gold + ' золота, +' + loot.sparks + ' искр' + (loot.shardTxt ? ' • ' + loot.shardTxt : ''), '#5cff9d');
+      if (FCL.AUDIO.coin) FCL.AUDIO.coin(); else FCL.AUDIO.click();
+      self.showToast('ЗАЧИСТКА: +' + loot.gold + ' зол., +' + loot.sparks + ' искр' + (loot.shardTxt ? ' • ' + loot.shardTxt : ''), '#5cff9d');
       self.syncTopBar();
       self.renderEpisodes();
     });
     var sw3Btn = document.getElementById('btn-ep-sweep3');
     if (sw3Btn) sw3Btn.addEventListener('click', function() {
-      if (curStars < 3) return;
+      var nowTs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      if (!epOpen || curStars < 3 || (self._lastSweepAt && (nowTs - self._lastSweepAt) < 700)) return;
+      if (!FCL.STATE.consumeSweepCharges(3)) {
+        self.showToast('Нужно 3 заряда зачистки! (+1 заряд за ручную победу)', '#ff6b80');
+        self.renderEpisodes();
+        return;
+      }
+      self._lastSweepAt = nowTs;
       var totG = 0, totS = 0, totSeals = 0, lastShard = '';
       for (var run = 0; run < 3; run++) {
         var rCfg = {
-          mode: 'story', epId: ep.id, hard: self.curHard, chIdx: self.curChIdx, epIdx: self.curEpIdx,
+          mode: 'story', isSweep: true, epId: ep.id, hard: self.curHard, chIdx: self.curChIdx, epIdx: self.curEpIdx,
           rewardGold: goldVal, rewardSparks: sparkVal, rewardSeals: ep.seals ? Math.round(ep.seals * 0.5) : 0,
           rewardMats: ep.mats || ['ingot'], shardHero: self.curHard ? ep.hardShard : null, shardQty: self.curHard ? 3 : 0
         };
@@ -507,8 +546,8 @@ Object.assign(FCL.UI, {
         totSeals += lt.seals || 0;
         if (lt.shardTxt) lastShard = lt.shardTxt;
       }
-      if (FCL.AUDIO.trophyFanfare) FCL.AUDIO.trophyFanfare(); else FCL.AUDIO.win();
-      self.showToast('БЫСТРЫЙ ПРОХОД ×3: +' + totG + ' зол., +' + totS + ' искр' + (totSeals ? ', +' + totSeals + ' печ.' : '') + (lastShard ? ' • ' + lastShard : ''), '#ffd84a');
+      if (FCL.AUDIO.forgeChime) FCL.AUDIO.forgeChime(3); else if (FCL.AUDIO.coin) FCL.AUDIO.coin();
+      self.showToast('ЗАЧИСТКА ×3: +' + totG + ' зол., +' + totS + ' искр' + (totSeals ? ', +' + totSeals + ' печ.' : '') + (lastShard ? ' • ' + lastShard : ''), '#ffd84a');
       self.syncTopBar();
       self.renderEpisodes();
     });

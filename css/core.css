@@ -1,5 +1,6 @@
 /* FORGE OF COLOSSI: LEGENDS v8.0-S5b — AAA MOLTEN OBSIDIAN & ROYAL GOLD DESIGN SYSTEM */
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+button:focus,a:focus,[tabindex]:focus{outline:none}
 #boot-screen.hidden{display:none}
 .boot-logo{font-family:"FCSerif", Georgia, serif;font-size:26px;font-weight:900;color:var(--yellow);text-shadow:3px 3px 0 var(--ink);letter-spacing:0.05em}
 .tb-ico-btn.off{opacity:1;border-color:#b8424a;background:linear-gradient(180deg, #2b1416 0%, #14080a 100%)}

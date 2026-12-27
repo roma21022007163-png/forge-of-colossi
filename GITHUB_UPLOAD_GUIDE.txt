@@ -1,12 +1,18 @@
-FORGE OF COLOSSI: LEGENDS — FULL RELEASE v20.0.18 (versionCode 255)
-100% COMPLETE REPOSITORY (593 FILES, 0 OVERLAPS, 0 MISSING ASSETS, 0 404s)
-==========================================================================
-HOW TO UPLOAD TO GITHUB (WITH YOUR unpack-zip.yml BOT):
-1. All 3 ZIP archives below have ZERO overlapping files.
-2. Upload them to your GitHub repo root (one by one or together):
-   - Forge_of_Colossi_Legends_v20_0_18_FULL_part1.zip (167 files: Root, README, Android, CSS, JS, Audio, Fonts, Icons, UI)
-   - Forge_of_Colossi_Legends_v20_0_18_FULL_part2.zip (153 files: Arenas, Bosses, Enemies, Flipbooks, Heroes, Portraits)
-   - Forge_of_Colossi_Legends_v20_0_18_FULL_part3.zip (273 files: Skins, Story/Prologue, Cut-ins/Posters, VFX)
-3. Because none of the 3 files overlap, unpack order does NOT matter!
-4. Optional cleanup: delete old dead orphan `assets/ui/portrait_frame_hollow.webp` if it remained from v19.5.1.
-5. Open your GitHub Pages URL and hard-refresh once to activate Service Worker `fcl-v20.0.18`.
+FORGE OF COLOSSI: LEGENDS OF THE FIRST FORGE — v2.0.2 MAJOR OVERHAUL (versionCode 265)
+100% COMPLETE REPOSITORY (618 FILES, 0 OVERLAPS, 0 BROKEN ASSETS, 100% RGBA VFX)
+======================================================================================
+OPTION A — ONE-FILE UPDATE OVER EXISTING v20.0.18 REPO (FASTEST, 7.8 MB):
+- Upload `Forge_of_Colossi_v2_0_2_UPDATE_ONLY.zip` to your GitHub repo root.
+- Delete 10 obsolete v20.0.18 legacy files if present:
+  css/polish.css, js/core/audio-s10.js, assets/audio/sfx/*.wav (6 files),
+  assets/ui/forged_modal_panel.webp, assets/sprites/ui/ui_base_citadel.webp
+
+OPTION B — CLEAN INSTALL IN 3 GITHUB PARTS (< 25 MB each, ZERO overlaps):
+- Forge_of_Colossi_v2_0_2_part1.zip (Code, 6 modular CSS, MP3 audio, UI, Android, docs/, tools/)
+- Forge_of_Colossi_v2_0_2_part2.zip (Arenas, Bosses + 6x 2K Boss Splashes, Enemies, Flipbooks, Heroes, Portraits)
+- Forge_of_Colossi_v2_0_2_part3.zip (Skins, 6-Scene Story/Prologue + 5x 2x2 Emotions, Cut-ins, 104 RGBA VFX)
+
+OPTION C — SINGLE FULL ARCHIVE (Local / Android Studio / Git CLI):
+- Forge_of_Colossi_v2_0_2_FULL.zip (all 618 files)
+
+Hard-refresh once after upload so Service Worker updates to `fcl-v2-0-2`.

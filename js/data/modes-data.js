@@ -203,10 +203,10 @@ Object.assign(FCL.CONFIG, {
 
   // Citadel Base Buildings
   BASE_BUILDINGS: [
-    { id: 'forge',   name: 'Великий Горн',    ico: '', maxLv: 5, baseCost: 300, bonusPerLv: 8,  desc: '+8% к Атаке всех бойцов за уровень.' },
-    { id: 'bastion', name: 'Зал Закалки',     ico: '', maxLv: 5, baseCost: 300, bonusPerLv: 10, desc: '+10% к HP всех бойцов за уровень.' },
-    { id: 'mine',    name: 'Казна Цитадели',  ico: '', maxLv: 5, baseCost: 260, bonusPerLv: 15, desc: '+15% к золоту и искрам в сундуке дани.' },
-    { id: 'spire',   name: 'Шпиль Резонанса', ico: '', maxLv: 5, baseCost: 340, bonusPerLv: 6,  desc: 'Резонанс уровней героев (до Ур.6/12/18/24/30), +6% ст. Ярости и +4% Сфер за ур.' }
+    { id: 'forge',   name: 'Великая Кузница', ico: '', maxLv: 5, baseCost: 300, bonusPerLv: 8,  desc: '+8% к Атаке всех бойцов за уровень.' },
+    { id: 'bastion', name: 'Бастион Стражей', ico: '', maxLv: 5, baseCost: 300, bonusPerLv: 10, desc: '+10% к HP всех бойцов за уровень.' },
+    { id: 'mine',    name: 'Шахта и Казна',   ico: '', maxLv: 5, baseCost: 260, bonusPerLv: 15, desc: '+15% к золоту и искрам в сундуке дани.' },
+    { id: 'spire',   name: 'Шпиль Резонанса', ico: '', maxLv: 5, baseCost: 340, bonusPerLv: 4,  desc: 'Резонанс по 3-му герою (потолок Ур.6/12/18/24/30), +4% ст. Ярости и +4% Сфер за ур.' }
   ],
 
   SMELT_RECIPES: [
@@ -225,7 +225,7 @@ Object.assign(FCL.CONFIG, {
       emblem: 'ui_order_anvil',
       luckBonus: 4,
       col: '#4ce8ff',
-      rule1: 'Волна: Щит 14% HP всем • Пробитие босса: Щит 10% и +15% хода.',
+      rule1: 'Старт боя: Щит 10% HP всем • Пробитие босса: Щит 10% и +15% хода.',
       rule2: 'Парирование: ответный удар 100% АТК по врагу и +12 Ярости.'
     },
     {
@@ -451,7 +451,7 @@ Object.assign(FCL.CONFIG, {
     { day: 4, title: 'Валькирия ×5 + 12 Печатей', badge: 'ДЕНЬ 4', gold: 0,  sparks: 0,   seals: 12, shardHero: 'valkyrie', shardQty: 5, col: '#ff66c4', ico: 'dna' },
     { day: 5, title: '950 Золота + 4 Ядра',     badge: 'ДЕНЬ 5', gold: 950,  sparks: 500, seals: 0,  mat: 'core', matQty: 4, col: '#c45cff', ico: 'core' },
     { day: 6, title: '20 Печатей + Чертёж',     badge: 'ДЕНЬ 6', gold: 300,  sparks: 0,   seals: 20, blueprint: 'forge', col: '#5cff9d', ico: 'anvil' },
-    { day: 7, title: 'ВЕЛИКИЙ СУНДУК + 1500 ЗОЛ.', badge: 'ДЕНЬ 7 ★', gold: 1500, sparks: 800, seals: 25, shardHero: 'ash_dragon', shardQty: 6, freeGrandPack: true, col: '#ffe878', ico: 'star' }
+    { day: 7, title: 'КОРОЛЕВСКИЙ СУНДУК + 1500 ЗОЛ.', badge: 'ДЕНЬ 7 ★', gold: 1500, sparks: 800, seals: 25, shardHero: 'ash_dragon', shardQty: 6, freeGrandPack: true, col: '#ffe878', ico: 'star' }
   ],
 
   // v13.0: Endless Rift Roguelike Blessings (1-of-3 between waves)
@@ -486,24 +486,25 @@ Object.assign(FCL.CONFIG, {
   ],
 
   RIFT_BLESSINGS: [
-    { id: 'rift_atk',    name: 'Пылающая Наковальня', desc: '+22% АТК всему отряду до конца забега',           col: '#ff6e24', ico: 'ember' },
-    { id: 'rift_shield', name: 'Бастион Эгиды',       desc: 'Щит 30% от макс. HP всем союзникам + 12% ЗАЩ',     col: '#38e8ff', ico: 'frost' },
-    { id: 'rift_spd',    name: 'Искра Молнии',        desc: '+18% СКР всем союзникам и +25% к шкале хода',      col: '#ffd84a', ico: 'sparks' },
-    { id: 'rift_heal',   name: 'Живой Огонь',         desc: 'Лечит 45% HP всему отряду и снимает ослабления',      col: '#5cff9d', ico: 'sacred_mend' },
-    { id: 'rift_fury',   name: 'Ярость Первоколосса', desc: '+55% Ярости Дуэта и +15% АТК отряду',              col: '#ff4268', ico: 'core' },
-    { id: 'rift_revive', name: 'Зов Феникса',         desc: 'Воскрешает павшего союзника (60% HP) или +20% HP', col: '#ffae38', ico: 'star' },
-    { id: 'rift_forge',  name: 'Дар Горна',           desc: 'Полный заряд Благословения Горна + 20% лечения',   col: '#c45cff', ico: 'anvil' },
-    { id: 'rift_def',    name: 'Обсидиановая Кожа',   desc: '+24% ЗАЩ и +15% макс. HP всему отряду',            col: '#88c8ff', ico: 'seals' },
-    { id: 'rift_blitz',     name: 'Блиц Разлома',        desc: '+14% АТК и +14% СКР всему отряду',                             col: '#ffe878', ico: 'dna' },
-    { id: 'rift_vamp',      name: 'Кровавый Горн',       desc: 'Все герои получают +16% Вампиризма от урона до конца забега',   col: '#ff4268', ico: 'ember' },
-    { id: 'rift_breaker',   name: 'Крушитель Стойкости', desc: 'Боссы теряют −2 щита Стойкости и получают +25% в Пробитии',     col: '#ffd84a', ico: 'anvil' },
-    { id: 'rift_react',     name: 'Катаклизм Стихий',    desc: 'Стихийные Реакции бьют +45% сильнее + 2 Сферы Горна сразу!',    col: '#c45cff', ico: 'ether_eye' },
-    { id: 'rift_overclock', name: 'Хроно-Разгон',        desc: 'Сброс всех КД отряда, +35% шкалы хода и +18% крит-шанса!',      col: '#38e8ff', ico: 'sparks' },
-    // v16.13 Hades / Slay the Spire Cursed Devil's Bargain Rule-Breakers!
-    { id: 'rift_glass_pact',  cursed: true, name: 'Клятва Хрусталя',      desc: '−45% макс. HP отряда, но +85% АТК и +30% Крит до конца забега!',        col: '#ff3b5c', ico: 'crit_burst' },
-    { id: 'rift_blood_forge', cursed: true, name: 'Кровавая Наковальня',  desc: 'Все герои падают до 1 HP, но получают Щит 220% HP и +55% крит-урона!',  col: '#ff4268', ico: 'anvil' },
-    { id: 'rift_zero_cd',     cursed: true, name: 'Безумие Хроноса',      desc: 'КД всех навыков = 0 на 2 волны и +25% СКР, но враги бьют +30% сильнее!', col: '#d85cff', ico: 'ether_eye' },
-    { id: 'rift_burn_world',  cursed: true, name: 'Пепельный Пакт',       desc: 'Каждая волна поджигает И врагов, И отряд — урон по горящим +70%!',      col: '#ff6a1c', ico: 'ember' }
+    // v2.0.0 Rule-Breaker Blessings (Hades / Balatro — every pick rewires combat mechanics!)
+    { id: 'rift_greedy_furnace', name: 'Жадная Печь',        desc: 'Лимит Слитков = 7 (+2 сразу). Трата 3+ Слитков роняет Наковальню по всем врагам!', col: '#ffae24', ico: 'anvil' },
+    { id: 'rift_parry_echo',     name: 'Эхо Парирования',    desc: 'Идеальный Блок даёт +2 Слитка и бьёт ледяным залпом (12% HP + Заморозка) по всем!', col: '#4ce8ff', ico: 'frost' },
+    { id: 'rift_chain_shatter',  name: 'Цепной Слом',        desc: 'Слом Части босса или Пролом даёт +2 Слитка, −1 КД всему отряду и Совместку!',       col: '#ffd84a', ico: 'crit_burst' },
+    { id: 'rift_overforge_nova', name: 'Сверхновая Перековка',desc: 'Любая Закалка ×2/×3 бьёт ударной волной по ВСЕМ врагам (45% урона) и вешает Метку!',col: '#ff6428', ico: 'ember' },
+    { id: 'rift_ingot_engine',   name: 'Вечный Мех Горна',   desc: 'Каждую волну полные Слитки, а базовая атака даёт +2 Слитка вместо +1!',             col: '#5cff9d', ico: 'sparks' },
+    { id: 'rift_vamp',           name: 'Кровавый Горн',      desc: 'Все герои получают +16% Вампиризма от урона до конца забега',                       col: '#ff4268', ico: 'ember' },
+    { id: 'rift_breaker',        name: 'Крушитель Стойкости',desc: 'Боссы теряют −2 щита Стойкости и получают +25% урона в Пробитии',                   col: '#ffd84a', ico: 'anvil' },
+    { id: 'rift_react',          name: 'Катаклизм Стихий',   desc: 'Стихийные Реакции бьют +45% сильнее + 2 Сферы Горна сразу!',                        col: '#c45cff', ico: 'ether_eye' },
+    { id: 'rift_overclock',      name: 'Хроно-Разгон',       desc: 'Сброс всех КД отряда, +35% шкалы хода и +18% крит-шанса!',                          col: '#38e8ff', ico: 'sparks' },
+    { id: 'rift_heal',           name: 'Живой Огонь',        desc: 'Лечит 45% HP всему отряду, снимает ослабления и даёт +2 Слитка',                    col: '#5cff9d', ico: 'sacred_mend' },
+    { id: 'rift_revive',         name: 'Зов Феникса',        desc: 'Воскрешает павшего союзника (60% HP) или +20% макс. HP отряду',                     col: '#ffae38', ico: 'star' },
+    { id: 'rift_shield',         name: 'Бастион Эгиды',      desc: 'Щит 30% от макс. HP всем союзникам + 12% ЗАЩ и +1 Слиток',                          col: '#38e8ff', ico: 'frost' },
+    // Cursed Devil's Bargain Rule-Breakers!
+    { id: 'rift_blood_boost', cursed: true, name: 'Кровавая Закалка',    desc: 'Закалка возвращает 1 Слиток и бьёт +40% сильнее, но стоит 10% HP героя!',        col: '#ff385c', ico: 'crit_burst' },
+    { id: 'rift_glass_pact',  cursed: true, name: 'Клятва Хрусталя',     desc: '−45% макс. HP отряда, но +85% АТК и +30% Крит до конца забега!',                 col: '#ff3b5c', ico: 'crit_burst' },
+    { id: 'rift_blood_forge', cursed: true, name: 'Кровавая Наковальня', desc: 'Все герои падают до 1 HP, но получают Щит 220% HP и +55% крит-урона!',           col: '#ff4268', ico: 'anvil' },
+    { id: 'rift_zero_cd',     cursed: true, name: 'Безумие Хроноса',     desc: 'КД всех навыков = 0 на 2 волны и +25% СКР, но враги бьют +30% сильнее!',         col: '#d85cff', ico: 'ether_eye' },
+    { id: 'rift_burn_world',  cursed: true, name: 'Пепельный Пакт',      desc: 'Каждая волна поджигает И врагов, И отряд — урон по горящим +70%!',               col: '#ff6a1c', ico: 'ember' }
   ]
 
 });

@@ -118,8 +118,7 @@ Object.assign(FCL.BATTLE, {
   },
 
   triggerDuoUltimate() {
-    if (this.phase !== 'player_input' || this.fury < 100 || !this.activeUnit) return;
-    if ((this._duoCdT || 0) > 0 || this.duoCine || this.duoCutIn || this.eyeClash) return;
+    if (this.canUseDuoUltimate ? !this.canUseDuoUltimate() : (this.phase !== 'player_input' || this.fury < 100 || !this.activeUnit || (this._duoCdT || 0) > 0 || this.duoCine || this.duoCutIn || this.eyeClash)) return;
     var aliveH = this.heroes.filter(function(h) { return h.alive; });
     if (!aliveH.length) return;
     var hA = this.activeUnit.side === 'hero' ? this.activeUnit : aliveH[0];
@@ -175,7 +174,9 @@ Object.assign(FCL.BATTLE, {
 
     var duo = this.getDuoConfig(hA, hB);
     this.fury = 0;
-    this._duoCdT = 4.2;
+    this._duoCdT = (this.cfg && this.cfg.isPrologue) ? 4.0 : 9.0;
+    this._duoCdTurns = (this.cfg && this.cfg.isPrologue) ? 0 : 4;
+    this._duoUsedThisWave = (this._duoUsedThisWave || 0) + 1;
     this.comboChain = Math.min(5, this.comboChain + 2);
     this.battleStats.duosUsed++;
 
@@ -833,6 +834,22 @@ Object.assign(FCL.BATTLE, {
         ctx.restore();
       } else {
         var burstP = Math.min(1, (p2 - 0.44) / 0.56);
+        // v2.0.2 Phase 2 Mini-Climax: Brief crimson-tinted 2K Boss Splash flash right on morph!
+        var p2SpKey = (bp2.boss && self.BOSS_CINEMA_META && self.BOSS_CINEMA_META[bp2.boss.id]) ? self.BOSS_CINEMA_META[bp2.boss.id].splash : null;
+        var p2SpImg = (p2SpKey && self.imgs) ? self.imgs[p2SpKey] : null;
+        if (p2SpImg && p2SpImg.complete && p2SpImg.naturalWidth > 0 && burstP < 0.52) {
+          var sp2A = (1 - burstP / 0.52) * 0.62;
+          var sp2Z = 1.12 + burstP * 0.14;
+          var sp2W = Math.max(w, h * (p2SpImg.naturalWidth / Math.max(1, p2SpImg.naturalHeight))) * sp2Z;
+          var sp2H = sp2W * (p2SpImg.naturalHeight / Math.max(1, p2SpImg.naturalWidth));
+          ctx.save();
+          ctx.globalAlpha = sp2A;
+          ctx.drawImage(p2SpImg, (w - sp2W) * 0.5, (h - sp2H) * 0.5, sp2W, sp2H);
+          ctx.fillStyle = bCol;
+          ctx.globalAlpha = sp2A * 0.35;
+          ctx.fillRect(0, 0, w, h);
+          ctx.restore();
+        }
         if (burstP < 0.26) {
           ctx.fillStyle = 'rgba(255, 245, 220, ' + ((1 - burstP / 0.26) * 0.72).toFixed(3) + ')';
           ctx.fillRect(0, 0, w, h);
@@ -936,9 +953,35 @@ Object.assign(FCL.BATTLE, {
       var lbA = Math.min(fIn, fOut);
       var barSz = Math.round(24 * lbA);
       ctx.save();
+      var a1 = bi.act1End || 0.35;
+      var a2 = bi.act2End || 0.85;
+      var cMeta = bi.meta || { splash: 'splash_boss_lava', sub: 'БОСС-КОЛОСС', col: '#ff7b1c', threat: 'ПРОБЕЙ ЩИТЫ СТОЙКОСТИ И ЧАСТИ БРОНИ' };
       var dimEnv = Math.min(1, lbA * 1.15);
-      ctx.fillStyle = 'rgba(6, 3, 6, ' + (0.52 * dimEnv).toFixed(3) + ')';
-      ctx.fillRect(0, 0, w, h);
+      // ACT 1: Full-Bleed 2K Boss Entrance Splash Art with Ken Burns Zoom & Elemental Flash Cut!
+      var spImg = (self.imgs && cMeta.splash) ? self.imgs[cMeta.splash] : null;
+      if (bi.t < a1 + 0.16 && spImg && spImg.complete && spImg.naturalWidth > 0) {
+        var spProg = Math.min(1, bi.t / Math.max(0.1, a1));
+        var spFade = bi.t > a1 ? Math.max(0, 1 - (bi.t - a1) / 0.16) : Math.min(1, bi.t / 0.16);
+        var kbZoom = 1.04 + spProg * 0.11;
+        var sw0 = Math.max(w, h * (spImg.naturalWidth / Math.max(1, spImg.naturalHeight))) * kbZoom;
+        var sh0 = sw0 * (spImg.naturalHeight / Math.max(1, spImg.naturalWidth));
+        ctx.save();
+        ctx.globalAlpha = spFade;
+        ctx.drawImage(spImg, (w - sw0) * 0.5, (h - sh0) * 0.5, sw0, sh0);
+        ctx.fillStyle = 'rgba(8, 4, 5, 0.28)';
+        ctx.fillRect(0, 0, w, h);
+        // Dramatic Omen Kicker over Act 1 Splash
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = 'italic 900 13px "FCSerif", Georgia, serif';
+        ctx.lineWidth = 4; ctx.strokeStyle = '#070303';
+        ctx.strokeText('ПРОБУЖДЕНИЕ КОЛОССА • ' + cMeta.sub, w * 0.5, barSz + 26);
+        ctx.fillStyle = cMeta.col || '#ffd84a';
+        ctx.fillText('ПРОБУЖДЕНИЕ КОЛОССА • ' + cMeta.sub, w * 0.5, barSz + 26);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = 'rgba(6, 3, 6, ' + (0.52 * dimEnv).toFixed(3) + ')';
+        ctx.fillRect(0, 0, w, h);
+      }
       if (bi.boss) {
         var bHalo = self.getGlowStamp('#fff2c4', bi.boss.id === 'boss_cryo' ? '#3ce8ff' : ((bi.boss.id === 'boss_void' || bi.boss.id === 'boss_astral') ? '#c45cff' : '#ff6a1c'));
         ctx.save();
@@ -954,8 +997,8 @@ Object.assign(FCL.BATTLE, {
       ctx.fillStyle = 'rgba(224, 164, 43, 0.82)';
       ctx.fillRect(0, barSz, w, 1.8);
       ctx.fillRect(0, h - barSz - 1.8, w, 1.8);
-      // v14.6: Diagonal Anime VS Clash Strip (Leader Hero Eyes vs Boss Eyes!)
-      var vsStart = 0.14, vsEnd = Math.max(0.55, bi.dur - 0.18);
+      // ACT 3: Diagonal Anime VS Clash Strip (Real Squad Leader vs Colossus!)
+      var vsStart = a2, vsEnd = Math.max(a2 + 0.35, bi.dur - 0.14);
       if (bi.t >= vsStart && bi.t <= vsEnd && bi.boss) {
         var vsP = (bi.t - vsStart) / Math.max(0.1, vsEnd - vsStart);
         var vsIn = Math.min(1, vsP / 0.20);
@@ -1068,27 +1111,34 @@ Object.assign(FCL.BATTLE, {
           ctx.restore();
         }
       }
-      if (bi.t >= 0.20) {
-        var npA = Math.min(1, (bi.t - 0.20) / 0.18) * fOut;
+      if (bi.t >= a1) {
+        var npA = Math.min(1, (bi.t - a1) / 0.18) * fOut;
         var npY = h - barSz - 36;
         ctx.globalAlpha = npA;
-        var npG = self.getLinearGrad(ctx, 'biNp|' + w, 0, 0, w * 0.65, 0, [
-          [0, 'rgba(18, 9, 7, 0.94)'], [0.75, 'rgba(42, 16, 10, 0.88)'], [1, 'rgba(18, 9, 7, 0)']
+        var npG = self.getLinearGrad(ctx, 'biNp|' + w, 0, 0, w * 0.78, 0, [
+          [0, 'rgba(18, 9, 7, 0.95)'], [0.78, 'rgba(42, 16, 10, 0.88)'], [1, 'rgba(18, 9, 7, 0)']
         ]);
         ctx.fillStyle = npG;
-        ctx.fillRect(0, npY - 22, w * 0.68, 44);
-        ctx.fillStyle = '#f0b636';
-        ctx.fillRect(0, npY - 22, w * 0.56, 2);
-        ctx.fillRect(0, npY + 20, w * 0.56, 2);
-        ctx.font = 'italic 900 21px "FCSerif", Georgia, serif';
+        ctx.fillRect(0, npY - 24, w * 0.78, 48);
+        ctx.fillStyle = cMeta.col || '#f0b636';
+        ctx.fillRect(0, npY - 24, w * 0.64, 2);
+        ctx.fillRect(0, npY + 22, w * 0.64, 2);
+        ctx.font = 'italic 900 20px "FCSerif", Georgia, serif';
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.lineWidth = 5; ctx.strokeStyle = '#090504';
-        ctx.strokeText(bi.boss.name, 22, npY - 5);
+        ctx.strokeText(bi.boss.name + ' • ' + cMeta.sub, 22, npY - 6, w * 0.70);
         ctx.fillStyle = '#ffe866';
-        ctx.fillText(bi.boss.name, 22, npY - 5);
-        ctx.font = '800 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-        ctx.fillStyle = '#f2cfa0';
-        ctx.fillText('БОСС-КОЛОСС • ПРОБЕЙ ЗОЛОТЫЕ ЩИТЫ СТОЙКОСТИ', 22, npY + 11);
+        ctx.fillText(bi.boss.name + ' • ' + cMeta.sub, 22, npY - 6, w * 0.70);
+        ctx.font = '800 10.5px "FCNarrow", sans-serif';
+        ctx.fillStyle = '#ffcfb0';
+        ctx.fillText('УГРОЗА: ' + cMeta.threat, 22, npY + 11, w * 0.72);
+      }
+      if (bi.t >= 0.35) {
+        ctx.globalAlpha = 0.68 * lbA;
+        ctx.font = '700 9.5px "FCNarrow", sans-serif';
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#e8d0a8';
+        ctx.fillText('ТАП ПО ЭКРАНУ — ПРОПУСТИТЬ ▸', w - 16, h - barSz * 0.5);
       }
       ctx.restore();
     }
@@ -1201,17 +1251,17 @@ Object.assign(FCL.BATTLE, {
       ctx.restore();
     }
 
-    // SEAMLESS EXIT FLASH AFTER ANIME DUO ULTIMATE (Cached stamp — 0 per-frame gradient allocs!)
+    // Soft warm cinematic afterglow after Duo Ultimate (ZERO blinding white/yellow full-screen wash!)
     if (this.duoExitFlash > 0 && !this.duoCine) {
       ctx.save();
       var ef = this.duoExitFlash;
       var isPrExit = (this._lastDuoAsset === 'ult_duo_prime' || this._lastDuoAsset === 'ult_duo_anvil');
-      ctx.fillStyle = isPrExit ? ('rgba(72, 234, 255, ' + (ef * 0.16).toFixed(3) + ')') : ('rgba(255, 112, 24, ' + (ef * 0.14).toFixed(3) + ')');
+      ctx.fillStyle = isPrExit ? ('rgba(72, 234, 255, ' + (ef * 0.06).toFixed(3) + ')') : ('rgba(255, 118, 32, ' + (ef * 0.06).toFixed(3) + ')');
       ctx.fillRect(0, 0, w, h);
-      var exSt = this.getGlowStamp('#fffcee', isPrExit ? '#48eaff' : '#ffc440');
-      var exR = w * 0.56;
+      var exSt = this.getGlowStamp(isPrExit ? '#7aefff' : '#ffcf6b', isPrExit ? '#2498d4' : '#d46a18');
+      var exR = w * 0.34;
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = Math.min(0.58, ef * 0.65);
+      ctx.globalAlpha = Math.min(0.24, ef * 0.28);
       ctx.drawImage(exSt, w * 0.62 - exR, h * 0.50 - exR, exR * 2, exR * 2);
       ctx.restore();
     }

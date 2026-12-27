@@ -250,6 +250,7 @@ Object.assign(FCL.BATTLE, {
     this.bolts = [];
     this.ghosts = [];
     this.decals = []; this.dust = [];
+    this.activeArenaScar = null;
     this.fxShapes = [];
     this.speech = null; this.queuedSpeech = null;
     this.lowHpSpoken = false;
@@ -273,16 +274,29 @@ Object.assign(FCL.BATTLE, {
     this.relicSets = [];
     this.setMult = this.spireLv >= 3 ? 1.25 : 1.0;
     this.forgeMax = 3;
+    this.forgeIngotsMax = 5;
+    this.forgeIngots = 3;
+    this.boostLv = 0;
+    this._rxFollowUpTurn = -1;
+    this._overforgeScarCd = 0;
     this.trophyBonuses = (FCL.STATE.getCitadelTrophyBonuses) ? FCL.STATE.getCitadelTrophyBonuses() : { reactPct: 0, furyAdd: 0 };
     this.riftVampPct = 0;
     this.riftBreakBonus = 0;
     this.riftReactMult = 0;
-    this.fury = Math.min(95, 25 + this.spireLv * 6 + (this.trophyBonuses.furyAdd || 0));
+    this.riftGreedyFurnace = false;
+    this.riftParryEcho = false;
+    this.riftChainShatter = false;
+    this.riftOverforgeNova = false;
+    this.riftIngotEngine = false;
+    this.riftBloodBoost = false;
+    this.fury = Math.min(50, 10 + this.spireLv * 4 + (this.trophyBonuses.furyAdd || 0));
     this.comboChain = 0;
     this.parryRing = null;
     this.duoCutIn = null;
     this.duoCine = null;
     this._duoCdT = 0;
+    this._duoCdTurns = 0;
+    this._duoUsedThisWave = 0;
     this.eyeClash = null;
     this.bossIntro = null;
     this.bossPhase2 = null;
@@ -415,9 +429,25 @@ Object.assign(FCL.BATTLE, {
     this.introDur = 0.56;
     this.timedRing = null;
     this.anim = null;
+    this.activeUnit = null;
+    this._lastActiveHero = null;
+    if (this._autoTurnTimer) { clearTimeout(this._autoTurnTimer); this._autoTurnTimer = null; }
 
     var self = this;
-    var squadIds = (matchCfg.squad && matchCfg.squad.length) ? matchCfg.squad : FCL.STATE.meta.squad;
+    var rawSquad = (matchCfg.squad && matchCfg.squad.length) ? matchCfg.squad.slice() : FCL.STATE.meta.squad.slice();
+    var squadIds = matchCfg.isPrologue
+      ? rawSquad
+      : rawSquad.filter(function(hid) {
+          var stCheck = FCL.STATE.getHeroState && FCL.STATE.getHeroState(hid);
+          return Boolean(stCheck && stCheck.unlocked);
+        });
+    if (!squadIds.length) {
+      squadIds = (FCL.STATE.meta.squad || ['bastion', 'ragnar', 'iskra']).filter(function(hid) {
+        var stCheck = FCL.STATE.getHeroState && FCL.STATE.getHeroState(hid);
+        return Boolean(stCheck && stCheck.unlocked);
+      });
+    }
+    if (!squadIds.length) squadIds = ['bastion'];
     if (squadIds.indexOf('aurelion_apex') !== -1 && FCL.LOADER && FCL.LOADER.ensure) {
       FCL.LOADER.ensure(['hero_apex', 'hero_apex_atk', 'hero_apex_gold', 'hero_apex_gold_atk', 'port_apex', 'port_apex_gold', 'cutin_hero_apex', 'ult_duo_apex', 'vfx_apex_floor_seal']);
     }
@@ -484,7 +514,9 @@ Object.assign(FCL.BATTLE, {
         alive: true,
         skills: hCfg.skills,
         skillLvs: hSt.skills || [1,1,1,1,1],
-        cds: [0, 0, 0, 0, 0],
+        cds: (hCfg.skills || []).map(function(sk0) {
+          return (sk0 && (sk0.timedRing || sk0.unlockStar === 3)) ? ((matchCfg && matchCfg.isPrologue) ? 1 : 2) : 0;
+        }),
         relic: (FCL.STATE.meta.heroRelics && FCL.STATE.meta.heroRelics[hCfg.id]) || null,
         undyingUsed: false,
         statuses: [],
@@ -517,6 +549,22 @@ Object.assign(FCL.BATTLE, {
         }
       }
     });
+
+    // v2.0.1: Warm 2K Boss Cinema Splashes for ALL boss waves at match start (zero Act 1 race condition!)
+    if (matchCfg && matchCfg.waves && FCL.CONFIG && FCL.CONFIG.ASSETS) {
+      matchCfg.waves.forEach(function(wv) {
+        (wv || []).forEach(function(eid) {
+          if (typeof eid === 'string' && eid.indexOf('boss_') === 0) {
+            var spK = 'splash_' + eid;
+            if (FCL.CONFIG.ASSETS[spK] && self.imgs && !self.imgs[spK]) {
+              var bSpIm = new Image();
+              bSpIm.src = FCL.CONFIG.ASSETS[spK];
+              self.imgs[spK] = bSpIm;
+            }
+          }
+        });
+      });
+    }
 
     // Active Squad Synergies
     this.activeSynergies = FCL.STATE.getActiveSynergies(squadIds);
@@ -612,6 +660,11 @@ Object.assign(FCL.BATTLE, {
   stop() {
     this.active = false;
     if (FCL.MOBILE && FCL.MOBILE.setKeepScreenOn) FCL.MOBILE.setKeepScreenOn(false);
+    if (this._autoTurnTimer) { clearTimeout(this._autoTurnTimer); this._autoTurnTimer = null; }
+    this.activeUnit = null;
+    this._lastActiveHero = null;
+    this.anim = null;
+    this.pendingFollowUp = null;
     this.duoCine = null;
     this.duoExitFlash = 0;
     this.shadowScytheFx = [];
@@ -630,7 +683,9 @@ Object.assign(FCL.BATTLE, {
 
   spawnWave(idx) {
     this.waveIdx = idx;
+    this._duoUsedThisWave = 0;
     var waveIds = this.cfg.waves[idx] || ['goblin'];
+    if (FCL.STATE && FCL.STATE.markEnemiesSeen && !this.isDummy) FCL.STATE.markEnemiesSeen(waveIds);
     var scale = this.cfg.scale || 1.0;
     var self = this;
 
@@ -708,6 +763,9 @@ Object.assign(FCL.BATTLE, {
       this.riftZeroCdWaves--;
       this.heroes.forEach(function(hh) { if (hh.alive && hh.cds) { for (var zc = 0; zc < hh.cds.length; zc++) hh.cds[zc] = 0; } });
     }
+    if (this.riftIngotEngine) {
+      this.forgeIngots = this.forgeIngotsMax || 5;
+    }
 
     this.enemies = waveIds.map(function(eid, i) {
       var tpl = FCL.CONFIG.ENEMIES[eid] || FCL.CONFIG.ENEMIES.goblin;
@@ -719,10 +777,20 @@ Object.assign(FCL.BATTLE, {
       var dOrd = self.cfg && self.cfg.dailyOrderId;
       var dHpMul = (dOrd === 'day_frost_rift') ? 1.15 : 1.0;
       var dAtkMul = (dOrd === 'day_inferno') ? 1.15 : 1.0;
-      var hp = (self.isRaid && tpl.isBoss) ? Math.max(4500, Math.round((self.cfg.raidPhaseHp || 9000) * pactHpMult)) : Math.round(tpl.hp * scale * pactHpMult * dHpMul);
+      var bossBalMap = {
+        boss_cryo:   { hp: 1.18, atk: 1.66 },
+        boss_dragon: { hp: 1.22, atk: 1.84 },
+        boss_void:   { hp: 1.18, atk: 1.58 },
+        boss_prime:  { hp: 1.20, atk: 1.54 },
+        boss_astral: { hp: 1.16, atk: 1.60 }
+      };
+      var bBal = (tpl.isBoss && !self.isRaid && !self.isDummy && !(self.cfg && self.cfg.isPrologue) && bossBalMap[tpl.id])
+        ? bossBalMap[tpl.id]
+        : { hp: 1.0, atk: 1.0 };
+      var hp = (self.isRaid && tpl.isBoss) ? Math.max(4500, Math.round((self.cfg.raidPhaseHp || 9000) * pactHpMult)) : Math.round(tpl.hp * scale * bBal.hp * pactHpMult * dHpMul);
       var mythAtkB = (self.cfg && self.cfg.towerFloor >= 26) ? 1.55 : ((self.cfg && self.cfg.towerFloor >= 21) ? 1.24 : 1.0);
       var baseThreatMul = (!self.isDummy && !(self.cfg && self.cfg.isPrologue)) ? 1.12 : 1.0;
-      var atk = Math.round(tpl.atk * scale * baseThreatMul * mythAtkB * pactAtkMult * hardAtkMult * dAtkMul * (self.riftEnemyAtkMult || 1.0) * (mut === 'boss_rush' ? 1.15 : (mut === 'tower_overheat' ? 1.10 : 1.0)));
+      var atk = Math.round(tpl.atk * scale * bBal.atk * baseThreatMul * mythAtkB * pactAtkMult * hardAtkMult * dAtkMul * (self.riftEnemyAtkMult || 1.0) * (mut === 'boss_rush' ? 1.15 : (mut === 'tower_overheat' ? 1.10 : 1.0)));
       var def = Math.round(tpl.def * (0.75 + scale * 0.25) * (mut === 'tower_break' && !tpl.isBoss ? 1.12 : 1.0));
       var hasPactOmen = Boolean(self.activePactSeals && self.activePactSeals.indexOf('pact_omen') !== -1);
       var hasPactHaste = Boolean(self.activePactSeals && self.activePactSeals.indexOf('pact_haste') !== -1);
@@ -814,11 +882,11 @@ Object.assign(FCL.BATTLE, {
       if (this.orderId === 'anvil') {
         this.heroes.forEach(function(hh) {
           if (!hh.alive) return;
-          var shA = Math.round(hh.maxHp * 0.14);
+          var shA = Math.round(hh.maxHp * 0.10);
           selfOrd.addShield(hh, shA);
         });
         this.battleStats.orderProcs = (this.battleStats.orderProcs || 0) + 1;
-        this.spawnFloat(this.w * 0.42, this.h * 0.34, 'ОРДЕН: ЩИТ +14%', '#4ce8ff', false);
+        this.spawnFloat(this.w * 0.42, this.h * 0.34, 'ОРДЕН: ЩИТ +10%', '#4ce8ff', false);
       }
       if (this.cardsLv && this.cardsLv.card_titan_horn) {
         var thLv = this.cardsLv.card_titan_horn;
@@ -876,7 +944,8 @@ Object.assign(FCL.BATTLE, {
     }
     if (this.cfg && this.cfg.isPrologue) {
       if (idx === 0) {
-        this.fury = 55;
+        this.fury = 28;
+        this.forgeIngots = 3;
         var pOath = this.cfg.prologueBuff;
         if (pOath && !this._prologueBuffApplied) {
           this._prologueBuffApplied = true;
@@ -890,7 +959,7 @@ Object.assign(FCL.BATTLE, {
             });
             this.showBanner('КЛЯТВА ЩИТА • +25% ЩИТ ОТРЯДУ!', '#62d4ff');
           } else if (pOath === 'fury') {
-            this.fury = Math.min(92, (this.fury || 55) + 25);
+            this.fury = Math.min(72, (this.fury || 28) + 25);
             this.heroes.forEach(function(hh) {
               if (!hh.alive) return;
               if (selfPr.addStatus) selfPr.addStatus(hh, 'atkUp', 2);
@@ -914,18 +983,26 @@ Object.assign(FCL.BATTLE, {
         : 800;
 
       if (idx === 0) {
-        // Deterministic Wave 1 turn order: Bastion (96) -> Ragnar (88) -> Iskra (72) -> Seraphima (62)
-        var tmMapW1 = { bastion: 96, ragnar: 88, iskra: 72, seraphima: 62 };
+        // Apply Prologue Bridge Tactic choice (Scene 3: 'hold' vs 'flank')
+        var pTac = this.cfg.prologueTactic || 'hold';
+        var tmMapW1 = (pTac === 'flank')
+          ? { ragnar: 98, iskra: 86, bastion: 76, seraphima: 64 }
+          : { bastion: 98, ragnar: 86, iskra: 74, seraphima: 62 };
+        var selfTac = this;
         this.heroes.forEach(function(hh) {
-          if (hh.alive && tmMapW1[hh.id] !== undefined) hh.tm = tmMapW1[hh.id];
+          if (!hh.alive) return;
+          if (tmMapW1[hh.id] !== undefined) hh.tm = tmMapW1[hh.id];
+          if (selfTac.addStatus) {
+            selfTac.addStatus(hh, pTac === 'flank' ? 'spdUp' : 'defUp', 2);
+          }
         });
         this.enemies.forEach(function(e, ei) {
-          var hpK = (e.id === 'goblin') ? 4.8 : 3.1;
-          var tgtHp = Math.max(420, Math.round(prAvgAtk * hpK));
+          var hpK = (e.id === 'goblin') ? 6.8 : 4.6;
+          var tgtHp = Math.max(580, Math.round(prAvgAtk * hpK));
           e.maxHp = tgtHp; e.hp = tgtHp; e.hpGhost = tgtHp;
-          e.atk = Math.max(95, Math.round(prAvgHp * 0.19));
-          e.def = Math.round(e.def * 0.86);
-          e.tm = ei === 0 ? 34 : 24;
+          e.atk = Math.max(95, Math.round(prAvgHp * 0.18));
+          e.def = Math.round(e.def * 0.88);
+          e.tm = ei === 0 ? 36 : 26;
         });
       } else {
         // Wave 2: LORD LAVA arrives with Poise 3 and telegraphs Wave of Lava right after Bastion's opening blow!
@@ -935,11 +1012,11 @@ Object.assign(FCL.BATTLE, {
         });
         this.enemies.forEach(function(e) {
           if (e.isBoss) {
-            var bossHp = Math.max(2400, Math.round(prAvgAtk * 17.8));
+            var bossHp = Math.max(4700, Math.round(prAvgAtk * 33.5));
             e.maxHp = bossHp; e.hp = bossHp; e.hpGhost = bossHp;
-            e.atk = Math.max(150, Math.round(prAvgHp * 0.28));
-            e.def = Math.round(e.def * 0.78);
-            e.maxBreak = 3; e.breakPts = 3;
+            e.atk = Math.max(150, Math.round(prAvgHp * 0.26));
+            e.def = Math.round(e.def * 0.82);
+            e.maxBreak = 4; e.breakPts = 4;
             e.name = 'ЛОРД ЛАВЫ';
             e.tm = 84;
             e.cds = [0, 0];
@@ -960,19 +1037,42 @@ Object.assign(FCL.BATTLE, {
     var hasBoss = Boolean(bossUnit);
     var totalW = this.cfg.waves.length;
     if (hasBoss) {
-      FCL.AUDIO.playBuf('horn', 0.52, 0.94, 0, 0.35, 0.55);
+      if (this.initBossParts) this.initBossParts(bossUnit);
+      var cMeta = (this.BOSS_CINEMA_META && this.BOSS_CINEMA_META[bossUnit.id]) || {
+        splash: 'splash_boss_lava', sub: 'БОСС-КОЛОСС', col: '#ff7b1c', burst: 'anim_boss_rage_burst',
+        threat: 'СЛОМАЙ ЧАСТИ БРОНИ И ПРОБЕЙ ЩИТЫ СТОЙКОСТИ'
+      };
+      // Warm boss 2K splash art immediately into this.imgs
+      if (cMeta.splash && FCL.CONFIG && FCL.CONFIG.ASSETS && FCL.CONFIG.ASSETS[cMeta.splash] && this.imgs && !this.imgs[cMeta.splash]) {
+        var spIm = new Image();
+        spIm.src = FCL.CONFIG.ASSETS[cMeta.splash];
+        this.imgs[cMeta.splash] = spIm;
+      }
+      var seenMap = (FCL.STATE && FCL.STATE.meta) ? (FCL.STATE.meta.seenBossCinema || (FCL.STATE.meta.seenBossCinema = {})) : {};
+      var isFirstCine = !seenMap[bossUnit.id] && !(this.cfg && this.cfg.isPrologue);
+      if (isFirstCine && FCL.STATE && FCL.STATE.save) {
+        seenMap[bossUnit.id] = true;
+        FCL.STATE.save();
+      }
+      FCL.AUDIO.playBuf('horn', 0.58, 0.90, 0, 0.35, 0.55);
       bossUnit.oy = 0;
-      bossUnit.airY = -190;
+      bossUnit.airY = -210;
       this.enemies.forEach(function(e, ei) {
         if (!e.isBoss) {
           e.entryFromX = 210 + ei * 38;
           e.ox = e.entryFromX;
         }
       });
-      this.bossIntro = { boss: bossUnit, t: 0, dur: 1.35 / (this.speedMult > 1 ? 1.35 : 1.0), slammed: false };
+      var fullDur = isFirstCine ? 3.25 : (1.55 / (this.speedMult > 1 ? 1.25 : 1.0));
+      var act1End = isFirstCine ? 1.05 : 0.38;
+      var act2End = isFirstCine ? 2.05 : 0.85;
+      this.bossIntro = {
+        boss: bossUnit, meta: cMeta, isFull: isFirstCine,
+        t: 0, dur: fullDur, act1End: act1End, act2End: act2End,
+        slammed: false, vsSounded: false
+      };
       this.phase = 'boss_intro';
-      if (FCL.AUDIO && FCL.AUDIO.vsClash) FCL.AUDIO.vsClash();
-      this.setCamFocus(this.w * 0.56, this.h * 0.56, 1.09);
+      this.setCamFocus(this.w * 0.56, this.h * 0.56, 1.10);
       var vbBi = document.getElementById('view-battle');
       if (vbBi) vbBi.classList.add('in-cine');
       this.syncHud();
@@ -1259,6 +1359,296 @@ Object.assign(FCL.BATTLE, {
     }
   },
 
+  addForgeIngots(delta, fxUnit) {
+    var d = Math.round(Number(delta) || 0);
+    if (!d) return 0;
+    var maxI = this.forgeIngotsMax || 5;
+    var prev = (typeof this.forgeIngots === 'number') ? this.forgeIngots : 3;
+    var next = Math.max(0, Math.min(maxI, prev + d));
+    this.forgeIngots = next;
+    if (this.boostLv > next) this.boostLv = next;
+    var diff = next - prev;
+    if (diff > 0 && fxUnit && this.spawnFloat) {
+      this.spawnFloat(fxUnit.x, fxUnit.y - 78, '+' + diff + ' СЛИТОК', '#ffae36', false);
+    }
+    return diff;
+  },
+
+  isHeroSkillUnlocked(u, sk) {
+    if (!sk || sk.passive) return false;
+    if (sk.timedRing || sk.unlockStar === 3) return true; // v1.4.0: ALL 21 Hero Ultimates (incl. Seraphima) unlocked from ★1!
+    return !(sk.unlockStar && (!u || (u.stars || 1) < sk.unlockStar));
+  },
+
+  getSkillIngotCost(u, slotIdx) {
+    if (!u || !u.skills) return 0;
+    var sk = u.skills[slotIdx];
+    if (!sk || sk.passive || slotIdx === 0) return 0;
+    if (sk.timedRing || sk.isUlt || slotIdx >= 3) {
+      return (u.stars >= 3) ? 1 : 2;
+    }
+    return 1;
+  },
+
+  cycleForgeBoost(targetLv) {
+    if (this.phase !== 'player_input' || this.autoMode || !this.activeUnit || this.activeUnit.side !== 'hero') return;
+    var maxB = Math.min(3, this.forgeIngots || 0);
+    if (maxB <= 0) {
+      this.boostLv = 0;
+      if (FCL.AUDIO) FCL.AUDIO.click();
+      this.syncHud();
+      return;
+    }
+    if (typeof targetLv === 'number') {
+      this.boostLv = (this.boostLv === targetLv) ? 0 : Math.min(maxB, Math.max(0, targetLv));
+    } else {
+      this.boostLv = (this.boostLv >= maxB) ? 0 : (this.boostLv + 1);
+    }
+    if (FCL.AUDIO && FCL.AUDIO.playBuf) {
+      FCL.AUDIO.playBuf('anvil', 0.28 + this.boostLv * 0.10, 0.96 + this.boostLv * 0.14);
+    } else if (FCL.AUDIO) {
+      FCL.AUDIO.click();
+    }
+    if (this.boostLv > 0 && this.activeUnit) {
+      var bCols = ['#ffd84a', '#ffae36', '#ff6428', '#fff4a8'];
+      this.spawnRing(this.activeUnit.x, this.activeUnit.y - 26, bCols[this.boostLv], 10, 44 + this.boostLv * 14);
+    }
+    this.syncHud();
+  },
+
+  getBattleHeroEmotionQuad(u) {
+    if (!u || u.side !== 'hero') return null;
+    var sMap = (FCL.CONFIG && FCL.CONFIG.STORY_EMOTION_SHEETS) || {};
+    var A = (FCL.CONFIG && FCL.CONFIG.ASSETS) || {};
+    var sk = sMap[u.id] || sMap[u.asset];
+    if (!sk || !A[sk]) return null;
+    var hpR = u.hp / Math.max(1, u.maxHp);
+    var quad = [0, 0];
+    var isBossBrk = Boolean(this.enemies && this.enemies.some(function(e) { return e.alive && e.isBoss && e.broken; }));
+    if ((this.phase === 'animating' && this.anim && this.anim.actor === u) || (this.activeUnit === u && (this.boostLv || 0) >= 2)) {
+      quad = [1, 0]; // fierce / rage
+    } else if (hpR < 0.40) {
+      quad = [0, 1]; // strained / hurt
+    } else if ((this.comboChain || 0) >= 3 || isBossBrk) {
+      quad = [1, 1]; // proud / confident
+    }
+    return { src: A[sk], bx: quad[0] ? '100%' : '0%', by: quad[1] ? '100%' : '0%' };
+  },
+
+  BOSS_CINEMA_META: {
+    boss_lava:   { splash: 'splash_boss_lava',   sub: 'ПАЛАЧ ВТОРОЙ ШТОЛЬНИ',   col: '#ff6a1c', burst: 'anim_boss_rage_burst', threat: 'СЛОМАЙ МОЛОТ — ОТКЛЮЧИШЬ ОЖОГ КНОПОК И −22% АОЕ' },
+    boss_cryo:   { splash: 'splash_boss_cryo',   sub: 'СТРАЖ ВЕЧНОЙ МЕРЗЛОТЫ',  col: '#3ce8ff', burst: 'anim_aura_freeze',     threat: 'СЛОМАЙ КРИСТАЛЛ — ОТКЛЮЧИШЬ ЗАМОРОЗКУ КНОПОК' },
+    boss_dragon: { splash: 'splash_boss_dragon', sub: 'ВЛАДЫКА ПЕПЕЛЬНОГО НЕБА',col: '#ff9426', burst: 'anim_boss_rage_burst', threat: 'СЛОМАЙ КРЫЛЬЯ — ОТКЛЮЧИШЬ ПОРЫВ И −18% СКР' },
+    boss_void:   { splash: 'splash_boss_void',   sub: 'ТЕНЬ ПЕРВОГО РАЗЛОМА',   col: '#c45cff', burst: 'anim_void_portal',     threat: 'СЛОМАЙ КОПЬЁ — СНИМЕШЬ ПЕЛЕНУ ПУСТОТЫ И −20% АТК' },
+    boss_prime:  { splash: 'splash_boss_prime',  sub: 'СЕРДЦЕ ПЕРВОГО ГОРНА',   col: '#ffd84a', burst: 'anim_shockwave_ring',  threat: 'СЛОМАЙ ПЕРВОМОЛОТ — ОТКЛЮЧИШЬ ПРОБОЙ ЩИТОВ' },
+    boss_astral: { splash: 'splash_boss_astral', sub: 'ТВОРЕЦ ЧЕРТЕЖА МИРА',    col: '#b868ff', burst: 'anim_sky_thunder',     threat: 'СЛОМАЙ АСТРОЛЯБИЮ — ОСТАНОВИШЬ СБОЙ ОЧЕРЕДИ' }
+  },
+
+  BOSS_PARTS_DEFS: {
+    boss_lava: [
+      { id: 'lava_hammer', name: 'МОЛОТ МАГМЫ',   short: 'МОЛОТ',   hpPct: 0.28, rx: -0.26, ry: -0.56, col: '#ff7a28', effect: 'no_burn_slot',  breakDesc: 'НЕТ ОЖОГА КНОПОК • −22% АОЕ' },
+      { id: 'lava_core',   name: 'РЕАКТОР ГРУДИ', short: 'РЕАКТОР', hpPct: 0.30, rx:  0.04, ry: -0.44, col: '#ffd84a', effect: 'core_blast',    breakDesc: 'ВЗРЫВ −12% HP • +22% УРОН' }
+    ],
+    boss_cryo: [
+      { id: 'cryo_crystal', name: 'КРИСТАЛЛ ПЛЕЧА', short: 'КРИСТАЛЛ', hpPct: 0.28, rx:  0.22, ry: -0.66, col: '#5ef2ff', effect: 'no_freeze_slot', breakDesc: 'НЕТ ЗАМОРОЗКИ КНОПОК' },
+      { id: 'cryo_shell',   name: 'ЛЕДЯНОЙ ПАНЦИРЬ',short: 'ПАНЦИРЬ',  hpPct: 0.30, rx: -0.06, ry: -0.42, col: '#9ceeff', effect: 'shatter_def',    breakDesc: 'ЩИТ СОРВАН • −30% ЗАЩ' }
+    ],
+    boss_dragon: [
+      { id: 'dragon_wings', name: 'КРЫЛЬЯ ПЕПЛА',   short: 'КРЫЛЬЯ',   hpPct: 0.28, rx:  0.24, ry: -0.64, col: '#ff9632', effect: 'no_dragon_gust', breakDesc: 'НЕТ ПОРЫВА • −18% СКР' },
+      { id: 'dragon_maw',   name: 'ОГНЕННАЯ ПАСТЬ', short: 'ПАСТЬ',    hpPct: 0.30, rx: -0.22, ry: -0.54, col: '#ff4e28', effect: 'weak_breath',    breakDesc: '−25% ДЫХАНИЕ • +2 СЛИТКА' }
+    ],
+    boss_void: [
+      { id: 'void_spear', name: 'КОПЬЁ БЕЗДНЫ',    short: 'КОПЬЁ',  hpPct: 0.28, rx: -0.26, ry: -0.58, col: '#d668ff', effect: 'no_void_shroud', breakDesc: 'НЕТ ПЕЛЕНЫ • −20% АТК' },
+      { id: 'void_seal',  name: 'ПЕЧАТЬ РАЗЛОМА',  short: 'ПЕЧАТЬ', hpPct: 0.30, rx:  0.06, ry: -0.44, col: '#9c4cff', effect: 'react_vuln',     breakDesc: '+25% РЕАКЦИИ • −1 СТОЙК.' }
+    ],
+    boss_prime: [
+      { id: 'prime_hammer', name: 'ПЕРВОМОЛОТ',    short: 'МОЛОТ',  hpPct: 0.28, rx: -0.26, ry: -0.62, col: '#ffe266', effect: 'no_pierce',  breakDesc: 'НЕТ ПРОБОЯ ЩИТОВ • −20% АТК' },
+      { id: 'prime_heart',  name: 'СЕРДЦЕ ГОРНА',  short: 'СЕРДЦЕ', hpPct: 0.30, rx:  0.04, ry: -0.44, col: '#ff9e2c', effect: 'prime_vuln', breakDesc: '+22% УРОН • +2 СЛИТКА' }
+    ],
+    boss_astral: [
+      { id: 'astral_ring',    name: 'АСТРОЛЯБИЯ',       short: 'АСТРОЛЯБ.', hpPct: 0.28, rx:  0.24, ry: -0.68, col: '#c47cff', effect: 'no_glitch',   breakDesc: 'НЕТ СБОЯ ХОДА • −18% СКР' },
+      { id: 'astral_halberd', name: 'АЛЕБАРДА РАЗЛОМА', short: 'АЛЕБАРДА',  hpPct: 0.30, rx: -0.24, ry: -0.52, col: '#ffe078', effect: 'weak_astral', breakDesc: '−22% АТК • −1 СТОЙК.' }
+    ]
+  },
+
+  initBossParts(boss) {
+    if (!boss || !boss.isBoss || this.isDummy) return;
+    var defs = this.BOSS_PARTS_DEFS && this.BOSS_PARTS_DEFS[boss.id];
+    if (!defs || !defs.length) return;
+    boss.parts = defs.map(function(d) {
+      var mhp = Math.max(240, Math.round(boss.maxHp * (d.hpPct || 0.28)));
+      return {
+        id: d.id, name: d.name, short: d.short, col: d.col,
+        rx: d.rx || 0, ry: d.ry || -0.50,
+        effect: d.effect, breakDesc: d.breakDesc,
+        hp: mhp, maxHp: mhp, broken: false
+      };
+    });
+    boss.targetPartIdx = 0;
+    boss.brokenEffects = {};
+    boss.partVuln = 0;
+  },
+
+  isBossPartBroken(boss, effKey) {
+    return Boolean(boss && boss.brokenEffects && boss.brokenEffects[effKey]);
+  },
+
+  getBossPartScreenPos(boss, partIdx) {
+    if (!boss || !boss.alive || !boss.parts || !boss.parts[partIdx]) return null;
+    var pt = boss.parts[partIdx];
+    var sprH = Math.round(Math.min(this.w * 0.25, this.h * 0.48) * (boss.depthScale || 1.0));
+    return {
+      x: Math.round((boss.x + (boss.ox || 0)) + sprH * (pt.rx || 0)),
+      y: Math.round((boss.y + (boss.oy || 0) + (boss.airY || 0)) + sprH * (pt.ry || -0.5))
+    };
+  },
+
+  selectBossPart(partIdx, showToast) {
+    var boss = this.enemies && this.enemies.find(function(e) { return e && e.alive && e.isBoss; });
+    if (!boss || !boss.parts || !boss.parts[partIdx]) return;
+    if (boss.parts[partIdx].broken) return;
+    boss.targetPartIdx = partIdx;
+    this.selectedEnemy = boss;
+    this.targetId = boss.uid;
+    if (showToast) {
+      var pt = boss.parts[partIdx];
+      var pos = this.getBossPartScreenPos(boss, partIdx);
+      if (pos) {
+        this.spawnRing(pos.x, pos.y, pt.col || '#ffd84a', 8, 36);
+        this.spawnFloat(pos.x, pos.y - 22, 'ФОКУС: ' + pt.short + '!', pt.col || '#ffd84a', false);
+      }
+    }
+    if (FCL.AUDIO) FCL.AUDIO.click();
+    this.syncHud();
+  },
+
+  damageBossPart(boss, dmg, isAoe, boostLv, actor) {
+    if (!boss || !boss.alive || !boss.isBoss || !boss.parts || !boss.parts.length || dmg <= 0) return;
+    // Honest AUTO does not focus parts (only light 22% incidental chip!)
+    var autoMult = this.autoMode ? 0.22 : (isAoe ? 0.45 : 1.0);
+    var focusMult = (!this.autoMode && (boostLv || 0) > 0) ? (1.0 + boostLv * 0.18) : 1.0;
+    var partDmg = Math.max(1, Math.round(dmg * autoMult * focusMult));
+
+    // Pick targeted alive part (fallback to other alive part)
+    var pIdx = (typeof boss.targetPartIdx === 'number') ? boss.targetPartIdx : 0;
+    var part = boss.parts[pIdx];
+    if (!part || part.broken) {
+      part = boss.parts.find(function(p) { return !p.broken; });
+      if (!part) return;
+      boss.targetPartIdx = boss.parts.indexOf(part);
+    }
+    part.hp = Math.max(0, part.hp - partDmg);
+    if (part.hp > 0) return;
+
+    // PART SHATTERED! (Monster Hunter / Limbus Company payoff!)
+    part.broken = true;
+    boss.brokenEffects = boss.brokenEffects || {};
+    boss.brokenEffects[part.effect] = true;
+    if (this.battleStats) this.battleStats.partsBroken = (this.battleStats.partsBroken || 0) + 1;
+
+    // Auto-switch target to remaining intact part if any
+    var nextAlive = boss.parts.findIndex(function(p) { return !p.broken; });
+    boss.targetPartIdx = nextAlive;
+
+    // Cinematic Impact Frame + Splinter + Sound + Forge Ingot + Poise break!
+    this.impactFrameT = Math.max(this.impactFrameT || 0, 0.075);
+    this.impactKind = 'gold';
+    this.impactX = boss.x;
+    this.impactY = boss.y - 38;
+    this.hitStop = Math.max(this.hitStop || 0, 0.088);
+    this.shake = Math.max(this.shake || 0, 15);
+    this.spawnShards(boss.x, boss.y - 38, part.col || '#ffd84a', 20, true, boss.y + 6);
+    this.spawnRing(boss.x, boss.y - 34, part.col || '#ffd84a', 16, 118);
+    if (this.spawnArmorSplinter) this.spawnArmorSplinter(boss);
+    if (FCL.AUDIO && FCL.AUDIO.playBuf) FCL.AUDIO.playBuf('break_shatter', 0.78, 1.05, 0, this.unitPan(boss), 0.45);
+    if (this.addForgeIngots) this.addForgeIngots(this.riftChainShatter ? 2 : 1, actor || this.heroes[0]);
+    if (this.riftChainShatter) {
+      this.heroes.forEach(function(hh) {
+        if (!hh.alive || !hh.cds) return;
+        for (var ciC = 0; ciC < hh.cds.length; ciC++) if (hh.cds[ciC] > 0) hh.cds[ciC]--;
+      });
+      if (!this.pendingFollowUp && boss.alive) {
+        var csPool = this.heroes.filter(function(hh) { return hh.alive && hh !== actor; });
+        if (csPool.length) this.pendingFollowUp = { hero: csPool[0], target: boss, fromReaction: true };
+      }
+      this.spawnFloat(boss.x, boss.y - 102, 'ЦЕПНОЙ СЛОМ: -1 КД!', '#ffd84a', true);
+    }
+    if (this.addStylePoints) this.addStylePoints(24, 'СЛОМ: ' + part.short, part.col || '#ffd84a');
+    if (this.enqueueCombatEvent) this.enqueueCombatEvent('СЛОМАНО: ' + part.name + ' • ' + part.breakDesc, part.col || '#ffd84a');
+    this.spawnComicWord(boss.x, boss.y - 84, part.short + ' СЛОМАН!', part.col || '#ffd84a');
+
+    // Apply concrete mechanical debuff to the boss!
+    if (part.effect === 'no_burn_slot') {
+      this.burningSkillSlot = null;
+    } else if (part.effect === 'core_blast') {
+      boss.partVuln = (boss.partVuln || 0) + 0.22;
+      var blast = Math.max(120, Math.round(boss.maxHp * 0.12));
+      this.applyDirectDmg(boss, blast, '#ffd84a', 'ВЗРЫВ ЯДРА!');
+    } else if (part.effect === 'no_freeze_slot') {
+      this.frozenSkillSlot = null;
+    } else if (part.effect === 'shatter_def') {
+      boss.shield = 0;
+      boss.def = Math.max(10, Math.round(boss.def * 0.70));
+    } else if (part.effect === 'no_dragon_gust') {
+      this.dragonCounterSlot = null;
+      this.dragonGustT = 0;
+      boss.spd = Math.max(40, Math.round(boss.spd * 0.82));
+    } else if (part.effect === 'weak_breath') {
+      if (this.addForgeIngots) this.addForgeIngots(2, actor || this.heroes[0]);
+    } else if (part.effect === 'no_void_shroud') {
+      this.voidShroudT = 0;
+      boss.atk = Math.max(40, Math.round(boss.atk * 0.80));
+    } else if (part.effect === 'react_vuln') {
+      boss.partReactBonus = (boss.partReactBonus || 0) + 0.25;
+      if (!boss.broken && this.hitBossBreak) this.hitBossBreak(boss, 1.0, false);
+    } else if (part.effect === 'no_pierce') {
+      boss.atk = Math.max(40, Math.round(boss.atk * 0.80));
+    } else if (part.effect === 'prime_vuln') {
+      boss.partVuln = (boss.partVuln || 0) + 0.22;
+      if (this.addForgeIngots) this.addForgeIngots(2, actor || this.heroes[0]);
+    } else if (part.effect === 'no_glitch') {
+      this.astralGlitchT = 0;
+      boss.spd = Math.max(40, Math.round(boss.spd * 0.82));
+    } else if (part.effect === 'weak_astral') {
+      boss.atk = Math.max(40, Math.round(boss.atk * 0.78));
+      if (!boss.broken && this.hitBossBreak) this.hitBossBreak(boss, 1.0, false);
+    }
+    if (!boss.broken && boss.alive && this.hitBossBreak) {
+      this.hitBossBreak(boss, 1.0, false);
+    }
+    this.syncHud();
+  },
+
+  activateArenaScar(kind, col, isPermanent) {
+    if (!kind) return;
+    var defs = {
+      magma:  { stat: 'burn',  name: 'ЛАВОВЫЙ РАЗЛОМ',    short: 'ОЖОГ +20%',    desc: 'Горение по врагам наносит +20% урона', col: '#ff7b1c' },
+      scorch: { stat: 'burn',  name: 'ЛАВОВЫЙ РАЗЛОМ',    short: 'ОЖОГ +20%',    desc: 'Горение по врагам наносит +20% урона', col: '#ff7b1c' },
+      lava:   { stat: 'burn',  name: 'ЛАВОВЫЙ РАЗЛОМ',    short: 'ОЖОГ +20%',    desc: 'Горение по врагам наносит +20% урона', col: '#ff7b1c' },
+      dragon: { stat: 'burn',  name: 'ПЕПЕЛЬНЫЙ РАЗЛОМ',  short: 'ОЖОГ +20%',    desc: 'Горение по врагам наносит +20% урона', col: '#ff6424' },
+      ice:    { stat: 'slow',  name: 'ЛЕДЯНАЯ ТРЕЩИНА',   short: 'ВРАГ −12% СКР', desc: 'Скорость шкалы хода врагов −12%',     col: '#5ef2ff' },
+      void:   { stat: 'react', name: 'РАЗЛОМ БЕЗДНЫ',     short: 'РЕАКЦИИ +25%', desc: 'Урон Стихийных Реакций +25%',         col: '#c864ff' },
+      astral: { stat: 'react', name: 'АСТРАЛЬНЫЙ ШРАМ',   short: 'РЕАКЦИИ +25%', desc: 'Урон Стихийных Реакций +25%',         col: '#b87dff' },
+      prime:  { stat: 'shred', name: 'ПЕЧАТЬ ПЕРВОГОРНА', short: 'ПРОБОЙ +15%',  desc: 'Урон по щитам врагов +15%',           col: '#ffd84a' }
+    };
+    var d = defs[kind] || (String(kind).indexOf('mythic_') === 0 ? defs.prime : defs.magma);
+    var wasSame = this.activeArenaScar && this.activeArenaScar.stat === d.stat;
+    this.activeArenaScar = {
+      kind: kind,
+      stat: d.stat,
+      name: d.name,
+      short: d.short,
+      desc: d.desc,
+      col: col || d.col,
+      turnsLeft: 3,
+      permanent: Boolean(isPermanent)
+    };
+    if (!wasSame && this.enqueueCombatEvent) {
+      this.enqueueCombatEvent(d.name + ' • ' + d.short, this.activeArenaScar.col);
+    }
+    if (this.syncHud) this.syncHud();
+  },
+
   ensureUnitMetric(unit) {
     if (!unit || unit.side !== 'hero' || !this.battleStats) return null;
     if (!this.battleStats.unitMetrics) this.battleStats.unitMetrics = {};
@@ -1301,6 +1691,8 @@ Object.assign(FCL.BATTLE, {
           if (this.bannerId === 'tr_astral') rxMult += 0.12;
           if (this.cfg && this.cfg.mutator === 'astral_surge') rxMult += 0.35;
           if (this.cfg && this.cfg.dailyOrderId === 'day_frost_rift') rxMult += 0.45;
+          if (this.activeArenaScar && this.activeArenaScar.stat === 'react') rxMult += 0.25;
+          if (target && target.partReactBonus) rxMult += target.partReactBonus;
           if (this.cfg && this.cfg.reactBoost) rxMult *= this.cfg.reactBoost;
           dmg = Math.round(dmg * rxMult);
         }
@@ -1372,7 +1764,16 @@ Object.assign(FCL.BATTLE, {
           });
         }
         if (this.battleStats) this.battleStats.reactions = (this.battleStats.reactions || 0) + 1;
-    if (this.addStylePoints) this.addStylePoints(24, (rx && rx.word) ? rx.word : 'РЕАКЦИЯ!', (rx && rx.col) || '#ffd84a');
+        if (this.addStylePoints) this.addStylePoints(24, (rx && rx.word) ? rx.word : 'РЕАКЦИЯ!', (rx && rx.col) || '#ffd84a');
+        if (this._rxFollowUpTurn !== (this.totalHeroTurns || 0) && target && target.alive && !this.pendingFollowUp && !(this.anim && this.anim.isFollowUp)) {
+          var rxAct = (this.anim && this.anim.actor) || this.activeUnit;
+          var rxPool = this.heroes.filter(function(hh) { return hh.alive && hh !== rxAct; });
+          if (rxPool.length) {
+            this._rxFollowUpTurn = (this.totalHeroTurns || 0);
+            rxPool.sort(function(a, b) { return (b.atk || 0) - (a.atk || 0); });
+            this.pendingFollowUp = { hero: rxPool[0], target: target, fromReaction: true };
+          }
+        }
         if (this.hasRelicSet && this.hasRelicSet('set_vanguard') && this.addFury) {
           this.addFury(Math.round(15 * (this.setMult || 1)));
         }
@@ -1577,6 +1978,7 @@ Object.assign(FCL.BATTLE, {
       if (uu.flash > 0) uu.flash = Math.max(0, uu.flash - rawDt * 4.6);
       if (uu.recoilX) { uu.recoilX *= Math.pow(0.004, rawDt); if (Math.abs(uu.recoilX) < 0.3) uu.recoilX = 0; }
       if (uu.hitSquash > 0) { uu.hitSquash = Math.max(0, uu.hitSquash - rawDt * 4.8); }
+      if (uu.shieldRipple > 0) { uu.shieldRipple = Math.max(0, uu.shieldRipple - rawDt * 3.6); }
       if (uu.atkSx && (!this.anim || this.anim.actor !== uu)) { uu.atkSx += (1 - uu.atkSx) * Math.min(1, rawDt * 14); uu.atkSy += (1 - uu.atkSy) * Math.min(1, rawDt * 14); }
       if (uu.hpGhost === undefined) uu.hpGhost = uu.hp;
       if (uu.hpGhost > uu.hp) {
@@ -1668,7 +2070,8 @@ Object.assign(FCL.BATTLE, {
         this.orbs = [];
         this.armorSplinters = [];
         this.camZoomTarget = 1.0;
-        FCL.AUDIO.win();
+        if (FCL.AUDIO && FCL.AUDIO.setMode) FCL.AUDIO.setMode('victory');
+        if (FCL.AUDIO && FCL.AUDIO.playBuf) FCL.AUDIO.playBuf('anvil', 0.44, 0.96, 0, 0, 0.42);
         this.syncHud();
         if (this.cfg && this.cfg.onFinish && this.pendingWin) {
           this.cfg.onFinish(this.pendingWin);
@@ -1693,7 +2096,7 @@ Object.assign(FCL.BATTLE, {
         this.spawnRing(bp2.boss.x, bp2.boss.y - 36, bp2.col, 18, 165);
         this.spawnRing(bp2.boss.x, bp2.boss.y - 36, '#fff5cc', 10, 110);
         this.spawnShards(bp2.boss.x, bp2.boss.y - 40, bp2.col, 18, true, bp2.boss.y + 6);
-        this.spawnDecal(bp2.boss.x, bp2.boss.y + 6, 60, null, bp2.col);
+        this.spawnDecal(bp2.boss.x, bp2.boss.y + 6, 60, null, bp2.col, { tactical: true });
         if ((bp2.boss.id === 'boss_lava' || bp2.boss.id === 'boss_dragon') && this.spawnFxShape) {
           this.spawnFxShape('meteor_impact', bp2.boss.x, bp2.boss.y + 8, bp2.boss.id === 'boss_dragon' ? '#ff9624' : '#ff7b1c', 0.64);
         } else if (bp2.boss.id === 'boss_void' && this.spawnFxShape) {
@@ -1708,10 +2111,13 @@ Object.assign(FCL.BATTLE, {
       var bi = this.bossIntro;
       bi.t += rawDt;
       var bU = bi.boss;
-      var dropF = Math.min(1, bi.t / 0.26);
+      var a1 = bi.act1End || 0.35;
+      var a2 = bi.act2End || 0.85;
+      var dropElapsed = Math.max(0, bi.t - a1);
+      var dropF = Math.min(1, dropElapsed / 0.26);
       bU.oy = 0;
-      bU.airY = (1 - dropF * dropF * dropF) * -190;
-      var escF = Math.min(1, bi.t / 0.42);
+      bU.airY = bi.t < a1 ? -210 : (1 - dropF * dropF * dropF) * -210;
+      var escF = Math.min(1, dropElapsed / 0.42);
       var escEase = 1 - Math.pow(1 - escF, 3);
       this.enemies.forEach(function(e) {
         if (!e.isBoss && e.entryFromX) {
@@ -1744,15 +2150,23 @@ Object.assign(FCL.BATTLE, {
         this.impactY = bU.y - 34;
         this.speedLinesT = 0.58;
         this.speedLinesCol = bSc.c;
+        this.impactFrameT = 0.075;
         if (this.spawnAnimBurst) {
           this.spawnAnimBurst('anim_shockwave_ring', bU.x, bU.y + 4, 240, 0.56, 0, 0.92);
+          if (bi.meta && bi.meta.burst) {
+            this.spawnAnimBurst(bi.meta.burst, bU.x, bU.y - 42, 260, 0.64, 0, 0.95);
+          }
         }
-        FCL.AUDIO.playBuf('anvil', 0.68, 0.76);
-        FCL.AUDIO.playBuf('crush', 0.72, 0.72);
+        FCL.AUDIO.playBuf('anvil', 0.72, 0.74);
+        FCL.AUDIO.playBuf('crush', 0.76, 0.70);
         this.spawnRing(bU.x, bU.y + 4, '#ffd826', 24, 165);
         this.spawnRing(bU.x, bU.y + 4, bSc.c, 14, 118);
         this.spawnDust(bU.x, bU.y + 6, '#e8c49a', 14);
         this.spawnParticles(bU.x, bU.y - 12, bSc.c, 26);
+      }
+      if (bi.t >= a2 && !bi.vsSounded) {
+        bi.vsSounded = true;
+        if (FCL.AUDIO && FCL.AUDIO.vsClash) FCL.AUDIO.vsClash();
       }
       if (bi.t >= bi.dur) {
         bU.oy = 0; bU.airY = 0;
@@ -1899,6 +2313,7 @@ Object.assign(FCL.BATTLE, {
         var u = alive[k];
         if (this.timeStopT > 0 && u.side === 'enemy') continue;
         var spdMult = this.getUnitStatus(u, 'freeze') ? (u.isBoss ? 0.85 : 0.72) : 1.0;
+        if (u.side === 'enemy' && this.activeArenaScar && this.activeArenaScar.stat === 'slow') spdMult *= 0.88;
         u.tm += (u.spd / 100) * step * spdMult;
         if (u.tm >= 100 && (!ready || u.tm > ready.tm)) ready = u;
       }
@@ -2004,6 +2419,16 @@ Object.assign(FCL.BATTLE, {
     if (u.isBoss && (u.omenBrokenBonusTurns || 0) > 0) {
       u.omenBrokenBonusTurns = Math.max(0, u.omenBrokenBonusTurns - 1);
     }
+    if (u.isBoss && !(this.cfg && this.cfg.isPrologue) && !this.isDummy && !this.isRaid) {
+      u.bossTurnsTaken = (u.bossTurnsTaken || 0) + 1;
+      if (u.bossTurnsTaken >= 6 && (u.bossEscalation || 0) < 10) {
+        u.bossEscalation = (u.bossEscalation || 0) + 1;
+        u.atk = Math.round(u.atk * 1.09);
+        if (u.bossEscalation === 1) {
+          this.spawnFloat(u.x, u.y - 84, 'ЯРОСТЬ КОЛОССА РАСТЁТ!', '#ff4e58', true);
+        }
+      }
+    }
     if (u.isBoss && u.broken && !this.getUnitStatus(u, 'stun')) {
       u.broken = false;
       u.breakCount = (u.breakCount || 0) + 1;
@@ -2026,6 +2451,7 @@ Object.assign(FCL.BATTLE, {
     if (u.side === 'hero') {
       this.waveHeroTurns = (this.waveHeroTurns || 0) + 1;
       this.totalHeroTurns = (this.totalHeroTurns || 0) + 1;
+      if ((this._duoCdTurns || 0) > 0) this._duoCdTurns--;
       if (this.cardsLv && this.cardsLv.card_hourglass && (this.totalHeroTurns % 3 === 0)) {
         var hgLv = this.cardsLv.card_hourglass;
         for (var hci = 0; hci < u.cds.length; hci++) {
@@ -2041,10 +2467,15 @@ Object.assign(FCL.BATTLE, {
     if (u.side === 'hero') {
       if ((u._modSelenaCd || 0) > 0) u._modSelenaCd--;
       if ((u._modPrimeCd || 0) > 0) u._modPrimeCd--;
+      if ((this._overforgeScarCd || 0) > 0) this._overforgeScarCd--;
+      if (this.activeArenaScar && !this.activeArenaScar.permanent) {
+        this.activeArenaScar.turnsLeft--;
+        if (this.activeArenaScar.turnsLeft <= 0) this.activeArenaScar = null;
+      }
     }
     if (u.side === 'hero' && u.id === 'seraphima' && u.stars >= 2 && !this.cfg.noHeal) {
       var low = this.getLowestAlly();
-      if (low) this.healUnit(low, Math.round(low.maxHp * 0.08), u);
+      if (low) this.healUnit(low, Math.round(low.maxHp * 0.05), u);
     }
     if (u.side === 'hero' && u.id === 'hephaestion' && u.stars >= 2 && this.addAlloyStacks) {
       this.addAlloyStacks(u, 1, false);
@@ -2054,6 +2485,9 @@ Object.assign(FCL.BATTLE, {
     var burn = this.getUnitStatus(u, 'burn');
     if (burn) {
       var bd = Math.round(u.maxHp * 0.08);
+      if (u.side === 'enemy' && this.activeArenaScar && this.activeArenaScar.stat === 'burn') {
+        bd = Math.round(bd * 1.20);
+      }
       this.applyDirectDmg(u, bd, '#ff7b1c', 'ГОРЕНИЕ');
     }
     var pois = this.getUnitStatus(u, 'poison');
@@ -2079,6 +2513,7 @@ Object.assign(FCL.BATTLE, {
     }
 
     if (u.side === 'hero') {
+      this.boostLv = 0;
       this.forgeCharge = Math.min(this.forgeMax, this.forgeCharge + 1);
       this.refreshEnemyIntents();
       if (FCL.AUDIO && FCL.AUDIO.lethalWarn) {
@@ -2096,7 +2531,9 @@ Object.assign(FCL.BATTLE, {
       this.syncHud();
       if (this.autoMode) {
         var self = this;
-        setTimeout(function() {
+        if (this._autoTurnTimer) clearTimeout(this._autoTurnTimer);
+        this._autoTurnTimer = setTimeout(function() {
+          self._autoTurnTimer = null;
           if (self.active && self.phase === 'player_input' && self.activeUnit === u) {
             self.runAutoHeroTurn(u);
           }
@@ -2319,6 +2756,20 @@ Object.assign(FCL.BATTLE, {
         }
         FCL.AUDIO.parryDeflect(this.unitPan(pU));
         this.addFury(30);
+        this.addForgeIngots(this.riftParryEcho ? 2 : 1, pr.target || this.heroes[0]);
+        if (this.riftParryEcho) {
+          var selfPe = this;
+          this.enemies.forEach(function(oe) {
+            if (!oe.alive) return;
+            var peDmg = Math.max(45, Math.round(oe.maxHp * 0.12));
+            selfPe.applyDirectDmg(oe, peDmg, '#5ef2ff', 'ЭХО БЛОКА!');
+            selfPe.addStatus(oe, 'freeze', 1);
+            selfPe.spawnRing(oe.x, oe.y - 24, '#5ef2ff', 10, 56);
+          });
+        }
+        if (pr.enemy && pr.enemy.isBoss && pr.enemy.alive && !pr.enemy.broken && !pr.isPrologueParry && this.hitBossBreak) {
+          this.hitBossBreak(pr.enemy, 1.0, false);
+        }
         this.heroes.forEach(function(hh) {
           if (hh && hh.alive) hh.tm = Math.min(99, (hh.tm || 0) + 15);
         });
@@ -2457,6 +2908,24 @@ Object.assign(FCL.BATTLE, {
       }
     }
 
+    // 1.85 v2.0.2 Direct On-Body Clickable Boss Part Reticles (34px mobile hitbox!)
+    if ((this.phase === 'player_input' || this.phase === 'turn_advance') && this.enemies) {
+      var tapBoss = this.enemies.find(function(e) { return e && e.alive && e.isBoss && e.parts && e.parts.length; });
+      if (tapBoss && this.getBossPartScreenPos) {
+        for (var bpi = 0; bpi < tapBoss.parts.length; bpi++) {
+          if (tapBoss.parts[bpi].broken) continue;
+          var bpPos = this.getBossPartScreenPos(tapBoss, bpi);
+          if (bpPos) {
+            var dxP = x - bpPos.x, dyP = y - bpPos.y;
+            if (dxP * dxP + dyP * dyP <= 34 * 34) {
+              this.selectBossPart(bpi, true);
+              return;
+            }
+          }
+        }
+      }
+    }
+
     // 2. Select Enemy Target
     var best = null, bestD = 75;
     for (var i = 0; i < this.enemies.length; i++) {
@@ -2582,7 +3051,7 @@ Object.assign(FCL.BATTLE, {
     var elFuryFill = document.getElementById('bat-fury-fill');
     var elDuoLbl = document.getElementById('bat-duo-lbl');
     if (elDuo && elFuryFill && elDuoLbl) {
-      var dReady = this.fury >= 100 && this.phase === 'player_input' && !(this._duoCdT > 0) && !this.duoCine && !this.duoCutIn && !this.eyeClash;
+      var dReady = this.canUseDuoUltimate ? this.canUseDuoUltimate() : (this.fury >= 100 && this.phase === 'player_input' && !(this._duoCdT > 0) && !this.duoCine && !this.duoCutIn && !this.eyeClash);
       elDuo.classList.toggle('ready', dReady);
       elDuo.disabled = !dReady;
       elFuryFill.style.width = Math.min(100, Math.round(this.fury)) + '%';
@@ -2598,6 +3067,21 @@ Object.assign(FCL.BATTLE, {
         elCombo.innerHTML = '<span>×' + this.comboChain + '</span><em>+' + bonusPct + '%</em>';
       } else {
         elCombo.className = 'hidden';
+      }
+    }
+    var elScar = document.getElementById('bat-scar-pill');
+    if (elScar) {
+      var sc = this.activeArenaScar;
+      if (sc && (sc.permanent || sc.turnsLeft > 0)) {
+        elScar.className = 'bat-scar-pill';
+        elScar.style.borderColor = sc.col || '#ff8828';
+        elScar.title = sc.name + ': ' + sc.desc;
+        var scTurnTxt = sc.permanent ? '∞' : (sc.turnsLeft + 'х');
+        var scHtml = '<img class="bsp-ico" src="assets/ui/ico_arena_scar.webp" alt=""><span>' + sc.short + '</span><em>' + scTurnTxt + '</em>';
+        if (elScar._lastHtml !== scHtml) { elScar._lastHtml = scHtml; elScar.innerHTML = scHtml; }
+      } else {
+        elScar.className = 'hidden';
+        elScar._lastHtml = '';
       }
     }
 
@@ -2743,7 +3227,8 @@ Object.assign(FCL.BATTLE, {
             '<div class="bb-sub-row">' +
               '<div class="bb-sub-left">' + subLeftHtml + '</div>' +
               '<div class="bb-sk-row">' + bSkOrbs + '</div>' +
-            '</div>';
+            '</div>' +
+            '<div class="bb-parts-row"></div>';
         } else {
           var qFill = bossEl.querySelector('.bb-fill');
           var qGhost = bossEl.querySelector('.bb-ghost');
@@ -2762,6 +3247,33 @@ Object.assign(FCL.BATTLE, {
           if (qSk && qSk.innerHTML !== bSkOrbs) qSk.innerHTML = bSkOrbs;
           if (qNotch && qNotch.innerHTML !== phNotches) qNotch.innerHTML = phNotches;
         }
+        var qParts = bossEl.querySelector('.bb-parts-row');
+        if (qParts) {
+          if (aliveBoss.parts && aliveBoss.parts.length) {
+            var pHtml = aliveBoss.parts.map(function(pt, pi) {
+              var pPct = pt.broken ? 0 : Math.max(0, Math.min(100, Math.round((pt.hp / Math.max(1, pt.maxHp)) * 100)));
+              var isFoc = (!pt.broken && aliveBoss.targetPartIdx === pi);
+              return '<button type="button" class="bb-part-btn' + (isFoc ? ' is-focus' : '') + (pt.broken ? ' is-broken' : '') + '" data-pidx="' + pi + '" style="--pt-col:' + (pt.col || '#ffd84a') + '" title="' + pt.name + ': ' + pt.breakDesc + '"' + (pt.broken ? ' disabled' : '') + '>' +
+                '<span class="bbp-fill" style="width:' + pPct + '%"></span>' +
+                '<span class="bbp-txt">' + (isFoc ? '◎ ' : (pt.broken ? '✕ ' : '')) + pt.short + ' <em>' + (pt.broken ? 'СЛОМАНО' : (pPct + '%')) + '</em></span>' +
+              '</button>';
+            }).join('');
+            if (qParts._lastHtml !== pHtml) {
+              qParts._lastHtml = pHtml;
+              qParts.innerHTML = pHtml;
+              var selfBp = this;
+              Array.prototype.slice.call(qParts.querySelectorAll('.bb-part-btn')).forEach(function(pb) {
+                pb.onclick = function(ev) {
+                  if (ev) ev.stopPropagation();
+                  selfBp.selectBossPart(Number(this.getAttribute('data-pidx')) || 0);
+                };
+              });
+            }
+          } else if (qParts._lastHtml !== '') {
+            qParts._lastHtml = '';
+            qParts.innerHTML = '';
+          }
+        }
       } else {
         bossEl.className = 'hidden';
         bossEl.setAttribute('aria-hidden', 'true');
@@ -2773,11 +3285,40 @@ Object.assign(FCL.BATTLE, {
     // Active Hero / Actor Info + Mini Squad Status + Forged Medallion Skill Dock
     var dock = document.getElementById('bat-skill-dock');
     var info = document.getElementById('bat-actor-info');
+    var ingBar = document.getElementById('bat-ingot-bar');
     if (!dock || !info) return;
 
     var u = this.activeUnit;
     if (u && u.side === 'hero' && u.alive) this._lastActiveHero = u;
-    if (!u || u.side !== 'hero' || this.phase !== 'player_input') {
+    var canBoostNow = Boolean(u && u.side === 'hero' && this.phase === 'player_input' && !this.autoMode);
+    if (ingBar) {
+      var curIng = (typeof this.forgeIngots === 'number') ? this.forgeIngots : 3;
+      var maxIng = this.forgeIngotsMax || 5;
+      var curBst = canBoostNow ? Math.min(3, Math.min(curIng, this.boostLv || 0)) : 0;
+      if (this.boostLv !== curBst && canBoostNow) this.boostLv = curBst;
+      var pipsHtml = '';
+      for (var ip = 0; ip < maxIng; ip++) {
+        var filled = ip < curIng;
+        var spend = filled && ip >= (curIng - curBst);
+        pipsHtml += '<span class="bi-pip' + (filled ? ' is-on' : '') + (spend ? ' is-spend' : '') + '"><img src="assets/ui/ico_forge_ingot.webp" alt="" draggable="false"></span>';
+      }
+      var bstLbl = curBst === 3 ? 'ПЕРЕКОВКА ×3!' : (curBst > 0 ? ('ЗАКАЛКА ×' + curBst) : 'ЗАКАЛИТЬ');
+      var bstSub = curBst === 3 ? '+125% • ПРОБОЙ' : (curBst === 2 ? '+75% • +2 ПРБ' : (curBst === 1 ? '+35% • +1 ПРБ' : (curIng + '/' + maxIng + ' СЛИТ.')));
+      var ingHtml =
+        '<div class="bi-pips" title="Общие Слитки Горна: База даёт +1, Навык тратит 1, Ульта 2 (1 на ★3)">' + pipsHtml + '</div>' +
+        '<button type="button" class="bi-boost-btn is-bst-' + curBst + '" id="btn-bat-boost"' + ((canBoostNow && curIng > 0) ? '' : ' disabled') + '>' +
+          '<b>' + bstLbl + '</b><span>' + bstSub + '</span>' +
+        '</button>';
+      ingBar.className = 'bat-ingot-bar' + (curBst > 0 ? (' is-hot-' + curBst) : '') + (canBoostNow ? '' : ' is-idle');
+      if (ingBar._lastHtml !== ingHtml) {
+        ingBar._lastHtml = ingHtml;
+        ingBar.innerHTML = ingHtml;
+        var selfIng = this;
+        var bBtn = ingBar.querySelector('#btn-bat-boost');
+        if (bBtn) bBtn.onclick = function() { selfIng.cycleForgeBoost(); };
+      }
+    }
+    if (!u || u.side !== 'hero' || this.phase !== 'player_input' || this.autoMode) {
       var leadHero = (this._lastActiveHero && this._lastActiveHero.alive)
         ? this._lastActiveHero
         : (this.heroes.find(function(hh) { return hh.alive; }) || this.heroes[0]);
@@ -2796,9 +3337,13 @@ Object.assign(FCL.BATTLE, {
         var sAlloy = (!isFoe && showU.id === 'hephaestion') ? Math.min(10, showU.alloyStacks || 0) : 0;
         var sAlloyCls = (sAlloy >= 7) ? ' is-alloy-peak' : (sAlloy >= 3 ? ' is-alloy-hot' : '');
         var sAlloyPill = (sAlloy > 0) ? ('<span class="ba-alloy-pill' + sAlloyCls + '">СПЛАВ ×' + sAlloy + '</span>') : '';
+        var sEmoQ = (!isFoe && this.getBattleHeroEmotionQuad) ? this.getBattleHeroEmotionQuad(showU) : null;
+        var sPortInner = sEmoQ
+          ? ('<div class="ba-emo-sheet" style="background-image:url(' + sEmoQ.src + ');background-position:' + sEmoQ.bx + ' ' + sEmoQ.by + '"></div>')
+          : ('<img class="ba-img" src="' + sPortSrc + '" alt="">');
         var nonInputInfoHtml =
-          '<div class="ba-port-wrap is-medallion' + (isFoe ? ' is-foe' : '') + (sPortSrc.indexOf('/portraits/') !== -1 ? ' is-port-av' : '') + sMorraCls + sAlloyCls + '"' + sPortStyle + '>' +
-            '<div class="ba-port-inner"><img class="ba-img" src="' + sPortSrc + '" alt=""></div>' +
+          '<div class="ba-port-wrap is-medallion' + (isFoe ? ' is-foe' : '') + (sEmoQ ? ' is-emo-live' : (sPortSrc.indexOf('/portraits/') !== -1 ? ' is-port-av' : '')) + sMorraCls + sAlloyCls + '"' + sPortStyle + '>' +
+            '<div class="ba-port-inner">' + sPortInner + '</div>' +
             '<img class="ba-medallion-frame" src="assets/ui/hero_medallion_frame.webp" alt="" draggable="false">' +
             '<span class="ba-lv-pin">' + (showU.lv || 1) + '</span>' +
           '</div>' +
@@ -2837,6 +3382,11 @@ Object.assign(FCL.BATTLE, {
         bannerCls += ' is-qte';
         bannerHtml = FCL.ICONS.get('cls_agility', 'ico-sm') +
           '<div><b>ИДЕАЛЬНЫЙ УДАР! ТАПНИ В ЗОЛОТОЙ КРУГ!</b><span>+25% к урону, +50% крита и +24% к Ярости Дуэта</span></div>';
+      } else if (this.autoMode && this.phase === 'player_input' && u && u.side === 'hero') {
+        bannerCls += ' is-ally';
+        bannerHtml = FCL.ICONS.get('cls_agility', 'ico-sm') +
+          '<div><b>АВТОБОЙ • ХОДИТ ' + u.name + '</b>' +
+          '<span>Отряд действует сам • Нажми «АВТО ✓» сверху для ручного управления</span></div>';
       } else if (this.anim && this.anim.actor && this.anim.sk) {
         var isEn = (this.anim.actor.side === 'enemy');
         var skTgt = this.anim.sk.target || '';
@@ -2880,9 +3430,13 @@ Object.assign(FCL.BATTLE, {
     var alloyHud = (u.id === 'hephaestion') ? Math.min(10, u.alloyStacks || 0) : 0;
     var alloyCls = (alloyHud >= 7) ? ' is-alloy-peak' : (alloyHud >= 3 ? ' is-alloy-hot' : '');
     var alloyPillHtml = (alloyHud > 0) ? ('<span class="ba-alloy-pill' + alloyCls + '">СПЛАВ ×' + alloyHud + '</span>') : '';
+    var uEmoQ = this.getBattleHeroEmotionQuad ? this.getBattleHeroEmotionQuad(u) : null;
+    var uPortInner = uEmoQ
+      ? ('<div class="ba-emo-sheet" style="background-image:url(' + uEmoQ.src + ');background-position:' + uEmoQ.bx + ' ' + uEmoQ.by + '"></div>')
+      : ('<img class="ba-img" src="' + uPortSrc + '" alt="">');
     var activeInfoHtml =
-      '<div class="ba-port-wrap is-medallion' + (uPortSrc.indexOf('/portraits/') !== -1 ? ' is-port-av' : '') + morraRageCls + alloyCls + '"' + uPortStyle + '>' +
-        '<div class="ba-port-inner"><img class="ba-img" src="' + uPortSrc + '" alt=""></div>' +
+      '<div class="ba-port-wrap is-medallion' + (uEmoQ ? ' is-emo-live' : (uPortSrc.indexOf('/portraits/') !== -1 ? ' is-port-av' : '')) + morraRageCls + alloyCls + '"' + uPortStyle + '>' +
+        '<div class="ba-port-inner">' + uPortInner + '</div>' +
         '<img class="ba-medallion-frame" src="assets/ui/hero_medallion_frame.webp" alt="" draggable="false">' +
         '<span class="ba-lv-pin">' + u.lv + '</span>' +
       '</div>' +
@@ -2950,9 +3504,11 @@ Object.assign(FCL.BATTLE, {
           btn.innerHTML =
             '<div class="bsk-sq-art">' + FCL.ICONS.skillTile(sk) + '</div>' +
             '<img class="bsk-art-frame" src="assets/ui/skill_slot_frame.webp" alt="" draggable="false">' +
+            '<span class="bsk-ing-cost"></span>' +
             '<span class="bsk-sq-tag">' + shortTag + '</span>' +
             '<span class="bsk-sq-ov" style="display:none"></span>' +
             '<span class="bsk-dyn-badge" style="display:none"></span>';
+          btn._elCost = btn.querySelector('.bsk-ing-cost');
           btn._elOv = btn.querySelector('.bsk-sq-ov');
           btn._elBadge = btn.querySelector('.bsk-dyn-badge');
           btn.addEventListener('mouseenter', function() { if (btn._canUse) self.previewSkillIdx = btn._skIdx; });
@@ -2970,17 +3526,23 @@ Object.assign(FCL.BATTLE, {
       var idxU = activeSkills[ui].idx;
       var btnU = dock._skillBtns[ui];
       if (!btnU) continue;
-      var locked = Boolean(skU.unlockStar && u.stars < skU.unlockStar);
+      var locked = self.isHeroSkillUnlocked ? !self.isHeroSkillUnlocked(u, skU) : Boolean(skU.unlockStar && !skU.timedRing && u.stars < skU.unlockStar);
       var cd = u.cds[idxU] || 0;
-      var willCombo = !locked && cd <= 0 && self.skillWillCombo(skU, tgt);
+      var baseCost = self.getSkillIngotCost ? self.getSkillIngotCost(u, idxU) : 0;
+      var curIngU = (typeof self.forgeIngots === 'number') ? self.forgeIngots : 3;
+      var noIngots = !locked && cd <= 0 && curIngU < baseCost;
+      var effBst = (!locked && cd <= 0 && !noIngots) ? Math.min(self.boostLv || 0, Math.max(0, curIngU - baseCost)) : 0;
+      var willCombo = !locked && cd <= 0 && !noIngots && self.skillWillCombo(skU, tgt);
       var isCryoFrz = Boolean(!locked && cd <= 0 && self.frozenSkillSlot && self.frozenSkillSlot.idx === idxU && self.frozenSkillSlot.taps > 0);
       var isLavaBurn = Boolean(!locked && cd <= 0 && !isCryoFrz && self.burningSkillSlot && self.burningSkillSlot.idx === idxU);
       var isDragCtr = Boolean(!locked && cd <= 0 && !isCryoFrz && !isLavaBurn && self.dragonCounterSlot && self.dragonCounterSlot.idx === idxU);
-      btnU._canUse = (!locked && cd <= 0);
+      btnU._canUse = (!locked && cd <= 0 && !noIngots);
 
       var nextCls = 'bat-sk-btn' +
         (locked ? ' locked' : '') +
         (cd > 0 ? ' on-cd' : '') +
+        (noIngots ? ' no-ingots' : '') +
+        (effBst > 0 ? (' is-boosted-' + effBst) : '') +
         (isCryoFrz ? ' is-cryo-frozen' : '') +
         (isLavaBurn ? ' is-lava-burning' : '') +
         (isDragCtr ? ' is-dragon-counter' : '') +
@@ -2988,8 +3550,15 @@ Object.assign(FCL.BATTLE, {
         (skU.timedRing ? ' is-ult' : '');
       if (btnU.className !== nextCls) btnU.className = nextCls;
 
-      var nextDis = (locked || cd > 0) && !isCryoFrz;
+      var nextDis = (locked || cd > 0 || noIngots) && !isCryoFrz;
       if (btnU.disabled !== nextDis) btnU.disabled = nextDis;
+
+      if (btnU._elCost) {
+        var cTxt = (idxU === 0 && effBst === 0) ? '+1' : String(baseCost + effBst);
+        var cCls = 'bsk-ing-cost' + ((idxU === 0 && effBst === 0) ? ' is-gain' : (noIngots ? ' is-short' : (effBst > 0 ? ' is-boost' : '')));
+        if (btnU._elCost.className !== cCls) btnU._elCost.className = cCls;
+        if (btnU._elCost.textContent !== cTxt) btnU._elCost.textContent = cTxt;
+      }
 
       var nextTitle = skU.desc || '';
       if (btnU.title !== nextTitle) btnU.title = nextTitle;
@@ -3056,13 +3625,13 @@ Object.assign(FCL.BATTLE, {
           tipTxt = 'СФЕРА ГОРНА! Тапни по кристаллу на арене для мгновенного усиления!';
         } else if (this.waveIdx === 0 && this.activeUnit && this.activeUnit.id === 'bastion') {
           tipIco = 'cls_steel';
-          tipTxt = 'КОМБО 1/2 • БАСТИОН: Жми «Удар Щитом» — наложишь Пролом брони!';
+          tipTxt = 'СЛИТКИ ГОРНА: База даёт +1 Слиток. Попробуй «ЗАКАЛИТЬ» по центру и ударь «Ударом Щитом»!';
         } else if (this.waveIdx === 0 && this.activeUnit && this.activeUnit.id === 'ragnar') {
           tipIco = 'cls_might';
-          tipTxt = 'КОМБО 2/2 • РАГНАР: Жми подсвеченный «Таран Берсерка» — сокрушительный КРАШ!';
+          tipTxt = 'КОМБО • РАГНАР: Нажми «ЗАКАЛИТЬ» и бей «Тараном Берсерка» — сокрушительный КРАШ!';
         } else if (this.waveIdx >= 1) {
           tipIco = 'anvil';
-          tipTxt = 'ЛОРД ЛАВЫ: Ломай Стойкость, готовь Парирование и врывайся в ДУЭТ!';
+          tipTxt = 'ЛОРД ЛАВЫ: Фокусируй «МОЛОТ» под HP босса — слом отключит Ожог кнопок и даст +1 Слиток!';
         } else {
           tipIco = 'anvil';
           tipTxt = 'ОСАДА НАКОВАЛЬНИ: Добивай разведчиков — Лорд Лавы уже прорывает ворота!';
@@ -3117,6 +3686,21 @@ Object.assign(FCL.BATTLE, {
       this.riftReactMult = (this.riftReactMult || 0) + 0.45;
       if (this.spawnForgeOrb) { this.spawnForgeOrb('void'); this.spawnForgeOrb('solar'); }
     }
+    if (blId === 'rift_greedy_furnace') {
+      this.riftGreedyFurnace = true;
+      this.forgeIngotsMax = 7;
+      this.addForgeIngots(2, this.heroes[0]);
+    }
+    if (blId === 'rift_parry_echo') this.riftParryEcho = true;
+    if (blId === 'rift_chain_shatter') this.riftChainShatter = true;
+    if (blId === 'rift_overforge_nova') this.riftOverforgeNova = true;
+    if (blId === 'rift_ingot_engine') {
+      this.riftIngotEngine = true;
+      this.forgeIngots = this.forgeIngotsMax || 5;
+    }
+    if (blId === 'rift_blood_boost') this.riftBloodBoost = true;
+    if (blId === 'rift_heal') this.addForgeIngots(2, this.heroes[0]);
+    if (blId === 'rift_shield') this.addForgeIngots(1, this.heroes[0]);
     var self = this;
     var dead = this.heroes.filter(function(h) { return !h.alive; });
     if (blId === 'rift_revive' && dead.length > 0) {

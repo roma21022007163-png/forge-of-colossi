@@ -135,16 +135,70 @@ Object.assign(FCL.CONFIG, {
     ]
   },
 
+  STORY_EMOTION_SHEETS: {
+    story_mentor: 'story_mentor_emotions',
+    tank: 'story_bastion_emotions',
+    bastion: 'story_bastion_emotions',
+    berserk: 'story_ragnar_emotions',
+    ragnar: 'story_ragnar_emotions',
+    mage: 'story_iskra_emotions',
+    iskra: 'story_iskra_emotions',
+    priestess: 'story_seraphima_emotions',
+    seraphima: 'story_seraphima_emotions',
+    valkyrie: 'story_valkyrie_emotions'
+  },
+
   PROLOGUE_SLIDES: [
     {
-      bg: 'prologue_gate_breach', portrait: 'tank', emo: 'grim', speaker: 'БАСТИОН • СТРАЖ ЗАТВОРА', accent: '#ff7a38',
-      title: 'ПРОЛОМ У ПЕПЕЛЬНЫХ ВРАТ',
-      text: '«Внешние створки не выдержали — Лорд Лавы идёт прямо на Наковальню. Рагнар с Искрой держат мост из последних сил, кузнец.»'
+      bg: 'prologue_cold_anvil', fallbackBg: 'story_anvil', portrait: 'story_mentor', emo: 'guilt', speaker: 'НАСТАВНИК ГОРНА', accent: '#e8b454',
+      title: 'ХОЛОДНАЯ ВОДА',
+      text: '«Десять лет твой молот лежал в каменном корыте, чтобы скрыть Клеймо. Но сегодня вода закипела сама. Не бери рукоять, пока руки дрожат... хотя дрожат они, кажется, у меня.»'
     },
     {
-      bg: 'prologue_hammer_oath', portrait: 'story_mentor', emo: 'guilt', speaker: 'НАСТАВНИК ГОРНА', accent: '#f0be52',
+      bg: 'prologue_gate_breach', fallbackBg: 'prologue_gate_breach', portrait: 'tank', emo: 'grim', speaker: 'БАСТИОН • СТРАЖ ЗАТВОРА', accent: '#ff7a38',
+      fxBeat: 'shake',
+      title: 'ПРОЛОМ У ПЕПЕЛЬНЫХ ВРАТ',
+      text: '«Внешние створки не выдержали — засов срезало как олово. Пепельные бесы уже на мосту, а за ними в разломе поднимается кто-то покрупнее. Нужен молот, кузнец.»'
+    },
+    {
+      bg: 'prologue_ash_bridge', fallbackBg: 'bg_lava', portrait: 'berserk', emo: 'rage', speaker: 'РАГНАР • ОГНЕННЫЙ БЕРСЕРК', accent: '#ff6428',
+      choiceKey: 'tactic',
+      title: 'МОСТ ПЕПЛА',
+      text: '«Искра, прикрой левый пролёт — я эту сволочь через перила сброшу! Кузнец, ты наконец вышел? Говори, как держим мост — мне дважды повторять не надо.»',
+      choices: [
+        {
+          id: 'hold',
+          label: 'УДЕРЖАТЬ СТРОЙ',
+          sub: 'Волна 1: +ЗАЩ отряду • Бастион ходит первым',
+          replySpeaker: 'ИСКРА • МАГ ГРОЗЫ',
+          replyPortrait: 'mage',
+          replyEmo: 'calm',
+          replyAccent: '#58d8ff',
+          reply: '«Разумно. Бастион закроет пролёт, а я заморожу край моста. Рагнар, хоть раз не лезь вперёд щита.»'
+        },
+        {
+          id: 'flank',
+          label: 'ПРОРВАТЬ ФЛАНГ',
+          sub: 'Волна 1: +СКР отряду • Рагнар ходит первым',
+          replySpeaker: 'РАГНАР • ОГНЕННЫЙ БЕРСЕРК',
+          replyPortrait: 'berserk',
+          replyEmo: 'proud',
+          replyAccent: '#ff9638',
+          reply: '«Вот это разговор! Искра, дай разряд в щель — мы прорубим их до самых ворот, пока лава не поднялась.»'
+        }
+      ]
+    },
+    {
+      bg: 'prologue_colossus_rise', fallbackBg: 'story_colossus', portrait: 'boss_lava', emo: 'rage', speaker: 'ЛОРД ЛАВЫ • ПЕРВЫЙ КОЛОСС', accent: '#ff3c28',
+      fxBeat: 'flash_shake',
+      title: 'ТЕНЬ КОЛОССА',
+      text: '«Клеймо Третьего Круга... Я чую его запах сквозь дым. Значит, старик снова растопил печь — и снова забыл сказать ученику, чем кончилась прошлая ковка. Выходи на мост, железо.»'
+    },
+    {
+      bg: 'prologue_hammer_oath', fallbackBg: 'prologue_hammer_oath', portrait: 'story_mentor', emo: 'guilt', speaker: 'НАСТАВНИК ГОРНА', accent: '#f0be52',
+      choiceKey: 'oath',
       title: 'КЛЯТВА У НАКОВАЛЬНИ',
-      text: '«Десять лет я держал твой молот в холодной воде, чтобы скрыть твое Клеймо. Больше прятать нечего — с чем ты выходишь к Вратам?»',
+      text: '«Не слушай его, кузнец — он говорит о пепле, а перед тобой живые люди. Вот твой молот. С какой клятвой ты выходишь к Пепельным Вратам?»',
       choices: [
         {
           id: 'shield',
@@ -163,6 +217,11 @@ Object.assign(FCL.CONFIG, {
           reply: '«Голос настоящего кузнеца. Бей первым — пока Горн ещё помнит твою ярость.»'
         }
       ]
+    },
+    {
+      bg: 'prologue_vanguard_charge', fallbackBg: 'story_vanguard_arrive', portrait: 'priestess', emo: 'hope', speaker: 'СЕРАФИМА • ХРАНИТЕЛЬНИЦА ЛАЗАРЕТА', accent: '#6dff9e',
+      title: 'ШАГ В ОГОНЬ',
+      text: '«Я прикрою вас у самых ворот, пока лазарет держит печати. Отобьём первый натиск вместе — потом вернусь к раненым, а дорогу вглубь вы пробьёте сами. К Вратам!»'
     }
   ],
 
