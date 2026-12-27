@@ -60,6 +60,193 @@ jobs:
           grep -q "android.useAndroidX" android/gradle.properties || printf '\nandroid.useAndroidX=true\n' >> android/gradle.properties
           grep -q "org.gradle.jvmargs" android/gradle.properties || printf '\norg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\n' >> android/gradle.properties
 
+      - name: Ensure Android Wrapper exists
+        run: |
+          python3 - << 'PYEOF'
+          import re
+          from pathlib import Path
+
+          app_gradle = Path("android/app/build.gradle").read_text(encoding="utf-8", errors="ignore")
+          m = re.search(r'\bnamespace\s*=?\s*[\'"]([A-Za-z0-9_.]+)[\'"]', app_gradle)
+          if not m:
+              m = re.search(r'\bapplicationId\s*=?\s*[\'"]([A-Za-z0-9_.]+)[\'"]', app_gradle)
+          pkg = m.group(1) if m else "com.forgeofcolossi.game"
+          print("Detected package:", pkg)
+
+          main_dir = Path("android/app/src/main")
+          manifest = main_dir / "AndroidManifest.xml"
+          if not manifest.exists():
+              manifest.parent.mkdir(parents=True, exist_ok=True)
+              manifest.write_text(
+                  '<?xml version="1.0" encoding="utf-8"?>\n'
+                  '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                  '    <uses-permission android:name="android.permission.INTERNET" />\n'
+                  '    <application\n'
+                  '        android:label="Кузница Колоссов"\n'
+                  '        android:hardwareAccelerated="true"\n'
+                  '        android:usesCleartextTraffic="true"\n'
+                  '        android:theme="@android:style/Theme.NoTitleBar.Fullscreen">\n'
+                  f'        <activity\n'
+                  f'            android:name="{pkg}.MainActivity"\n'
+                  '            android:exported="true"\n'
+                  '            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize">\n'
+                  '            <intent-filter>\n'
+                  '                <action android:name="android.intent.action.MAIN" />\n'
+                  '                <category android:name="android.intent.category.LAUNCHER" />\n'
+                  '            </intent-filter>\n'
+                  '        </activity>\n'
+                  '    </application>\n'
+                  '</manifest>\n',
+                  encoding="utf-8",
+              )
+              print("Generated AndroidManifest.xml")
+
+          java_root = main_dir / "java"
+          has_src = java_root.exists() and (
+              any(java_root.rglob("*.java")) or any(java_root.rglob("*.kt"))
+          )
+          if not has_src:
+              act_file = java_root.joinpath(*pkg.split(".")) / "MainActivity.java"
+              act_file.parent.mkdir(parents=True, exist_ok=True)
+              act_file.write_text(
+                  f"package {pkg};\n\n"
+                  "import android.annotation.SuppressLint;\n"
+                  "import android.annotation.TargetApi;\n"
+                  "import android.app.Activity;\n"
+                  "import android.net.Uri;\n"
+                  "import android.os.Bundle;\n"
+                  "import android.view.View;\n"
+                  "import android.view.WindowManager;\n"
+                  "import android.webkit.WebChromeClient;\n"
+                  "import android.webkit.WebResourceRequest;\n"
+                  "import android.webkit.WebResourceResponse;\n"
+                  "import android.webkit.WebSettings;\n"
+                  "import android.webkit.WebView;\n"
+                  "import android.webkit.WebViewClient;\n"
+                  "import java.io.ByteArrayInputStream;\n"
+                  "import java.io.InputStream;\n"
+                  "import java.net.URLConnection;\n"
+                  "import java.util.Collections;\n"
+                  "import java.util.Locale;\n\n"
+                  "public class MainActivity extends Activity {\n"
+                  "    private WebView webView;\n\n"
+                  "    @SuppressLint(\"SetJavaScriptEnabled\")\n"
+                  "    @Override\n"
+                  "    protected void onCreate(Bundle savedInstanceState) {\n"
+                  "        super.onCreate(savedInstanceState);\n"
+                  "        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);\n"
+                  "        webView = new WebView(this);\n"
+                  "        setContentView(webView);\n"
+                  "        WebSettings s = webView.getSettings();\n"
+                  "        s.setJavaScriptEnabled(true);\n"
+                  "        s.setDomStorageEnabled(true);\n"
+                  "        s.setDatabaseEnabled(true);\n"
+                  "        s.setAllowFileAccess(true);\n"
+                  "        s.setAllowContentAccess(true);\n"
+                  "        s.setMediaPlaybackRequiresUserGesture(false);\n"
+                  "        s.setCacheMode(WebSettings.LOAD_DEFAULT);\n"
+                  "        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);\n"
+                  "        webView.setWebChromeClient(new WebChromeClient());\n"
+                  "        webView.setWebViewClient(new WebViewClient() {\n"
+                  "            @TargetApi(21)\n"
+                  "            @Override\n"
+                  "            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {\n"
+                  "                Uri url = request.getUrl();\n"
+                  "                if (url != null && \"appassets.androidplatform.net\".equals(url.getHost())) {\n"
+                  "                    String path = url.getPath();\n"
+                  "                    if (path == null || path.isEmpty() || \"/\".equals(path)) {\n"
+                  "                        path = \"index.html\";\n"
+                  "                    } else if (path.startsWith(\"/\")) {\n"
+                  "                        path = path.substring(1);\n"
+                  "                    }\n"
+                  "                    try {\n"
+                  "                        InputStream is = getAssets().open(\"www/\" + path);\n"
+                  "                        String mime = getMime(path);\n"
+                  "                        String enc = isText(mime) ? \"UTF-8\" : null;\n"
+                  "                        return new WebResourceResponse(mime, enc, is);\n"
+                  "                    } catch (Exception e) {\n"
+                  "                        return new WebResourceResponse(\n"
+                  "                            \"text/plain\", \"UTF-8\", 404, \"Not Found\",\n"
+                  "                            Collections.<String, String>emptyMap(),\n"
+                  "                            new ByteArrayInputStream(new byte[0])\n"
+                  "                        );\n"
+                  "                    }\n"
+                  "                }\n"
+                  "                return super.shouldInterceptRequest(view, request);\n"
+                  "            }\n"
+                  "        });\n"
+                  "        webView.loadUrl(\"https://appassets.androidplatform.net/index.html\");\n"
+                  "    }\n\n"
+                  "    private boolean isText(String m) {\n"
+                  "        return m.startsWith(\"text/\") || m.equals(\"application/javascript\")\n"
+                  "            || m.equals(\"application/json\") || m.equals(\"image/svg+xml\");\n"
+                  "    }\n\n"
+                  "    private String getMime(String p) {\n"
+                  "        String l = p.toLowerCase(Locale.ROOT);\n"
+                  "        if (l.endsWith(\".html\") || l.endsWith(\".htm\")) return \"text/html\";\n"
+                  "        if (l.endsWith(\".js\") || l.endsWith(\".mjs\")) return \"application/javascript\";\n"
+                  "        if (l.endsWith(\".css\")) return \"text/css\";\n"
+                  "        if (l.endsWith(\".json\")) return \"application/json\";\n"
+                  "        if (l.endsWith(\".webp\")) return \"image/webp\";\n"
+                  "        if (l.endsWith(\".png\")) return \"image/png\";\n"
+                  "        if (l.endsWith(\".jpg\") || l.endsWith(\".jpeg\")) return \"image/jpeg\";\n"
+                  "        if (l.endsWith(\".svg\")) return \"image/svg+xml\";\n"
+                  "        if (l.endsWith(\".gif\")) return \"image/gif\";\n"
+                  "        if (l.endsWith(\".ico\")) return \"image/x-icon\";\n"
+                  "        if (l.endsWith(\".mp3\")) return \"audio/mpeg\";\n"
+                  "        if (l.endsWith(\".ogg\")) return \"audio/ogg\";\n"
+                  "        if (l.endsWith(\".wav\")) return \"audio/wav\";\n"
+                  "        if (l.endsWith(\".m4a\")) return \"audio/mp4\";\n"
+                  "        if (l.endsWith(\".woff2\")) return \"font/woff2\";\n"
+                  "        if (l.endsWith(\".woff\")) return \"font/woff\";\n"
+                  "        if (l.endsWith(\".ttf\")) return \"font/ttf\";\n"
+                  "        if (l.endsWith(\".wasm\")) return \"application/wasm\";\n"
+                  "        String g = URLConnection.guessContentTypeFromName(p);\n"
+                  "        return g != null ? g : \"application/octet-stream\";\n"
+                  "    }\n\n"
+                  "    @Override\n"
+                  "    public void onWindowFocusChanged(boolean hasFocus) {\n"
+                  "        super.onWindowFocusChanged(hasFocus);\n"
+                  "        if (hasFocus) {\n"
+                  "            getWindow().getDecorView().setSystemUiVisibility(\n"
+                  "                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY\n"
+                  "                | View.SYSTEM_UI_FLAG_FULLSCREEN\n"
+                  "                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION\n"
+                  "                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE\n"
+                  "                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN\n"
+                  "                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION\n"
+                  "            );\n"
+                  "        }\n"
+                  "    }\n\n"
+                  "    @Override\n"
+                  "    public void onBackPressed() {\n"
+                  "        if (webView != null && webView.canGoBack()) {\n"
+                  "            webView.goBack();\n"
+                  "        } else {\n"
+                  "            super.onBackPressed();\n"
+                  "        }\n"
+                  "    }\n\n"
+                  "    @Override\n"
+                  "    protected void onPause() {\n"
+                  "        if (webView != null) webView.onPause();\n"
+                  "        super.onPause();\n"
+                  "    }\n\n"
+                  "    @Override\n"
+                  "    protected void onResume() {\n"
+                  "        super.onResume();\n"
+                  "        if (webView != null) webView.onResume();\n"
+                  "    }\n\n"
+                  "    @Override\n"
+                  "    protected void onDestroy() {\n"
+                  "        if (webView != null) webView.destroy();\n"
+                  "        super.onDestroy();\n"
+                  "    }\n"
+                  "}\n",
+                  encoding="utf-8",
+              )
+              print("Generated", act_file)
+          PYEOF
+
       - name: Sync Web Game Assets into Android Wrapper
         run: |
           rm -rf android/app/src/main/assets/www
@@ -74,7 +261,7 @@ jobs:
         run: |
           if [ -n "$KS_B64" ]; then
             KS_FILE="$RUNNER_TEMP/release.keystore"
-            printf '%s' "$KS_B64" \vert{} tr -d '\n\r ' \vert{} base64 -d > "$KS_FILE"
+            printf '%s' "$KS_B64" | tr -d '\n\r ' | base64 -d > "$KS_FILE"
             echo "has_ks=true" >> "$GITHUB_OUTPUT"
             echo "ks_path=$KS_FILE" >> "$GITHUB_OUTPUT"
           else
@@ -113,6 +300,7 @@ jobs:
             gh release upload "$TAG" Forge_of_Colossi_Legends_v2.0.2.apk --clobber
           else
             gh release create "$TAG" Forge_of_Colossi_Legends_v2.0.2.apk \
-              --title "Кузница Колоссов v2.0.2 (
-
+              --title "Кузница Колоссов v2.0.2 (Android APK)" \
+              --notes "Офлайн-сборка Android WebView (versionCode 265)."
+          fi
 
