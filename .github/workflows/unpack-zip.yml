@@ -20,11 +20,11 @@ jobs:
 
       - name: Unpack Forge_of_Colossi ZIP(s) and clean archives
         run: |
-          shopt -s nullglob
+          shopt -s nullglob nocasematch
           ZIPS=($(ls -v Forge_of_Colossi_*.zip))
           for ZIP_FILE in "${ZIPS[@]}"; do
             echo "Unpacking $ZIP_FILE..."
-            if [[ "$ZIP_FILE" != *PATCH* && "$ZIP_FILE" != *UPDATE* && "$ZIP_FILE" != *_part[2-9]* ]]; then
+            if [[ "$ZIP_FILE" == *FULL* && "$ZIP_FILE" != *PART* && "$ZIP_FILE" != *PATCH* && "$ZIP_FILE" != *UPDATE* ]]; then
               rm -rf assets css js
             fi
             unzip -o "$ZIP_FILE"
@@ -62,5 +62,6 @@ jobs:
             git commit -m "Restore files deleted by UPDATE_ONLY unpack"
             git push
           fi
+
 
 
