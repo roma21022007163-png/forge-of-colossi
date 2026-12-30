@@ -1,7 +1,65 @@
 // === Service Worker: Forge of Colossi: Legends of the First Forge v2.0.2 ===
-const CACHE_NAME = 'fcl-v2-0-2';
+const CACHE_NAME = 'fcl-v3-1-0';
 const CORE_SHELL = [
   "./",
+  "./assets/vfx/vfx_slash_fire.webp",
+  "./assets/vfx/vfx_slash_lightning.webp",
+  "./assets/vfx/vfx_slash_ice.webp",
+  "./assets/vfx/vfx_crack_magma.webp",
+  "./assets/vfx/vfx_crack_obsidian.webp",
+  "./assets/vfx/vfx_crack_metal.webp",
+  "./assets/vfx/vfx_crack_ice.webp",
+  "./assets/vfx/vfx_sigil_thermoshock.webp",
+  "./assets/vfx/vfx_sigil_anvil.webp",
+  "./assets/vfx/vfx_sigil_vortex.webp",
+  "./assets/vfx/vfx_sigil_temper.webp",
+  "./assets/vfx/vfx_burst_fire.webp",
+  "./assets/vfx/vfx_burst_lightning.webp",
+  "./assets/vfx/vfx_burst_ice.webp",
+  "./assets/vfx/vfx_burst_void.webp",
+  "./assets/sprites/enemies/training_dummy_art.webp",
+  "./assets/vfx/vfx_hammer_slam.webp",
+  "./assets/vfx/vfx_shield_block.webp",
+  "./assets/vfx/vfx_lava_crater.webp",
+  "./assets/vfx/vfx_atm_embers.webp",
+  "./assets/vfx/vfx_atm_frost_mist.webp",
+  "./assets/vfx/vfx_atm_ash.webp",
+  "./assets/vfx/fg_arena_pillars.webp",
+  "./assets/ui/sk_forged_dmg.webp",
+  "./assets/ui/sk_forged_shield.webp",
+  "./assets/ui/sk_forged_aoe.webp",
+  "./assets/ui/sk_forged_stun.webp",
+  "./assets/ui/btn_auto_gear.webp",
+  "./assets/ui/btn_speed_2x.webp",
+  "./assets/ui/btn_pause_iron.webp",
+  "./assets/ui/crest_victory.webp",
+  "./assets/ui/crest_defeat.webp",
+  "./assets/ui/cur_gold_forged.webp",
+  "./assets/ui/cur_sparks_forged.webp",
+  "./assets/ui/cur_ingot_forged.webp",
+  "./assets/ui/cur_stamina_forged.webp",
+  "./assets/ui/nav_fight_forged.webp",
+  "./assets/ui/nav_forge_forged.webp",
+  "./assets/ui/nav_heroes_forged.webp",
+  "./assets/ui/nav_shop_forged.webp",
+  "./assets/ui/chest_common_v15.webp",
+  "./assets/ui/chest_rare_v15.webp",
+  "./assets/ui/chest_epic_v15.webp",
+  "./assets/ui/chest_mythic_v15.webp",
+  "./assets/sprites/arenas/bg_storm.webp",
+  "./assets/sprites/bosses/boss_storm.webp",
+  "./assets/sprites/bosses/boss_storm_atk.webp",
+  "./assets/sprites/bosses/boss_storm_break.webp",
+  "./assets/sprites/bosses/boss_storm_enrage.webp",
+  "./assets/sprites/bosses/boss_storm_enrage_atk.webp",
+  "./assets/sprites/enemies/enemy_frost_sapper.webp",
+  "./assets/sprites/enemies/minion_frost_imp.webp",
+  "./assets/sprites/enemies/enemy_void_acolyte.webp",
+  "./assets/sprites/enemies/minion_rift_imp.webp",
+  "./assets/sprites/enemies/enemy_storm_herald.webp",
+  "./assets/sprites/enemies/minion_storm_imp.webp",
+  "./assets/sprites/enemies/enemy_dragonkin.webp",
+  "./assets/sprites/enemies/minion_cinder_wyrm.webp",
   "./assets/audio/bgm/battle.mp3",
   "./assets/audio/bgm/boss_rage.mp3",
   "./assets/audio/bgm/hub.mp3",
@@ -18,6 +76,16 @@ const CORE_SHELL = [
   "./assets/audio/sfx/parry.mp3",
   "./assets/audio/sfx/reaction_boom.mp3",
   "./assets/audio/sfx/vs_clash.mp3",
+  "./assets/audio/sfx/sfx_arcane_chime.mp3",
+  "./assets/audio/sfx/sfx_axe_cleave.mp3",
+  "./assets/audio/sfx/sfx_boss_roar_p2.mp3",
+  "./assets/audio/sfx/sfx_dragon_breath.mp3",
+  "./assets/audio/sfx/sfx_hammer_slam.mp3",
+  "./assets/audio/sfx/sfx_ice_shatter.mp3",
+  "./assets/audio/sfx/sfx_molten_sizzle.mp3",
+  "./assets/audio/sfx/sfx_shield_gong.mp3",
+  "./assets/audio/sfx/sfx_thunder_crack.mp3",
+  "./assets/audio/sfx/sfx_void_pulse.mp3",
   "./assets/fonts/FCNarrow.woff2",
   "./assets/fonts/FCSerif.woff2",
   "./assets/icons/apple-touch-icon.png",
@@ -109,6 +177,13 @@ const CORE_SHELL = [
   "./assets/sprites/enemies/minion_imp_atk.webp",
   "./assets/sprites/flipbooks/ult_duo_anvil.webp",
   "./assets/sprites/flipbooks/ult_duo_apex.webp",
+  "./assets/sprites/flipbooks/ult_duo_time_eclipse.webp",
+  "./assets/sprites/flipbooks/ult_duo_eternal_forge.webp",
+  "./assets/sprites/flipbooks/ult_duo_ash_crucible.webp",
+  "./assets/sprites/flipbooks/ult_duo_gears.webp",
+  "./assets/sprites/flipbooks/ult_duo_eclipse.webp",
+  "./assets/sprites/flipbooks/ult_duo_eternity.webp",
+  "./assets/sprites/flipbooks/ult_duo_astral.webp",
   "./assets/sprites/flipbooks/ult_duo_bastion_storm.webp",
   "./assets/sprites/flipbooks/ult_duo_colossus.webp",
   "./assets/sprites/flipbooks/ult_duo_dragon.webp",
@@ -255,8 +330,22 @@ const CORE_SHELL = [
   "./assets/sprites/story/story_seraphima_emotions.webp",
   "./assets/sprites/story/story_true_ending.webp",
   "./assets/sprites/story/story_valkyrie_emotions.webp",
+  "./assets/sprites/story/story_boss_lava_emotions.webp",
+  "./assets/sprites/story/story_boss_cryo_emotions.webp",
+  "./assets/sprites/story/story_boss_void_emotions.webp",
+  "./assets/sprites/story/story_boss_dragon_emotions.webp",
+  "./assets/sprites/story/story_boss_prime_emotions.webp",
+  "./assets/sprites/story/story_boss_astral_emotions.webp",
+  "./assets/sprites/story/story_hero_chronos_emotions.webp",
+  "./assets/sprites/story/story_hero_morra_emotions.webp",
+  "./assets/sprites/story/story_hero_hephaestion_emotions.webp",
   "./assets/sprites/story/story_vanguard_arrive.webp",
   "./assets/sprites/story/story_void_clash.webp",
+  "./assets/sprites/story/story_preboss_lava.webp",
+  "./assets/sprites/story/story_preboss_cryo.webp",
+  "./assets/sprites/story/story_preboss_dragon.webp",
+  "./assets/sprites/story/story_preboss_prime.webp",
+  "./assets/sprites/story/story_preboss_astral.webp",
   "./assets/sprites/ui/cutin_alchemist.webp",
   "./assets/sprites/ui/cutin_berserk.webp",
   "./assets/sprites/ui/cutin_boss_astral.webp",
@@ -494,6 +583,7 @@ const CORE_SHELL = [
   "./assets/ui/boss_lock_chains.webp",
   "./assets/ui/boss_rage_emblem.webp",
   "./assets/ui/boss_rage_overlay.webp",
+  "./assets/ui/btn_temper_forged.webp",
   "./assets/ui/chest_scroll_ribbon.webp",
   "./assets/ui/citadel_drawer_frame.webp",
   "./assets/ui/citadel_plaque.webp",
@@ -515,6 +605,10 @@ const CORE_SHELL = [
   "./assets/ui/css_frame_mythic.webp",
   "./assets/ui/css_frame_silver.webp",
   "./assets/ui/css_panel_obsidian.webp",
+  "./assets/ui/panel_obsidian_brass.webp",
+  "./assets/ui/pill_iron_brass.webp",
+  "./assets/ui/btn_bronze_forge.webp",
+  "./assets/ui/ribbon_obsidian_plate.webp",
   "./assets/ui/defeat_crest.webp",
   "./assets/ui/dialogue_box_frame.webp",
   "./assets/ui/duo_ult_banner.webp",
@@ -534,6 +628,7 @@ const CORE_SHELL = [
   "./assets/ui/hub_banner_daily.webp",
   "./assets/ui/hub_banner_rift.webp",
   "./assets/ui/ico_arena_scar.webp",
+  "./assets/ui/ico_citadel_upgrade.webp",
   "./assets/ui/ico_forge_ingot.webp",
   "./assets/ui/ico_sweep_charge.webp",
   "./assets/ui/map_node_boss.webp",
@@ -542,13 +637,14 @@ const CORE_SHELL = [
   "./assets/ui/nav_bar_beam.webp",
   "./assets/ui/parry_crest.webp",
   "./assets/ui/res_slot_frame.webp",
+  "./assets/ui/scar_pill_frame.webp",
+  "./assets/ui/status_icons_atlas.webp",
   "./assets/ui/seal_earth.webp",
   "./assets/ui/seal_flame.webp",
   "./assets/ui/seal_frost.webp",
   "./assets/ui/seal_storm.webp",
   "./assets/ui/skill_slot_frame.webp",
   "./assets/ui/squad_slot_frame.webp",
-  "./assets/ui/trophy_rack_frame.webp",
   "./assets/ui/ult_cutin_frame.webp",
   "./assets/ui/victory_crest.webp",
   "./css/atlases.css",
@@ -566,6 +662,9 @@ const CORE_SHELL = [
   "./js/battle/engine.js",
   "./js/battle/mechanics.js",
   "./js/battle/renderer.js",
+  "./js/battle/renderer-arena.js",
+  "./js/battle/renderer-overlays.js",
+  "./js/battle/webgl-post.js",
   "./js/battle/vfx.js",
   "./js/core/audio.js",
   "./js/core/loader.js",
@@ -574,11 +673,14 @@ const CORE_SHELL = [
   "./js/core/state.js",
   "./js/data/assets-manifest.js",
   "./js/data/combat-data.js",
+  "./js/data/hero-quotes.js",
   "./js/data/heroes-enemies.js",
   "./js/data/modes-data.js",
   "./js/data/story-lore.js",
   "./js/main.js",
   "./js/ui/core.js",
+  "./js/ui/hero-fx.js",
+  "./js/ui/hero-roster.js",
   "./js/ui/heroes.js",
   "./js/ui/icons.js",
   "./js/ui/intro.js",
@@ -611,14 +713,56 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Cache-first for static media/fonts/sprites/audio; network-first for HTML/CSS/JS
+  // Serve HTTP 206 Partial Content cleanly from Cache API for MP3 Range requests (seeking/looping offline!)
+  const rangeHeader = req.headers.get('range');
   const isStaticAsset = url.pathname.includes('/assets/');
+  if (isStaticAsset && rangeHeader) {
+    event.respondWith(
+      caches.match(req.url).then((cached) => {
+        if (!cached) return fetch(req);
+        return cached.arrayBuffer().then((buf) => {
+          const total = buf.byteLength;
+          const m = /bytes=(\d*)-(\d*)/.exec(rangeHeader);
+          if (!m || total === 0) return cached;
+          let start = m[1] ? parseInt(m[1], 10) : 0;
+          let end = m[2] ? parseInt(m[2], 10) : (total - 1);
+          if (!m[1] && m[2]) {
+            const suffix = parseInt(m[2], 10);
+            start = Math.max(0, total - suffix);
+            end = total - 1;
+          }
+          if (isNaN(start) || isNaN(end) || start >= total || start > end) {
+            return new Response(null, {
+              status: 416,
+              statusText: 'Range Not Satisfiable',
+              headers: { 'Content-Range': 'bytes */' + total }
+            });
+          }
+          end = Math.min(end, total - 1);
+          const sliced = buf.slice(start, end + 1);
+          return new Response(sliced, {
+            status: 206,
+            statusText: 'Partial Content',
+            headers: {
+              'Content-Type': cached.headers.get('Content-Type') || 'audio/mpeg',
+              'Accept-Ranges': 'bytes',
+              'Content-Range': 'bytes ' + start + '-' + end + '/' + total,
+              'Content-Length': String(sliced.byteLength)
+            }
+          });
+        });
+      })
+    );
+    return;
+  }
+
+  // Cache-first for static media/fonts/sprites/audio; network-first for HTML/CSS/JS (never cache 206!)
   if (isStaticAsset) {
     event.respondWith(
       caches.match(req).then((cached) => {
         if (cached) return cached;
         return fetch(req).then((res) => {
-          if (res && res.ok) {
+          if (res && res.ok && res.status === 200) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((c) => c.put(req, copy));
           }
@@ -630,7 +774,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res && res.ok) {
+          if (res && res.ok && res.status === 200) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((c) => c.put(req, copy));
           }

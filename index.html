@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#140b08">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Кузница Колоссов: Легенды Первого Горна v2.0.2</title>
+<title>Кузница Колоссов: Легенды Первого Горна v3.1.0</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
@@ -40,9 +40,9 @@
       <div class="tb-name-col"><div class="tb-name" id="top-name">Кузнец Горна</div><div class="tb-title-tag" id="top-title"></div></div>
     </button>
     <div class="tb-right">
-      <div class="res-pill gold"><span><i class="tb-svg-ico" data-svg="gold"></i> <b id="top-gold">450</b></span><button type="button" class="res-plus" id="btn-plus-gold" title="Добыть золото">+</button></div>
-      <div class="res-pill sparks"><span><i class="tb-svg-ico" data-svg="sparks"></i> <b id="top-sparks">360</b></span><button type="button" class="res-plus" id="btn-plus-sparks" title="Добыть искры">+</button></div>
-      <div class="res-pill seals"><span><i class="tb-svg-ico" data-svg="seals"></i> <b id="top-seals">25</b></span><button type="button" class="res-plus" id="btn-plus-seals" title="Арена и награды">+</button></div>
+      <div class="res-pill gold"><span><img class="v15-cur-ico" src="assets/ui/cur_gold_forged.webp" alt="" draggable="false"> <b id="top-gold">450</b></span><button type="button" class="res-plus" id="btn-plus-gold" title="Добыть золото">+</button></div>
+      <div class="res-pill sparks"><span><img class="v15-cur-ico" src="assets/ui/cur_sparks_forged.webp" alt="" draggable="false"> <b id="top-sparks">360</b></span><button type="button" class="res-plus" id="btn-plus-sparks" title="Добыть искры">+</button></div>
+      <div class="res-pill seals"><span><img class="v15-cur-ico" src="assets/ui/cur_stamina_forged.webp" alt="" draggable="false"> <b id="top-seals">25</b></span><button type="button" class="res-plus" id="btn-plus-seals" title="Арена и награды">+</button></div>
       <button type="button" class="tb-ico-btn tb-login-btn" id="btn-top-login" title="Календарь входа (7 дней)"><i class="tb-svg-ico" data-svg="gift"></i><span class="tb-dot hidden" id="dot-top-login"></span></button>
       <button type="button" class="tb-ico-btn tb-codex-btn" id="btn-top-codex" title="Кодекс Горна: Бестиарий и Реакции"><i class="tb-svg-ico" data-svg="book"></i></button>
       <button type="button" class="tb-ico-btn" id="btn-top-bgm" title="Музыка"><i class="tb-svg-ico" data-svg="bgm_on"></i></button>
@@ -69,7 +69,7 @@
             <div class="dhb-left">
               <span class="dhb-tag" id="dhb-tag">ЕЖЕДНЕВНЫЕ ДОБЫЧИ</span>
               <div class="dhb-title">КУЗНИ РЕСУРСОВ</div>
-              <div class="dhb-desc">Золото, искры опыта и редкие материалы без лимитов.</div>
+              <div class="dhb-desc">Золото, искры • 2/тип (6/день).</div>
             </div>
             <div class="dhb-right">
               <span class="dhb-stat" id="dhb-stat">ДОСТУПНО</span>
@@ -291,16 +291,16 @@
       <div id="battle-hud-top">
         <div class="bat-top-left">
           <div class="bat-util-row">
-            <button type="button" class="bat-sq-btn" id="btn-bat-exit" title="Выйти">✕</button>
-            <button type="button" class="bat-sq-btn" id="btn-bat-speed" title="Скорость боя">×1</button>
-            <button type="button" class="bat-sq-btn" id="btn-bat-auto" title="Автобой">АВТО</button>
+            <button type="button" class="bat-sq-btn is-forged-dock-btn" id="btn-bat-exit" title="Пауза / Выйти"><img class="bat-dock-ico" src="assets/ui/btn_pause_iron.webp" alt="" draggable="false"></button>
+            <button type="button" class="bat-sq-btn is-forged-dock-btn" id="btn-bat-speed" title="Скорость боя"><img class="bat-dock-ico" src="assets/ui/btn_speed_2x.webp" alt="" draggable="false"><span class="bat-dock-badge" id="bat-speed-lbl">×1</span></button>
+            <button type="button" class="bat-sq-btn is-forged-dock-btn" id="btn-bat-auto" title="Автобой"><img class="bat-dock-ico" src="assets/ui/btn_auto_gear.webp" alt="" draggable="false"><span class="bat-dock-badge" id="bat-auto-lbl">AUTO</span></button>
+            <button type="button" class="bat-sq-btn" id="btn-bat-inspect" title="Осмотр цели и босса">ⓘ</button>
             <button type="button" class="bat-sq-btn" id="btn-bat-help" title="Классы и статусы">?</button>
           </div>
           <div class="bat-wave-row">
             <div id="bat-stage-pill"><span>ВОЛНА 1/3</span></div>
             <div id="bat-order-pill" class="bat-order-pill"></div>
             <div id="bat-combo-badge" class="hidden"><span>КОМБО ×2</span><em>+6%</em></div>
-            <div id="bat-scar-pill" class="hidden" title="Активный Шрам Арены"></div>
           </div>
         </div>
         <div id="bat-queue" class="hidden" aria-hidden="true"></div>
@@ -313,7 +313,10 @@
       </div>
       <div id="battle-canvas-wrap">
         <canvas id="battle-canvas"></canvas>
+        <canvas id="battle-gl-canvas" class="hidden" aria-hidden="true"></canvas>
+        <div id="bat-scar-pill" class="hidden" title="Активный Шрам Арены"></div>
         <div id="bat-story-tip" class="hidden"></div>
+        <div id="bat-boss-callout" class="hidden" aria-hidden="true"></div>
       </div>
       <div id="battle-dock">
         <div id="bat-actor-info"></div>
@@ -326,9 +329,9 @@
   <!-- PERMANENT 5-TAB COMIC BOTTOM NAVIGATION -->
   <nav id="bottom-nav">
     <button type="button" class="bnav-btn" data-nav="base"><i class="bnav-bg-ico" data-svg="nav_base"></i><span>БАЗА</span><span class="bnav-badge" id="nav-badge-base">!</span></button>
-    <button type="button" class="bnav-btn" data-nav="roster"><i class="bnav-bg-ico" data-svg="nav_roster"></i><span>СПИСОК</span><span class="bnav-badge" id="nav-badge-roster"></span></button>
-    <button type="button" class="bnav-btn active" data-nav="modes"><i class="bnav-bg-ico" data-svg="nav_fight"></i><span>БОЙ</span></button>
-    <button type="button" class="bnav-btn bnav-shop" data-nav="shop"><em class="bnav-ribbon">СКИДКИ</em><i class="bnav-bg-ico" data-svg="nav_shop"></i><span>КУЗНЯ</span></button>
+    <button type="button" class="bnav-btn" data-nav="roster"><img class="v15-nav-ico" src="assets/ui/nav_heroes_forged.webp" alt="" draggable="false"><span>СПИСОК</span><span class="bnav-badge" id="nav-badge-roster"></span></button>
+    <button type="button" class="bnav-btn active" data-nav="modes"><img class="v15-nav-ico" src="assets/ui/nav_fight_forged.webp" alt="" draggable="false"><span>БОЙ</span></button>
+    <button type="button" class="bnav-btn bnav-shop" data-nav="shop"><em class="bnav-ribbon">СКИДКИ</em><img class="v15-nav-ico" src="assets/ui/nav_forge_forged.webp" alt="" draggable="false"><span>КУЗНЯ</span></button>
     <button type="button" class="bnav-btn" data-nav="quests"><i class="bnav-bg-ico" data-svg="nav_quests"></i><span>ЗАДАНИЯ</span><span class="bnav-badge" id="nav-badge-quests"></span></button>
     <button type="button" class="bnav-mascot-btn" id="btn-bnav-mascot" title="Сохранение и настройки"><i id="bnav-mascot-ico"></i></button>
   </nav>
@@ -391,6 +394,8 @@
 
   <div id="result-modal" class="comic-modal">
     <div class="cm-card res-card">
+      <img id="res-victory-crest" class="res-victory-crest" src="assets/ui/crest_victory.webp" alt="" draggable="false">
+      <img id="res-defeat-crest" class="res-defeat-crest" src="assets/ui/crest_defeat.webp" alt="" draggable="false">
       <div id="res-title">ПОБЕДА!</div>
       <div id="res-stars"></div>
       <div id="res-stats"></div>
@@ -406,12 +411,16 @@
   </div>
 
 
-  <!-- v16.15: 8-Scene 32s 2.5D Canvas Cinematic Intro Modal (60 FPS HD + Synced Audio + Tap-to-Advance) -->
+  <!-- v3.1.0 Stage 3.3: 8-Scene ~56s 2.5D Canvas Cinematic Intro Modal (Dip-to-Black + Pause/Next/Skip + Historical Drone) -->
   <div id="intro-video-modal" class="comic-modal">
     <div class="ivm-stage">
       <canvas id="intro-cinema-canvas"></canvas>
       <button type="button" class="cbtn cbtn-cyan ivm-snd-btn hidden" id="btn-intro-sound">ВКЛ. ЗВУК</button>
-      <button type="button" class="cbtn cbtn-gold ivm-skip-btn" id="btn-intro-skip">ПРОПУСТИТЬ ▸</button>
+      <div class="ivm-ctrl-grp" id="ivm-controls">
+        <button type="button" class="cbtn ivm-ctrl-btn" id="btn-intro-pause">ПАУЗА</button>
+        <button type="button" class="cbtn ivm-ctrl-btn" id="btn-intro-next">СЛ. ▸</button>
+        <button type="button" class="cbtn cbtn-gold ivm-skip-btn" id="btn-intro-skip">ПРОПУСТИТЬ ▸</button>
+      </div>
     </div>
   </div>
 
@@ -420,10 +429,12 @@
       <div class="pr-bg-layer" id="pr-bg-layer"></div>
       <canvas class="pr-fx-canvas" id="pr-fx-canvas" aria-hidden="true"></canvas>
       <div class="pr-vignette" aria-hidden="true"></div>
+      <div class="pr-black-curtain" id="pr-black-curtain" aria-hidden="true"></div>
       <div class="pr-top-strip">
         <span class="pr-kicker" id="pr-kicker">ПРОЛОГ • ГЛАВА 0</span>
         <div class="pr-top-r">
           <div class="pr-dots" id="pr-dots"></div>
+          <button type="button" class="cbtn pr-auto-pill" id="btn-pr-auto" title="Автоматически листать сцены после чтения">АВТО: ВЫКЛ</button>
           <button type="button" class="cbtn pr-skip-pill" id="btn-pr-skip">ПРОПУСТИТЬ ▸</button>
         </div>
       </div>
@@ -531,11 +542,16 @@
   </div>
 
   <div id="cutscene-modal" class="comic-modal">
-    <div class="cm-card cs-card" id="cs-box">
+    <div class="cm-card cs-card is-vn-scene" id="cs-box">
       <div class="cs-ken-bg" id="cs-ken-bg" aria-hidden="true"></div>
       <canvas class="story-fx-canvas" id="cs-fx-canvas" aria-hidden="true"></canvas>
-      <div class="cm-head">
+      <div class="cs-black-curtain" id="cs-black-curtain" aria-hidden="true"></div>
+      <div class="cm-head cs-head-strip">
         <div class="cm-title" id="cs-title">БОСС ГЛАВЫ</div>
+        <div class="cs-top-r">
+          <div class="cs-dots" id="cs-dots"></div>
+          <button type="button" class="cbtn cs-skip-pill" id="btn-cs-skip">ПРОПУСТИТЬ ▸</button>
+        </div>
       </div>
       <div id="cs-body"></div>
       <div class="cs-foot" id="cs-foot">
@@ -555,6 +571,17 @@
         <button type="button" class="cm-close" id="btn-hm-close">✕</button>
       </div>
       <div id="hm-body"></div>
+    </div>
+  </div>
+
+  <div id="inspect-modal" class="comic-modal">
+    <div class="cm-card ins-card">
+      <div class="cm-head ins-head">
+        <div class="cm-title" id="ins-title">ОСМОТР ЦЕЛИ</div>
+        <button type="button" class="cm-close" id="btn-ins-close">✕</button>
+      </div>
+      <div class="ins-tabs" id="ins-tabs"></div>
+      <div class="ins-body" id="ins-body"></div>
     </div>
   </div>
 
@@ -587,6 +614,8 @@
         </div>
         <div class="set-toggles-row">
           <button type="button" class="set-aud-btn" id="btn-set-vib">ВИБРО: ВКЛ</button>
+          <button type="button" class="set-aud-btn" id="btn-set-cinema" title="Темп ульт, дуэтов и заставок">КИНО: ПОЛНОЕ</button>
+          <button type="button" class="set-aud-btn" id="btn-set-postfx" title="WebGL Bloom, марево и кино-цвет">ШЕЙДЕРЫ: ВКЛ</button>
           <button type="button" class="set-aud-btn hide-in-apk" id="btn-set-fs">ЭКРАН</button>
           <button type="button" class="set-aud-btn hide-in-apk" id="btn-set-offline">ОФФЛАЙН-КЭШ</button>
         </div>
@@ -609,7 +638,7 @@
       </div>
       <input type="file" id="set-file-input" accept=".json,.txt,application/json,text/plain" style="display:none">
       <div class="set-foot-row">
-        <button type="button" class="set-ver-tap" id="btn-set-version" title="Версия сборки">Версия 2.0.2 • Кузница Колоссов</button>
+        <button type="button" class="set-ver-tap" id="btn-set-version" title="Версия сборки">Версия 3.1.0 • Кузница Колоссов</button>
         <div class="set-foot-acts">
           <button type="button" class="cbtn cbtn-gold hidden" id="btn-set-qa">QA-ТЕСТ</button>
           <button type="button" class="cbtn cbtn-red set-reset-btn" id="btn-set-reset">СБРОС ПРОГРЕССА</button>
@@ -647,6 +676,7 @@
 
   <div id="pack-modal" class="comic-modal">
     <div class="cm-card pack-modal-card">
+      <canvas id="pack-fx-canvas" class="pkm-fx-canvas" aria-hidden="true"></canvas>
       <div class="cm-head pkm-head">
         <div class="cm-title" id="pkm-title">ИМПЕРСКИЙ ПАК ГОРНА</div>
         <div class="cdm-luck-pill" id="pkm-luck-pill"></div>
@@ -725,11 +755,17 @@
 <script src="js/battle/combat.js"></script>
 <script src="js/battle/cinema.js"></script>
 <script src="js/battle/vfx.js"></script>
-<script src="js/battle/renderer.js"></script>
+<script src="js/battle/webgl-post.js"></script>
+  <script src="js/battle/renderer.js"></script>
+<script src="js/battle/renderer-overlays.js"></script>
+<script src="js/battle/renderer-arena.js"></script>
 <script src="js/ui/mentor.js"></script>
   <script src="js/ui/core.js"></script>
 <script src="js/ui/modes.js"></script>
+<script src="js/data/hero-quotes.js"></script>
 <script src="js/ui/heroes.js"></script>
+<script src="js/ui/hero-fx.js"></script>
+<script src="js/ui/hero-roster.js"></script>
 <script src="js/ui/modals.js"></script>
 <script src="js/ui/story-qa.js"></script>
 <script src="js/ui/intro.js"></script>

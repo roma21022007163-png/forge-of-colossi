@@ -55,8 +55,7 @@ public class MainActivity extends Activity {
 
         try {
             getWindow().setBackgroundDrawableResource(R.color.obsidian_bg);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { Log.w("FCL", "Handled exception", ignored); }
 
         try {
             webView = new WebView(this);
@@ -144,8 +143,7 @@ public class MainActivity extends Activity {
                 stream = am.open(cand);
                 foundPath = cand;
                 break;
-            } catch (IOException ignored) {
-            }
+            } catch (IOException ignored) { Log.w("FCL", "Handled exception", ignored); }
         }
 
         if (foundPath == null || stream == null) {
@@ -167,8 +165,7 @@ public class MainActivity extends Activity {
             if (partial != null) {
                 try {
                     stream.close();
-                } catch (IOException ignored) {
-                }
+                } catch (IOException ignored) { Log.w("FCL", "Handled exception", ignored); }
                 return partial;
             }
         }
@@ -196,8 +193,7 @@ public class MainActivity extends Activity {
             if (afd != null) {
                 try {
                     afd.close();
-                } catch (IOException ignored) {
-                }
+                } catch (IOException ignored) { Log.w("FCL", "Handled exception", ignored); }
             }
         }
 
@@ -278,8 +274,7 @@ public class MainActivity extends Activity {
             if (rangeStream != null) {
                 try {
                     rangeStream.close();
-                } catch (IOException ignored) {
-                }
+                } catch (IOException ignored) { Log.w("FCL", "Handled exception", ignored); }
             }
         }
     }
@@ -368,8 +363,7 @@ public class MainActivity extends Activity {
             if (webView != null) {
                 try {
                     webView.destroy();
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { Log.w("FCL", "Handled exception", ignored); }
                 webView = null;
             }
             ScrollView scroll = new ScrollView(this);
@@ -394,8 +388,7 @@ public class MainActivity extends Activity {
             tv.setText(sb.toString());
             scroll.addView(tv);
             setContentView(scroll);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { Log.w("FCL", "Handled exception", ignored); }
     }
 
     private void scheduleImmersiveMode() {
@@ -404,8 +397,7 @@ public class MainActivity extends Activity {
             if (decor != null) {
                 decor.post(this::applyImmersiveMode);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { Log.w("FCL", "Handled exception", ignored); }
     }
 
     private void applyImmersiveMode() {
@@ -427,8 +419,7 @@ public class MainActivity extends Activity {
                         | View.SYSTEM_UI_FLAG_FULLSCREEN;
                 getWindow().getDecorView().setSystemUiVisibility(flags);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { Log.w("FCL", "Handled exception", ignored); }
     }
 
     @Override
@@ -446,8 +437,7 @@ public class MainActivity extends Activity {
                 webView.evaluateJavascript("if(window.FCL&&FCL.AUDIO&&FCL.AUDIO.setAppPaused){FCL.AUDIO.setAppPaused(true);}", null);
                 webView.onPause();
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { Log.w("FCL", "Handled exception", ignored); }
         super.onPause();
     }
 
@@ -460,8 +450,7 @@ public class MainActivity extends Activity {
                 webView.onResume();
                 webView.evaluateJavascript("if(window.FCL&&FCL.AUDIO&&FCL.AUDIO.setAppPaused){FCL.AUDIO.setAppPaused(false);}", null);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { Log.w("FCL", "Handled exception", ignored); }
     }
 
     @Override
@@ -469,8 +458,7 @@ public class MainActivity extends Activity {
         if (webView != null) {
             try {
                 webView.destroy();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { Log.w("FCL", "Handled exception", ignored); }
             webView = null;
         }
         super.onDestroy();
@@ -532,8 +520,7 @@ public class MainActivity extends Activity {
                         vib.vibrate(dur);
                     }
                 }
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { Log.w("FCL", "Handled exception", ignored); }
         }
 
         @JavascriptInterface
@@ -545,8 +532,7 @@ public class MainActivity extends Activity {
                     } else {
                         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                     }
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { Log.w("FCL", "Handled exception", ignored); }
             });
         }
 
@@ -559,8 +545,7 @@ public class MainActivity extends Activity {
                     sendIntent.putExtra(Intent.EXTRA_SUBJECT, "Forge of Colossi — Сохранение");
                     sendIntent.putExtra(Intent.EXTRA_TEXT, code);
                     startActivity(Intent.createChooser(sendIntent, "Сохранить код прогресса"));
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { Log.w("FCL", "Handled exception", ignored); }
             });
         }
 

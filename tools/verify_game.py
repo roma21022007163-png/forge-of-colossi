@@ -127,23 +127,23 @@ def run_verify(zip_paths=None):
         "S5#3_no_wav_sfx": not any(fn.endswith(".wav") for fn in os.listdir(os.path.join(ROOT, "assets/audio/sfx"))),
         "S5#3_voice_limiter": "_acquireVoice(" in open(os.path.join(ROOT, "js/core/audio.js"), encoding="utf-8").read(),
         "S5#1_art_loot_fly": "fcl_atl_res1.webp" in open(os.path.join(ROOT, "js/ui/core.js"), encoding="utf-8").read(),
-        "S5#2_pedestal_cd": "_lastHeroTapAt" in open(os.path.join(ROOT, "js/ui/heroes.js"), encoding="utf-8").read(),
+        "S5#2_pedestal_cd": "_lastHeroTapAt" in (open(os.path.join(ROOT, "js/ui/heroes.js"), encoding="utf-8").read() + open(os.path.join(ROOT, "js/ui/hero-fx.js"), encoding="utf-8").read()),
         "S5#6_auto_no_flicker": "this.phase !== 'player_input' || this.autoMode" in e_txt,
         "S6#7_no_polish_css": not os.path.exists(os.path.join(ROOT, "css/polish.css")),
         "S6#7_zero_js_overwrites": len(overwrites) == 0,
         "S6#7_css_imp_under_150": sum(len(re.findall(r'!important', open(os.path.join(ROOT, f), encoding='utf-8').read())) for f in css_files) < 150,
         "S6#22_no_md5_dups_assets": not os.path.exists(os.path.join(ROOT, "assets/sprites/ui/ui_base_citadel.webp")) and not os.path.exists(os.path.join(ROOT, "assets/ui/forged_modal_panel.webp")),
         "S7_version_sync_5of5": (
-            "version: '2.0.2'" in open(os.path.join(ROOT, "js/core/meta.js"), encoding="utf-8").read()
-            and '"version": "2.0.2"' in open(os.path.join(ROOT, "manifest.json"), encoding="utf-8").read()
-            and 'versionName "2.0.2"' in open(os.path.join(ROOT, "android/app/build.gradle"), encoding="utf-8").read()
-            and 'versionCode 265' in open(os.path.join(ROOT, "android/app/build.gradle"), encoding="utf-8").read()
-            and "CACHE_NAME = 'fcl-v2-0-2'" in open(os.path.join(ROOT, "sw.js"), encoding="utf-8").read()
-            and "v2.0.2" in open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
+            "version: '3.1.0'" in open(os.path.join(ROOT, "js/core/meta.js"), encoding="utf-8").read()
+            and '"version": "3.1.0"' in open(os.path.join(ROOT, "manifest.json"), encoding="utf-8").read()
+            and 'versionName "3.1.0"' in open(os.path.join(ROOT, "android/app/build.gradle"), encoding="utf-8").read()
+            and 'versionCode 272' in open(os.path.join(ROOT, "android/app/build.gradle"), encoding="utf-8").read()
+            and "CACHE_NAME = 'fcl-v3-1-0'" in open(os.path.join(ROOT, "sw.js"), encoding="utf-8").read()
+            and "v3.1.0" in open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
         ),
         "S7_mobile_offline_clean": (
             "polish.css" not in open(os.path.join(ROOT, "js/core/mobile.js"), encoding="utf-8").read()
-            and "fcl-v2-0-2" in open(os.path.join(ROOT, "js/core/mobile.js"), encoding="utf-8").read()
+            and "fcl-v3-1-0" in open(os.path.join(ROOT, "js/core/mobile.js"), encoding="utf-8").read()
             and "mentor.js" in open(os.path.join(ROOT, "js/core/mobile.js"), encoding="utf-8").read()
         ),
         "S7_hard_mode_real_classes": "ep-foe-chip" not in m2_txt and "epd-foes-box is-hard-compact" in m2_txt,
