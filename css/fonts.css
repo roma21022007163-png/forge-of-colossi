@@ -1,0 +1,10 @@
+@font-face {
+  font-family: "FCSerif";
+  src: url('../assets/fonts/FCSerif.woff2') format('woff2');
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "FCNarrow";
+  src: url('../assets/fonts/FCNarrow.woff2') format('woff2');
+  font-weight: 700; font-style: normal; font-display: swap;
+}
